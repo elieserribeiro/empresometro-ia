@@ -1,0 +1,40 @@
+name: Sonda dos documentos que não são PDF
+
+# Verifica o que a CVM entrega quando um fato relevante ou comunicado não é um PDF.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/documentos/sonda_nao_pdf.py"
+      - ".github/workflows/sonda-nao-pdf.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Sondar a amostra
+        run: python scripts/documentos/sonda_nao_pdf.py
+      - name: Mostrar o relatório no resumo da execução
+        if: always()
+        run: cat docs/documentos/sonda_nao_pdf.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Gravar o relatório no repositório
+        run: |
+          git config user.name "Eliéser Ribeiro"
+          git config user.email "66757713+elieserribeiro@users.noreply.github.com"
+          git add docs/documentos
+          if git diff --cached --quiet; then
+            echo "Sem mudanças."
+          else
+            git commit -m "Atualiza a sonda dos documentos que não são PDF"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
