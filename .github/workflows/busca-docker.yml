@@ -10,6 +10,7 @@ on:
       - "Dockerfile.busca"
       - "docker-compose.yml"
       - "src/empresometro/documentos/codificador.py"
+      - "src/empresometro/documentos/__main__.py"
       - ".github/workflows/busca-docker.yml"
 
 jobs:
@@ -37,4 +38,5 @@ jobs:
         run: |
           docker compose run --rm busca "ressalva no relatório do auditor" --k 2 --modo hibrida --companhia Petrobras | tee /tmp/segunda.txt
           grep -q "Modelo carregado" /tmp/segunda.txt
+          docker compose run --rm busca "ressalva no relatório do auditor" --k 2 --modo vetorial
           docker system df -v | grep -E "modelos|VOLUME NAME" || true

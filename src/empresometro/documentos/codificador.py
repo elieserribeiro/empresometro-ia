@@ -29,9 +29,12 @@ class Codificador:
                 'Instale com: pip install ".[busca]"'
             ) from erro
         self.nome = modelo
-        self._modelo = SentenceTransformer(modelo, device=dispositivo)
+        # Pede só o arquivo de pesos no formato safetensors; sem isso a biblioteca baixa o
+        # mesmo modelo em dois formatos e o volume ocupa o dobro.
+        self._modelo = SentenceTransformer(modelo, device=dispositivo, model_kwargs={"use_safetensors": True})
         self._modelo.max_seq_length = COMPRIMENTO_MAXIMO
-        dimensoes = self._modelo.get_sentence_embedding_dimension()
+        medir = getattr(self._modelo, "get_embedding_dimension", None) or self._modelo.get_sentence_embedding_dimension
+        dimensoes = medir()
         if dimensoes != DIMENSOES:
             raise ValueError(f"O modelo {modelo} gera vetores de {dimensoes} números; o banco espera {DIMENSOES}.")
 

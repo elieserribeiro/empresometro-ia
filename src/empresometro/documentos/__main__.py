@@ -44,7 +44,7 @@ def _executar_busca(conn, args) -> int:
         from .codificador import Codificador, CodificadorIndisponivel
 
         try:
-            print("Carregando o modelo de embeddings (na primeira vez, ele é baixado: cerca de 2 GB)...", flush=True)
+            print("Carregando o modelo de embeddings (na primeira vez ele é baixado, cerca de 2,3 GB)...", flush=True)
             inicio = time.monotonic()
             codificador = Codificador()
             carga = time.monotonic() - inicio
@@ -52,13 +52,15 @@ def _executar_busca(conn, args) -> int:
             vetor = codificador.codificar(args.consulta)
             print(f"Modelo carregado em {carga:.0f} s; pergunta codificada em {time.monotonic() - inicio:.2f} s.", flush=True)
         except CodificadorIndisponivel as erro:
-            if args.modo == "hibrida":
+            if args.modo in ("hibrida", "vetorial"):
                 print(erro)
                 return 1
             print("Modelo de embeddings não instalado: usando somente a busca por palavras.")
-    modo = "híbrida (palavras e significado)" if vetor is not None else "por palavras"
+    so_significado = args.modo == "vetorial"
+    modo = "por palavras" if vetor is None else "por significado" if so_significado else "híbrida (palavras e significado)"
     inicio = time.monotonic()
-    resultados = buscar(conn, args.consulta, vetor=vetor, filtros=filtros, limite=args.k)
+    resultados = buscar(conn, args.consulta, vetor=vetor, filtros=filtros, limite=args.k,
+                        por_palavras=not so_significado)
     segundos = time.monotonic() - inicio
     print(f"Busca {modo}: {len(resultados)} trechos para \"{args.consulta}\" em {segundos:.2f} s\n")
     for numero, r in enumerate(resultados, start=1):
@@ -110,7 +112,8 @@ def main(argv: list[str] | None = None) -> int:
     busca.add_argument("--ate", help="data de referência final (AAAA-MM-DD)")
     busca.add_argument("--k", type=int, default=5, help="quantidade de trechos no resultado")
     busca.add_argument("--caracteres", type=int, default=300, help="tamanho do trecho exibido")
-    busca.add_argument("--modo", choices=["auto", "textual", "hibrida"], default="auto")
+    busca.add_argument("--modo", choices=["auto", "textual", "vetorial", "hibrida"], default="auto",
+                       help="textual: só palavras; vetorial: só significado; hibrida: as duas (padrão quando há modelo)")
     args = parser.parse_args(argv)
 
     conn = conectar()

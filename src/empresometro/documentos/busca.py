@@ -257,9 +257,12 @@ def reduzir_repeticoes(resultados: list[Resultado], limite: int,
 # --------------------------------------------------------------------------
 
 def buscar(conn: psycopg.Connection, consulta: str, vetor=None, filtros: Filtros | None = None,
-           limite: int = 8, candidatos: int = CANDIDATOS) -> list[Resultado]:
-    """Busca híbrida quando o vetor da pergunta é informado; sem ele, somente textual."""
-    textual = buscar_textual(conn, consulta, filtros, candidatos)
+           limite: int = 8, candidatos: int = CANDIDATOS, por_palavras: bool = True) -> list[Resultado]:
+    """Busca híbrida quando o vetor da pergunta é informado; sem ele, somente textual.
+
+    Com `por_palavras=False` e um vetor, devolve somente a lista da busca por significado.
+    """
+    textual = buscar_textual(conn, consulta, filtros, candidatos) if por_palavras else []
     vetorial = buscar_vetorial(conn, vetor, filtros, candidatos) if vetor is not None else []
     return reduzir_repeticoes(fundir(textual, vetorial), limite)
 

@@ -168,6 +168,10 @@ def test_busca_no_banco():
             vizinhos = busca.buscar_vetorial(conn, pergunta, Filtros(fontes=["FRE"]), limite=10)
             assert {r.fonte for r in vizinhos} == {"FRE"}
 
+            # Somente significado: as palavras da pergunta não entram.
+            so_significado = busca.buscar(conn, "emissão de debêntures", vetor=pergunta, limite=1, por_palavras=False)
+            assert so_significado[0].titulo == "Pedido de recuperação" and so_significado[0].posicao_textual is None
+
             # Híbrida: as palavras apontam para a ALFA e o significado para a BETA; os dois aparecem.
             hibridos = busca.buscar(conn, "emissão de debêntures", vetor=pergunta, limite=5)
             titulos = [r.titulo for r in hibridos]
