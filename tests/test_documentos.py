@@ -99,6 +99,27 @@ def test_selecao_do_indice_do_ipe():
 
 
 @pytest.mark.skipif(not os.environ.get("DATABASE_URL"), reason="DATABASE_URL não definida")
+def test_download_de_pdf_repete_quando_vem_pagina_de_erro(monkeypatch):
+    from empresometro.documentos import coleta
+
+    monkeypatch.setattr(coleta, "ESPERAS_PAGINA_DE_ERRO", (0, 0))
+    pagina = b"\r\n\r\n<!DOCTYPE html><html>erro</html>"
+    fila = [pagina, b"%PDF-1.7 conteudo"]
+    monkeypatch.setattr(coleta, "baixar_bytes", lambda url: fila.pop(0))
+    assert coleta.baixar_pdf("x") == b"%PDF-1.7 conteudo"
+
+    monkeypatch.setattr(coleta, "baixar_bytes", lambda url: b"\xef\xbb\xbf\r\n%PDF-1.4 abc")
+    assert coleta.baixar_pdf("x") == b"%PDF-1.4 abc"
+
+    monkeypatch.setattr(coleta, "baixar_bytes", lambda url: pagina)
+    with pytest.raises(RuntimeError, match="página HTML de erro"):
+        coleta.baixar_pdf("x")
+
+    monkeypatch.setattr(coleta, "baixar_bytes", lambda url: b"PK\x03\x04 arquivo zip")
+    with pytest.raises(RuntimeError, match="não é um PDF"):
+        coleta.baixar_pdf("x")
+
+
 def test_coleta_completa_com_downloads_simulados(tmp_path, monkeypatch):
     from alembic import command
     from alembic.config import Config
@@ -166,6 +187,7 @@ def test_coleta_completa_com_downloads_simulados(tmp_path, monkeypatch):
             return respostas[url]
 
         monkeypatch.setattr(coleta, "baixar_bytes", baixar_simulado)
+        monkeypatch.setattr(coleta, "ESPERAS_PAGINA_DE_ERRO", (0, 0))
 
         progresso = coleta.Progresso(registrar=lambda _: None)
         coleta.coletar_pareceres(conn, piloto, [2025], progresso)
@@ -191,7 +213,8 @@ def test_coleta_completa_com_downloads_simulados(tmp_path, monkeypatch):
         coleta.coletar_pareceres(conn, piloto, [2025], progresso)
         coleta.coletar_ipe(conn, piloto, [2025], tmp_path, progresso)
         coleta.coletar_fre(conn, piloto, [2025], tmp_path, progresso)
-        assert sorted(chamadas) == ["http://cvm/ipe2", "http://cvm/ipe3"]
+        assert sorted(set(chamadas)) == ["http://cvm/ipe2", "http://cvm/ipe3"]
+        assert chamadas.count("http://cvm/ipe2") == 3  # página de erro: o pedido é repetido
         assert conn.execute("SELECT count(*) FROM documento_texto").fetchone()[0] == 6
 
         texto = gerar_relatorio_coleta(conn, progresso.eventos)

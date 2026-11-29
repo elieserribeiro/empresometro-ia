@@ -111,6 +111,32 @@ def selecionar_ipe(linhas: list[dict], cnpjs: set[str]) -> list[dict]:
     return list(escolhidos.values())
 
 
+ESPERAS_PAGINA_DE_ERRO = (15, 45)  # segundos antes de pedir de novo um documento que veio como página
+
+
+def baixar_pdf(link: str) -> bytes:
+    """Baixa um documento do IPE e garante que é um PDF.
+
+    O site da CVM às vezes devolve uma página HTML de erro no lugar do arquivo; o
+    mesmo link costuma funcionar em seguida, então o pedido é repetido após uma espera.
+    """
+    descricao = "conteúdo desconhecido"
+    for espera in (0, *ESPERAS_PAGINA_DE_ERRO):
+        if espera:
+            time.sleep(espera)
+        corpo = baixar_bytes(link)
+        if corpo.startswith(b"%PDF"):
+            return corpo
+        posicao = corpo[:2048].find(b"%PDF")
+        if posicao > 0:
+            return corpo[posicao:]
+        inicio = corpo[:400].lstrip(b"\xef\xbb\xbf \r\n\t").lower()
+        if not (inicio.startswith(b"<!doctype html") or inicio.startswith(b"<html")):
+            raise RuntimeError(f"O arquivo entregue não é um PDF (início: {corpo[:12]!r}).")
+        descricao = "página HTML"
+    raise RuntimeError(f"A CVM devolveu uma {descricao} de erro no lugar do PDF, mesmo após novas tentativas.")
+
+
 def coletar_ipe(conn, piloto, anos, pasta: Path, progresso: Progresso, limite: int | None = None) -> None:
     ids = _ids_das_companhias(conn, piloto)
     for ano in anos:
@@ -129,9 +155,7 @@ def coletar_ipe(conn, piloto, anos, pasta: Path, progresso: Progresso, limite: i
             inicio = time.monotonic()
             pdf, erro = None, None
             try:
-                pdf = baixar_bytes(doc["link"])
-                if not pdf.startswith(b"%PDF"):
-                    pdf, erro = None, "O arquivo entregue não é um PDF."
+                pdf = baixar_pdf(doc["link"])
             except RuntimeError as falha:
                 erro = str(falha)
             titulo = doc["assunto"] or doc["tipo"] or doc["categoria"]
