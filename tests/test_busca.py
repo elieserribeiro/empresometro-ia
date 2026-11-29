@@ -32,7 +32,7 @@ def test_termos_da_consulta_descarta_palavras_genericas():
 def test_fusao_soma_as_posicoes_das_duas_listas():
     textual = [_resultado(1), _resultado(2), _resultado(3)]
     vetorial = [_resultado(3), _resultado(4), _resultado(1)]
-    fundidos = busca.fundir(textual, vetorial)
+    fundidos = busca.fundir(textual, vetorial, pesos=(1.0, 1.0))
     # O trecho 1 (1º e 3º) e o 3 (3º e 1º) empatam e vêm antes dos que estão em uma lista só.
     assert [r.trecho_id for r in fundidos] == [1, 3, 2, 4]
     primeiro = fundidos[0]
@@ -124,6 +124,26 @@ def test_medidas_da_avaliacao(tmp_path):
     texto = destino.read_text(encoding="utf-8")
     assert "| **Por palavras** | 50% | 50% | 100% | 100% | 0,62 | 0,20 s |" in texto and "atinge a meta" in texto
     assert (tmp_path / "relatorio.csv").read_text(encoding="utf-8").count("\n") == 5
+
+    # Revisão: texto dos primeiros resultados das perguntas erradas.
+    respostas[2].primeiros = [_resultado(7, "Texto que talvez responda", data=dt.date(2024, 1, 2))]
+    assert avaliacao.gerar_revisao(respostas, "Híbrida", tmp_path / "revisao.md") == 1
+    revisao = (tmp_path / "revisao.md").read_text(encoding="utf-8")
+    assert "## P01" in revisao and "Chave: `doc7`" in revisao and "> Texto que talvez responda" in revisao
+
+    # Acréscimos ao gabarito valem como relevantes, e o resultado só com os originais também é medido.
+    conjunto = tmp_path / "completo.json"
+    conjunto.write_text(json.dumps({"perguntas": [
+        {"id": "P01", "companhia": "A", "cd_cvm": 1, "tipo": "evento", "pergunta": "?", "criterio": "c",
+         "relevantes": ["doc1"], "acrescimos": [{"chave": "doc7", "justificativa": "também responde"}]},
+    ]}), encoding="utf-8")
+    pergunta = avaliacao.carregar_conjunto(conjunto)[0]
+    assert pergunta.relevantes == {"doc1", "doc7"} and pergunta.originais == {"doc1"}
+    resposta = avaliacao.Resposta(pergunta, "Híbrida", 1, 0.1, posicao_original=None)
+    resumo = avaliacao.resumir([resposta])
+    assert resumo["Híbrida"]["recall@5"] == 1.0 and resumo["Híbrida"]["recall@5_original"] == 0.0
+    avaliacao.gerar_relatorio([resposta], 0.85, {}, tmp_path / "r2.md")
+    assert "acréscimos revisados em 1 perguntas" in (tmp_path / "r2.md").read_text(encoding="utf-8")
 
     conjunto = tmp_path / "conjunto.json"
     conjunto.write_text(json.dumps({"perguntas": [
@@ -258,7 +278,7 @@ def test_busca_no_banco():
             # Avaliação com um codificador simulado: o significado acha o fato da BETA pela pergunta da ALFA.
             respostas = avaliacao.avaliar(conn, [perguntas[0]], codificar=lambda texto: pergunta)
             assert {r.modo: r.posicao for r in respostas} == {
-                "Por palavras": 1, "Por significado": 1, "Híbrida (60 candidatos, constante 60)": 1}
+                "Por palavras": 1, "Por significado": 1, "Híbrida (20 candidatos, constante 60, significado ×2)": 1}
             respostas = avaliacao.avaliar(conn, [perguntas[0]], codificar=lambda texto: pergunta, filtrar_companhia=False,
                                           configuracoes=avaliacao.grade_de_configuracoes())
             assert len(respostas) == 10 and {r.modo: r.posicao for r in respostas}["Por significado"] == 1

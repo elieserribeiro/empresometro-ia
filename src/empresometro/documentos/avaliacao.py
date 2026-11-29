@@ -28,7 +28,7 @@ from typing import Callable
 import psycopg
 
 from .busca import (
-    CANDIDATOS, CONSTANTE_RRF, Filtros, Resultado, anos_da_consulta, buscar_textual, buscar_vetorial, fundir,
+    CANDIDATOS, CONSTANTE_RRF, PESOS, Filtros, Resultado, anos_da_consulta, buscar_textual, buscar_vetorial, fundir,
     reduzir_repeticoes,
 )
 
@@ -43,7 +43,7 @@ class Configuracao:
     modo: str
     candidatos: int = CANDIDATOS
     constante: int = CONSTANTE_RRF
-    peso_vetorial: float = 1.0
+    peso_vetorial: float = PESOS[1]
 
     @property
     def nome(self) -> str:
@@ -57,12 +57,12 @@ class Configuracao:
 
 def configuracoes_padrao(candidatos: int = CANDIDATOS, constante: int = CONSTANTE_RRF) -> list[Configuracao]:
     return [Configuracao("textual", candidatos), Configuracao("vetorial", candidatos),
-            Configuracao("hibrida", candidatos, constante)]
+            Configuracao("hibrida", candidatos, constante, PESOS[1])]
 
 
 def grade_de_configuracoes() -> list[Configuracao]:
     """Regulagens da busca híbrida comparadas na mesma rodada, além das duas buscas isoladas."""
-    grade = [Configuracao("textual", 60), Configuracao("vetorial", 60)]
+    grade = [Configuracao("textual", CANDIDATOS), Configuracao("vetorial", CANDIDATOS)]
     for candidatos in (20, 60):
         for constante in (10, 60):
             for peso in (1.0, 2.0):
@@ -78,7 +78,9 @@ class Pergunta:
     tipo: str
     pergunta: str
     criterio: str
-    relevantes: set[str]
+    relevantes: set[str]                     # gabarito completo: critério original mais acréscimos revisados
+    originais: set[str] = field(default_factory=set)   # só os do critério original
+    acrescimos: dict[str, str] = field(default_factory=dict)  # chave -> justificativa
 
 
 @dataclass
@@ -88,6 +90,7 @@ class Resposta:
     posicao: int | None                      # posição do primeiro documento relevante (1 = primeiro)
     segundos: float
     primeiros: list[Resultado] = field(default_factory=list)
+    posicao_original: int | None = None      # o mesmo, contando só o gabarito original
 
     def acertou(self, k: int) -> bool:
         return self.posicao is not None and self.posicao <= k
@@ -95,10 +98,12 @@ class Resposta:
 
 def carregar_conjunto(caminho: str | Path) -> list[Pergunta]:
     dados = json.loads(Path(caminho).read_text(encoding="utf-8"))
-    perguntas = [
-        Pergunta(p["id"], p["companhia"], int(p["cd_cvm"]), p["tipo"], p["pergunta"], p["criterio"], set(p["relevantes"]))
-        for p in dados["perguntas"]
-    ]
+    perguntas = []
+    for p in dados["perguntas"]:
+        acrescimos = {a["chave"]: a["justificativa"] for a in p.get("acrescimos", [])}
+        originais = set(p["relevantes"])
+        perguntas.append(Pergunta(p["id"], p["companhia"], int(p["cd_cvm"]), p["tipo"], p["pergunta"], p["criterio"],
+                                  originais | set(acrescimos), originais, acrescimos))
     if len({p.id for p in perguntas}) != len(perguntas):
         raise ValueError("O conjunto tem identificadores de pergunta repetidos.")
     vazias = [p.id for p in perguntas if not p.relevantes]
@@ -151,7 +156,8 @@ def avaliar(conn: psycopg.Connection, perguntas: list[Pergunta], codificar: Call
             primeiros = reduzir_repeticoes(fundidos, PROFUNDIDADE, anos=anos)
             segundos = (tempo_textual if por_palavras else 0.0) + (tempo_vetorial if por_significado else 0.0)
             respostas.append(Resposta(p, c.nome, posicao_do_primeiro_relevante(primeiros, p.relevantes),
-                                      segundos, primeiros))
+                                      segundos, primeiros,
+                                      posicao_do_primeiro_relevante(primeiros, p.originais or p.relevantes)))
         if ao_avancar:
             ao_avancar(numero, len(perguntas))
     return respostas
@@ -173,6 +179,8 @@ def resumir(respostas: list[Resposta]) -> dict[str, dict]:
             "perguntas": n,
             **{f"recall@{k}": sum(r.acertou(k) for r in lista) / n for k in CORTES},
             "mrr@10": sum(1 / r.posicao for r in lista if r.posicao) / n,
+            "recall@5_original": sum(
+                r.posicao_original is not None and r.posicao_original <= 5 for r in lista) / n,
             "segundos": sum(r.segundos for r in lista) / n,
             "por_tipo": {t: (sum(r.acertou(5) for r in rs) / len(rs), len(rs)) for t, rs in sorted(tipos.items())},
         }
@@ -181,6 +189,28 @@ def resumir(respostas: list[Resposta]) -> dict[str, dict]:
 
 def _pct(valor: float) -> str:
     return f"{valor * 100:.0f}%".replace(".", ",")
+
+
+def gerar_revisao(respostas: list[Resposta], configuracao: str, saida: Path, caracteres: int = 1500) -> int:
+    """Grava o texto dos 5 primeiros resultados das perguntas erradas, para julgar se respondem à pergunta."""
+    erros = [r for r in respostas if r.modo == configuracao and not r.acertou(5)]
+    linhas = [
+        "# Resultados das perguntas erradas, para revisão do gabarito",
+        "",
+        f"Configuração: {configuracao}. {len(erros)} perguntas sem documento do gabarito entre os 5 primeiros.",
+        "Para cada uma, os 5 primeiros trechos, com a chave do documento, para julgar se algum também responde.",
+        "",
+    ]
+    for r in erros:
+        linhas += [f"## {r.pergunta.id} — {r.pergunta.companhia}", "",
+                   f"**Pergunta:** {r.pergunta.pergunta}", "", f"**Gabarito atual:** {r.pergunta.criterio}", ""]
+        for numero, x in enumerate(r.primeiros[:5], start=1):
+            texto = " ".join(x.texto.split())[:caracteres]
+            linhas += [f"### {numero}. {x.dt_referencia or 'sem data'} — {x.titulo}", "",
+                       f"Chave: `{x.chave_origem}`", "", f"> {texto}", ""]
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    saida.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+    return len(erros)
 
 
 def gerar_relatorio(respostas: list[Resposta], meta: float, parametros: dict, saida: Path,
@@ -208,6 +238,16 @@ def gerar_relatorio(respostas: list[Resposta], meta: float, parametros: dict, sa
             f"| {destaque}{m}{destaque} | " + " | ".join(_pct(resumo[m][f"recall@{k}"]) for k in CORTES)
             + f" | {resumo[m]['mrr@10']:.2f}".replace(".", ",") + f" | {resumo[m]['segundos']:.2f} s |".replace(".", ",")
         )
+    acrescidas = sum(1 for p in {r.pergunta.id: r.pergunta for r in respostas}.values() if p.acrescimos)
+    if acrescidas:
+        linhas += [
+            "",
+            f"O gabarito tem acréscimos revisados em {acrescidas} perguntas: documentos de outro tipo que também",
+            "respondem à pergunta, identificados lendo os resultados da busca. Só com o gabarito original, o Recall@5 seria:",
+            "",
+            "| Configuração | Recall@5 com o gabarito completo | Recall@5 só com o gabarito original |",
+            "|---|---|---|",
+        ] + [f"| {m} | {_pct(resumo[m]['recall@5'])} | {_pct(resumo[m]['recall@5_original'])} |" for m in modos]
     situacao = "atinge" if resumo[melhor]["recall@5"] >= meta else "não atinge"
     linhas += [
         "",

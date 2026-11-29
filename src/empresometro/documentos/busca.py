@@ -18,7 +18,11 @@ from dataclasses import dataclass, field
 import psycopg
 
 CONSTANTE_RRF = 60          # valor usual da fusão por posição
-CANDIDATOS = 60             # quantos trechos cada busca traz antes da fusão
+CANDIDATOS = 20             # quantos trechos cada busca traz antes da fusão
+PESOS = (1.0, 2.0)          # importância da lista por palavras e da lista por significado na fusão
+# Regulagem escolhida na avaliação de 29/11/2026 (docs/avaliacao): entre oito combinações,
+# 20 candidatos e peso dobrado no significado ficaram entre as melhores, e a constante quase
+# não fez diferença, por isso ficou o valor usual.
 MAXIMO_POR_DOCUMENTO = 2    # limite de trechos do mesmo documento no resultado
 
 # Palavras que aparecem em quase todos os documentos e não ajudam a busca textual.
@@ -192,7 +196,7 @@ def buscar_vetorial(conn: psycopg.Connection, vetor, filtros: Filtros | None = N
 # --------------------------------------------------------------------------
 
 def fundir(textual: list[Resultado], vetorial: list[Resultado], constante: int = CONSTANTE_RRF,
-           pesos: tuple[float, float] = (1.0, 1.0)) -> list[Resultado]:
+           pesos: tuple[float, float] = PESOS) -> list[Resultado]:
     """Junta as duas listas: cada trecho soma peso / (constante + posição) em cada lista em que aparece.
 
     `pesos` dá a importância da lista por palavras e da lista por significado, nessa ordem.
@@ -284,7 +288,7 @@ def reduzir_repeticoes(resultados: list[Resultado], limite: int,
 
 def buscar(conn: psycopg.Connection, consulta: str, vetor=None, filtros: Filtros | None = None,
            limite: int = 8, candidatos: int = CANDIDATOS, por_palavras: bool = True,
-           constante: int = CONSTANTE_RRF, pesos: tuple[float, float] = (1.0, 1.0)) -> list[Resultado]:
+           constante: int = CONSTANTE_RRF, pesos: tuple[float, float] = PESOS) -> list[Resultado]:
     """Busca híbrida quando o vetor da pergunta é informado; sem ele, somente textual.
 
     Com `por_palavras=False` e um vetor, devolve somente a lista da busca por significado.

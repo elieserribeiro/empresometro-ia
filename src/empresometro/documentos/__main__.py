@@ -51,7 +51,9 @@ def _exportar_catalogo(conn, saida: Path) -> int:
 
 
 def _executar_avaliacao(conn, args) -> int:
-    from .avaliacao import avaliar, carregar_conjunto, configuracoes_padrao, gerar_relatorio, grade_de_configuracoes
+    from .avaliacao import (
+        avaliar, carregar_conjunto, configuracoes_padrao, gerar_relatorio, gerar_revisao, grade_de_configuracoes,
+    )
 
     perguntas = carregar_conjunto(args.conjunto)
     codificar = None
@@ -85,6 +87,12 @@ def _executar_avaliacao(conn, args) -> int:
         print(f"{modo[:58]:58s} Recall@5 {medidas['recall@5']:.0%}  Recall@10 {medidas['recall@10']:.0%}  "
               f"MRR@10 {medidas['mrr@10']:.2f}  {medidas['segundos']:.2f} s por pergunta")
     print(f"\nRelatório gravado em {saida} e detalhes em {saida.with_suffix('.csv')}")
+    if args.revisao:
+        hibrida = next(c.nome for c in configuracoes_padrao(args.candidatos, args.constante) if c.modo == "hibrida")
+        if hibrida in resumo:
+            destino = saida.with_name(saida.stem + "_revisao.md")
+            quantidade = gerar_revisao(respostas, hibrida, destino)
+            print(f"Texto dos resultados de {quantidade} perguntas erradas gravado em {destino}")
     return 0
 
 
@@ -175,10 +183,12 @@ def main(argv: list[str] | None = None) -> int:
     avaliacao.add_argument("--conjunto", default="docs/avaliacao/conjunto_piloto.json")
     avaliacao.add_argument("--saida", default="docs/avaliacao/relatorio_piloto.md")
     avaliacao.add_argument("--meta", type=float, default=0.85, help="Recall@5 esperado (padrão: 0,85)")
-    avaliacao.add_argument("--candidatos", type=int, default=60, help="trechos por lista antes da fusão")
+    avaliacao.add_argument("--candidatos", type=int, default=20, help="trechos por lista antes da fusão")
     avaliacao.add_argument("--constante", type=int, default=60, help="constante da fusão por posição")
     avaliacao.add_argument("--sem-filtro", action="store_true", help="não restringe a busca à companhia da pergunta")
     avaliacao.add_argument("--so-palavras", action="store_true", help="avalia só a busca por palavras")
+    avaliacao.add_argument("--revisao", action="store_true",
+                           help="grava o texto dos 5 primeiros resultados das perguntas erradas, para revisar o gabarito")
     avaliacao.add_argument("--grade", action="store_true",
                            help="compara várias regulagens da busca híbrida (candidatos, constante e peso do significado)")
 
