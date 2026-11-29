@@ -5,6 +5,8 @@ Amostra de documentos reais com 300 trechos vetorizados sem GPU. Serve para vali
 ## Quais são os principais riscos de mercado?
 
 ```
+Carregando o modelo de embeddings (na primeira vez ele é baixado, cerca de 2,3 GB)...
+Modelo carregado em 6 s; pergunta codificada em 0.11 s.
 Busca híbrida (palavras e significado): 4 trechos para "Quais são os principais riscos de mercado?" em 0.02 s
 
 1. BANCO DO BRASIL S.A. | Formulário de Referência | 2025-12-31, página 1
@@ -36,6 +38,8 @@ Busca híbrida (palavras e significado): 4 trechos para "Quais são os principai
 ## opinião dos auditores sobre as demonstrações
 
 ```
+Carregando o modelo de embeddings (na primeira vez ele é baixado, cerca de 2,3 GB)...
+Modelo carregado em 6 s; pergunta codificada em 0.11 s.
 Busca híbrida (palavras e significado): 4 trechos para "opinião dos auditores sobre as demonstrações" em 0.02 s
 
 1. AZZAS 2154 S.A. | Parecer ou declaração | 2025-12-31, página 1
@@ -67,6 +71,8 @@ Busca híbrida (palavras e significado): 4 trechos para "opinião dos auditores 
 ## distribuição de dividendos aos acionistas
 
 ```
+Carregando o modelo de embeddings (na primeira vez ele é baixado, cerca de 2,3 GB)...
+Modelo carregado em 6 s; pergunta codificada em 0.11 s.
 Busca híbrida (palavras e significado): 4 trechos para "distribuição de dividendos aos acionistas" em 0.02 s
 
 1. BANCO DO BRASIL S.A. | Comunicado ao Mercado | 2025-09-08, página 1
