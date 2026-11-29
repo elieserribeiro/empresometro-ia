@@ -4,7 +4,7 @@
 
 | Fonte | Itens processados | Segundos no total | Mediana por item (s) | Máximo (s) |
 |---|---|---|---|---|
-| FRE_PACOTE | 2 | 244 | 122.1 | 208.0 |
+| FRE_PACOTE | 2 | 230 | 115.2 | 194.2 |
 | FRE | 157 | 0 | 0.0 | 0.0 |
 
 FRE_PACOTE é o download e a leitura de um formulário inteiro; FRE são as seções extraídas dele.
