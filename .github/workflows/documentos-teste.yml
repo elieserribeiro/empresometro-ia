@@ -55,6 +55,11 @@ jobs:
           python -m empresometro.documentos coletar --fontes parecer --anos $ANO --saida $SAIDA
           python -m empresometro.documentos coletar --fontes ipe --anos $ANO --limite 60 --saida $SAIDA
           python -m empresometro.documentos coletar --fontes fre --anos $ANO --limite 2 --saida $SAIDA
+      - name: Buscar nos documentos coletados
+        run: |
+          python -m empresometro.documentos buscar "Quais os riscos de mercado da companhia?" --modo textual --k 3
+          python -m empresometro.documentos buscar "dividendos e juros sobre capital próprio" --modo textual --k 3 --fonte IPE
+          python -m empresometro.documentos buscar "opinião dos auditores" --modo textual --k 2 --companhia Petrobras
       - name: Mostrar o relatório no resumo da execução
         if: always()
         run: cat docs/documentos/teste/relatorio_coleta.md >> "$GITHUB_STEP_SUMMARY" || true

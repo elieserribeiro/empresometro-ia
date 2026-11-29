@@ -120,6 +120,23 @@ docker compose run --rm documentos importar-embeddings     # carrega os vetores 
 
 Os vetores ficam na tabela `trecho_embedding` (pgvector, 1.024 dimensões), com índice HNSW para busca por similaridade de cosseno.
 
+### Busca
+
+O módulo `busca.py` procura trechos de duas formas e combina os resultados:
+
+- **Por palavras:** índice de texto em português do PostgreSQL. Exige todas as palavras da pergunta e, se vierem poucos trechos, completa com os que têm ao menos uma.
+- **Por significado:** distância de cosseno entre o vetor da pergunta e os vetores dos trechos. Com filtro de companhia a comparação é exata; sem ele, usa o índice HNSW.
+- **Híbrida:** as duas listas são fundidas pela posição de cada trecho (Reciprocal Rank Fusion).
+
+Depois da fusão, trechos quase iguais da mesma companhia viram um só (fica o do documento mais recente), porque o Formulário de Referência repete textos de um ano para o outro. Há também um limite de trechos por documento.
+
+```bash
+docker compose run --rm documentos buscar "riscos cambiais" --companhia Embraer
+docker compose run --rm documentos buscar "recuperação judicial" --categoria "Fato Relevante" --de 2023-01-01 --k 8
+```
+
+A busca por significado precisa do modelo BGE-M3 para transformar a pergunta em vetor (extra opcional `busca` do projeto). Sem ele, o comando usa somente a busca por palavras.
+
 ## Direitos
 
 © 2026 Eliéser Ribeiro. Todos os direitos reservados.

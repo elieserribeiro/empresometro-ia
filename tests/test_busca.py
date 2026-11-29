@@ -1,0 +1,180 @@
+"""Testes da busca nos documentos: palavras, significado, fusão e redução de repetições."""
+
+import datetime as dt
+import os
+from pathlib import Path
+
+import pytest
+
+from empresometro.documentos import busca
+from empresometro.documentos.busca import Filtros, Resultado
+
+RAIZ = Path(__file__).resolve().parents[1]
+
+
+def _resultado(trecho_id, texto="texto", companhia_id=1, documento_id=None, data=None) -> Resultado:
+    return Resultado(
+        trecho_id=trecho_id, texto=texto, companhia_id=companhia_id, companhia="ALFA", fonte="FRE",
+        categoria=None, titulo="t", dt_referencia=data, pagina=1, link=None,
+        documento_id=documento_id if documento_id is not None else trecho_id,
+    )
+
+
+def test_termos_da_consulta_descarta_palavras_genericas():
+    assert busca.termos_da_consulta("Quais são os principais riscos cambiais da companhia?") == [
+        "são", "os", "riscos", "cambiais", "da",
+    ]
+    # Se só houver palavras genéricas, elas são mantidas para a busca não ficar vazia.
+    assert busca.termos_da_consulta("companhia") == ["companhia"]
+
+
+def test_fusao_soma_as_posicoes_das_duas_listas():
+    textual = [_resultado(1), _resultado(2), _resultado(3)]
+    vetorial = [_resultado(3), _resultado(4), _resultado(1)]
+    fundidos = busca.fundir(textual, vetorial)
+    # O trecho 1 (1º e 3º) e o 3 (3º e 1º) empatam e vêm antes dos que estão em uma lista só.
+    assert [r.trecho_id for r in fundidos] == [1, 3, 2, 4]
+    primeiro = fundidos[0]
+    assert (primeiro.posicao_textual, primeiro.posicao_vetorial) == (1, 3)
+    assert primeiro.pontuacao == pytest.approx(1 / 61 + 1 / 63)
+    assert sorted(primeiro.origem) == ["textual", "vetorial"]
+    assert fundidos[3].posicao_textual is None
+
+
+def test_impressao_ignora_numeros_acentos_e_pontuacao():
+    a = "4.3 - Descrição dos principais riscos de mercado.\nFormulário de Referência 2024"
+    b = "4.3 – Descricao dos principais riscos de mercado  Formulário de Referência 2023"
+    assert busca.impressao(a) == busca.impressao(b)
+    assert busca.impressao(a) != busca.impressao("Outro assunto completamente diferente")
+
+
+def test_reducao_de_repeticoes_fica_com_o_mais_recente():
+    repetido = "A Companhia está exposta a riscos de mercado no curso normal de suas atividades em "
+    resultados = [
+        _resultado(1, repetido + "2022", data=dt.date(2022, 12, 31)),
+        _resultado(2, "Texto único sobre câmbio", data=dt.date(2023, 12, 31)),
+        _resultado(3, repetido + "2024", data=dt.date(2024, 12, 31)),
+        _resultado(4, repetido + "2023", data=dt.date(2023, 12, 31)),
+        _resultado(5, repetido + "2021", companhia_id=2, data=dt.date(2021, 12, 31)),
+    ]
+    for posicao, r in enumerate(resultados):
+        r.pontuacao = 1.0 - posicao / 10
+    reduzidos = busca.reduzir_repeticoes(resultados, limite=10)
+    # O grupo repetido da companhia 1 vira um só (o de 2024), na posição do primeiro;
+    # o mesmo texto em outra companhia é mantido.
+    assert [r.trecho_id for r in reduzidos] == [3, 2, 5]
+    assert reduzidos[0].semelhantes_omitidos == 2
+    assert reduzidos[0].pontuacao == 1.0
+
+
+def test_limite_de_trechos_por_documento():
+    resultados = [_resultado(i, f"assunto diferente numero {'x' * i}", documento_id=7) for i in range(1, 6)]
+    resultados.append(_resultado(9, "de outro documento", documento_id=8))
+    reduzidos = busca.reduzir_repeticoes(resultados, limite=10, maximo_por_documento=2)
+    assert [r.trecho_id for r in reduzidos] == [1, 2, 9]
+
+
+@pytest.mark.skipif(not os.environ.get("DATABASE_URL"), reason="DATABASE_URL não definida")
+def test_busca_no_banco():
+    from alembic import command
+    from alembic.config import Config
+
+    from empresometro.documentos import embeddings
+    from empresometro.documentos.armazenamento import gravar_documento
+    from empresometro.etl.fontes import conectar
+
+    cfg = Config(str(RAIZ / "alembic.ini"))
+    cfg.set_main_option("script_location", str(RAIZ / "migrations"))
+    command.downgrade(cfg, "base")
+    command.upgrade(cfg, "head")
+    conn = conectar()
+    conn.autocommit = True
+    try:
+        alfa, beta = (
+            conn.execute(
+                "INSERT INTO companhia (cnpj, cd_cvm, denominacao, ativa) VALUES (%s, %s, %s, true) RETURNING id", dados
+            ).fetchone()[0]
+            for dados in (("11111111000111", 1001, "ALFA ENERGIA S.A."), ("22222222000122", 2002, "BETA VAREJO S.A."))
+        )
+        risco = "A Companhia está exposta ao risco cambial porque parte da dívida é denominada em dólares. "
+        gravar_documento(conn, companhia_id=alfa, fonte="FRE", chave="A:2023:risco", titulo="4. Fatores de risco",
+                         paginas=[risco + "Formulário de Referência 2023"], dt_referencia="2023-12-31")
+        gravar_documento(conn, companhia_id=alfa, fonte="FRE", chave="A:2024:risco", titulo="4. Fatores de risco",
+                         paginas=[risco + "Formulário de Referência 2024"], dt_referencia="2024-12-31")
+        gravar_documento(conn, companhia_id=alfa, fonte="IPE", chave="A:fato", titulo="Emissão de debêntures",
+                         categoria="Fato Relevante", dt_referencia="2024-05-10",
+                         paginas=["O Conselho aprovou a emissão de debêntures simples no valor de R$ 500 milhões."])
+        gravar_documento(conn, companhia_id=beta, fonte="IPE", chave="B:fato", titulo="Pedido de recuperação",
+                         categoria="Fato Relevante", dt_referencia="2024-08-01",
+                         paginas=["A Companhia ajuizou pedido de recuperação judicial na comarca de São Paulo."])
+        gravar_documento(conn, companhia_id=beta, fonte="IPE", chave="B:erro", titulo="Falhou", erro="HTTP 503")
+
+        # Palavras: acha pelo radical, mesmo com a pergunta em linguagem natural.
+        achados = busca.buscar(conn, "Quais são os riscos cambiais da companhia?")
+        assert [r.companhia for r in achados] == ["ALFA ENERGIA S.A."]
+        # Os dois formulários repetem o texto: fica o de 2024 e o de 2023 é contado como omitido.
+        assert achados[0].dt_referencia == dt.date(2024, 12, 31)
+        assert achados[0].semelhantes_omitidos == 1
+        assert achados[0].posicao_textual == 1 and achados[0].posicao_vetorial is None
+
+        # Quando nenhum trecho tem todas as palavras, vale ter ao menos uma.
+        achados = busca.buscar(conn, "debêntures conversíveis em ações preferenciais")
+        assert [r.titulo for r in achados] == ["Emissão de debêntures"]
+
+        # Filtros por companhia, fonte, categoria e data.
+        assert busca.buscar(conn, "recuperação judicial", filtros=Filtros(companhias=[alfa])) == []
+        achados = busca.buscar(conn, "recuperação judicial", filtros=Filtros(companhias=[beta], fontes=["ipe"]))
+        assert [r.titulo for r in achados] == ["Pedido de recuperação"]
+        assert busca.buscar(conn, "risco cambial", filtros=Filtros(categorias=["Fato Relevante"])) == []
+        achados = busca.buscar(conn, "risco cambial", filtros=Filtros(data_final=dt.date(2023, 12, 31)))
+        assert [r.dt_referencia for r in achados] == [dt.date(2023, 12, 31)]
+        assert busca.buscar(conn, "???") == []
+
+        # Identificação de companhias por nome, código CVM e CNPJ.
+        assert busca.identificar_companhias(conn, ["beta"]) == [(beta, "BETA VAREJO S.A.")]
+        assert busca.identificar_companhias(conn, ["1001", "22222222000122"]) == [
+            (alfa, "ALFA ENERGIA S.A."), (beta, "BETA VAREJO S.A."),
+        ]
+        assert busca.identificar_companhias(conn, ["inexistente"]) == []
+
+        # Com o pgvector real (no CI): busca por significado e híbrida.
+        if conn.execute("SELECT extversion FROM pg_extension WHERE extname = 'vector'").fetchone()[0] != "0.0":
+            trechos = dict(conn.execute(
+                "SELECT d.chave_origem, t.id FROM trecho t JOIN documento_texto d ON d.id = t.documento_texto_id"
+            ).fetchall())
+
+            def eixo(posicao: int, segundo: int | None = None) -> str:
+                valores = ["0"] * embeddings.DIMENSOES
+                valores[posicao] = "1"
+                if segundo is not None:
+                    valores[posicao], valores[segundo] = "0.8", "0.6"
+                return "[" + ",".join(valores) + "]"
+
+            vetores = {"A:2023:risco": eixo(0), "A:2024:risco": eixo(0, 1), "A:fato": eixo(2), "B:fato": eixo(3)}
+            for chave, vetor in vetores.items():
+                conn.execute(
+                    "INSERT INTO trecho_embedding (trecho_id, modelo, embedding) VALUES (%s, 'teste', %s::vector)",
+                    (trechos[chave], vetor),
+                )
+            embeddings.criar_indice(conn)
+            pergunta = [0.0] * embeddings.DIMENSOES
+            pergunta[3] = 1.0  # mesmo sentido do fato relevante da BETA
+
+            vizinhos = busca.buscar_vetorial(conn, pergunta, limite=2)
+            assert vizinhos[0].titulo == "Pedido de recuperação" and vizinhos[0].posicao_vetorial == 1
+            # Com filtro de companhia, a comparação é exata dentro do filtro.
+            vizinhos = busca.buscar_vetorial(conn, pergunta, Filtros(companhias=[alfa]), limite=10)
+            assert len(vizinhos) == 3 and {r.companhia for r in vizinhos} == {"ALFA ENERGIA S.A."}
+            vizinhos = busca.buscar_vetorial(conn, pergunta, Filtros(fontes=["FRE"]), limite=10)
+            assert {r.fonte for r in vizinhos} == {"FRE"}
+
+            # Híbrida: as palavras apontam para a ALFA e o significado para a BETA; os dois aparecem.
+            hibridos = busca.buscar(conn, "emissão de debêntures", vetor=pergunta, limite=5)
+            titulos = [r.titulo for r in hibridos]
+            assert "Emissão de debêntures" in titulos and "Pedido de recuperação" in titulos
+            debentures = next(r for r in hibridos if r.titulo == "Emissão de debêntures")
+            assert debentures.posicao_textual == 1 and debentures.posicao_vetorial is not None
+            assert sorted(debentures.origem) == ["textual", "vetorial"]
+    finally:
+        conn.close()
+        command.downgrade(cfg, "base")

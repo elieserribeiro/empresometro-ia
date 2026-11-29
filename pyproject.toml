@@ -20,6 +20,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# Modelo que transforma a pergunta em vetor, para a busca por significado.
+busca = ["sentence-transformers>=3"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

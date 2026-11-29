@@ -6,6 +6,7 @@ Exemplos:
     python -m empresometro.documentos exportar-trechos
     python -m empresometro.documentos importar-embeddings --arquivo data/embeddings/embeddings.npz
     python -m empresometro.documentos relatorio
+    python -m empresometro.documentos buscar "riscos cambiais" --companhia Embraer
 """
 
 from __future__ import annotations
@@ -13,12 +14,64 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import sys
+import time
 from pathlib import Path
 
 from ..etl.fontes import conectar
 from .coleta import Progresso, coletar_fre, coletar_ipe, coletar_pareceres, ler_piloto
 from .embeddings import MODELO_PADRAO, criar_indice, exportar_trechos, importar_embeddings, situacao
 from .relatorio import gerar_relatorio_coleta
+
+
+def _executar_busca(conn, args) -> int:
+    from .busca import Filtros, buscar, identificar_companhias
+
+    filtros = Filtros(
+        fontes=args.fonte, categorias=args.categoria,
+        data_inicial=dt.date.fromisoformat(args.de) if args.de else None,
+        data_final=dt.date.fromisoformat(args.ate) if args.ate else None,
+    )
+    if args.companhia:
+        companhias = identificar_companhias(conn, args.companhia)
+        if not companhias:
+            print(f"Nenhuma companhia com documentos encontrada para: {', '.join(args.companhia)}")
+            return 1
+        filtros.companhias = [identificador for identificador, _ in companhias]
+        print("Companhias: " + "; ".join(nome for _, nome in companhias))
+
+    vetor = None
+    if args.modo != "textual":
+        from .codificador import Codificador, CodificadorIndisponivel
+
+        try:
+            vetor = Codificador().codificar(args.consulta)
+        except CodificadorIndisponivel as erro:
+            if args.modo == "hibrida":
+                print(erro)
+                return 1
+            print("Modelo de embeddings não instalado: usando somente a busca por palavras.")
+    modo = "híbrida (palavras e significado)" if vetor is not None else "por palavras"
+    inicio = time.monotonic()
+    resultados = buscar(conn, args.consulta, vetor=vetor, filtros=filtros, limite=args.k)
+    segundos = time.monotonic() - inicio
+    print(f"Busca {modo}: {len(resultados)} trechos para \"{args.consulta}\" em {segundos:.2f} s\n")
+    for numero, r in enumerate(resultados, start=1):
+        posicoes = []
+        if r.posicao_textual:
+            posicoes.append(f"palavras #{r.posicao_textual}")
+        if r.posicao_vetorial:
+            posicoes.append(f"significado #{r.posicao_vetorial}")
+        data = r.dt_referencia.isoformat() if r.dt_referencia else "sem data"
+        pagina = f", página {r.pagina}" if r.pagina else ""
+        print(f"{numero}. {r.companhia} | {r.categoria or r.fonte} | {data}{pagina}")
+        print(f"   {r.titulo[:110]}")
+        print(f"   Posição: {', '.join(posicoes)}" + (
+            f" | {r.semelhantes_omitidos} trechos quase iguais omitidos" if r.semelhantes_omitidos else ""))
+        print(f"   {' '.join(r.texto.split())[:args.caracteres]}")
+        if r.link:
+            print(f"   {r.link}")
+        print()
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -42,12 +95,24 @@ def main(argv: list[str] | None = None) -> int:
     importar.add_argument("--sem-indice", action="store_true", help="não cria o índice de vizinhança")
     relatorio = comandos.add_parser("relatorio", help="gera o relatório da coleta")
     relatorio.add_argument("--saida", type=Path, default=Path("docs/documentos/relatorio_coleta.md"))
+    busca = comandos.add_parser("buscar", help="procura trechos por palavras e por significado")
+    busca.add_argument("consulta", help="a pergunta ou as palavras procuradas")
+    busca.add_argument("--companhia", action="append", help="código CVM, CNPJ ou parte do nome; pode repetir")
+    busca.add_argument("--fonte", action="append", choices=["IPE", "FRE", "PARECER"], help="pode repetir")
+    busca.add_argument("--categoria", action="append", help="por exemplo: 'Fato Relevante'; pode repetir")
+    busca.add_argument("--de", help="data de referência inicial (AAAA-MM-DD)")
+    busca.add_argument("--ate", help="data de referência final (AAAA-MM-DD)")
+    busca.add_argument("--k", type=int, default=5, help="quantidade de trechos no resultado")
+    busca.add_argument("--caracteres", type=int, default=300, help="tamanho do trecho exibido")
+    busca.add_argument("--modo", choices=["auto", "textual", "hibrida"], default="auto")
     args = parser.parse_args(argv)
 
     conn = conectar()
     conn.autocommit = True
     try:
         eventos = None
+        if args.comando == "buscar":
+            return _executar_busca(conn, args)
         if args.comando == "exportar-trechos":
             total = exportar_trechos(conn, args.saida, somente_pendentes=not args.todos)
             megabytes = args.saida.stat().st_size / 1e6
