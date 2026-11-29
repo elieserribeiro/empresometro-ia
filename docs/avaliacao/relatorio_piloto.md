@@ -1,6 +1,6 @@
 # Avaliação da recuperação no piloto documental
 
-Gerado em 29/11/2026 13:06. 60 perguntas de referência; a busca acerta quando ao menos
+Gerado em 29/11/2026 13:12. 60 perguntas de referência; a busca acerta quando ao menos
 um documento que responde à pergunta aparece entre os primeiros trechos devolvidos.
 
 Parâmetros: candidatos por lista = 60; constante da fusão = 60; filtro por companhia = sim.
@@ -14,7 +14,7 @@ Parâmetros: candidatos por lista = 60; constante da fusão = 60; filtro por com
 | Recall@5 | 52% | 68% | 70% |
 | Recall@10 | 77% | 83% | 78% |
 | MRR@10 | 0,42 | 0,55 | 0,52 |
-| Tempo médio por pergunta | 0,10 s | 0,31 s | 0,41 s |
+| Tempo médio por pergunta | 0,08 s | 0,23 s | 0,31 s |
 
 Meta: Recall@5 de 85%. O melhor modo (Híbrida, 70%) não atinge a meta.
 
