@@ -169,6 +169,76 @@ PERGUNTAS = [
 ]
 
 
+# Acréscimos ao gabarito, revisados em 29/11/2026 lendo os 5 primeiros resultados da busca
+# híbrida nas perguntas que ela errou (docs/avaliacao/relatorio_piloto_revisao.md). Critério:
+# só entra o documento cujo trecho responde à pergunta por si só, não o que apenas trata do
+# mesmo assunto. Como a revisão olhou só os resultados da busca híbrida, os acréscimos
+# favorecem essa busca na comparação com as outras.
+ACRESCIMOS = {
+    "P07": [
+        ("014443IPE191220250136408283-82:1", "Apresentação institucional resume a privatização: duração de 8 meses, novo modelo de concessão, Equatorial com 15% e oferta que reduziu o Estado de 50% para 18%."),
+        ("157029:v21:ComentariosDiretores/CondicoesFinanceirasPatrimoniais", "Comentário dos diretores descreve a desestatização: redução da participação do Estado, acionista de referência e novo contrato de concessão."),
+    ],
+    "P11": [
+        ("014826IPE240920250176303752-64:1", "Fato relevante sobre medida cautelar ajuizada pelo Assaí contra o GPA e o Casino."),
+    ],
+    "P15": [
+        ("157179:v12:ComentariosDiretores/EfeitosRelevantesDF", "Descreve a compra de 4,9% da Vale em 2022 e a venda de 4,05% em janeiro de 2025."),
+        ("136131:v13:ComentariosDiretores/EfeitosRelevantesDF", "Descreve a compra de 4,9% da Vale em outubro de 2022."),
+        ("157179:v12:AtividadesEmissor/AtivoRelevante", "Descreve a venda de 4,05% da Vale em janeiro de 2025."),
+        ("161509:v5:AtividadesEmissor/HistoricoEmissor", "Histórico cita a compra em 2022 e as vendas em 2025 e 2026."),
+    ],
+    "P17": [
+        ("138085:v9:ComentariosDiretores/ResultadosOperFinanceiros", "Diretoria explica que a variação cambial afeta diretamente o resultado financeiro, sendo o dólar a moeda funcional."),
+        ("162209:v6:ComentariosDiretores/ResultadosOperFinanceiros", "Mesma explicação sobre o efeito do câmbio no resultado financeiro."),
+        ("147260:v9:ComentariosDiretores/ResultadosOperFinanceiros", "Mesma explicação sobre o efeito do câmbio no resultado financeiro."),
+        ("157011:v14:ComentariosDiretores/ResultadosOperFinanceiros", "Mesma explicação sobre o efeito do câmbio no resultado financeiro."),
+    ],
+    "P29": [
+        ("019348IPE050220250104569311-65:1", "Fato relevante de divulgação das projeções de 2025, com definições e custo de capital."),
+        ("019348IPE040220260134255487-62:1", "Fato relevante de divulgação das projeções de 2026, com custo de capital considerado."),
+        ("019348IPE050820250182987696-31:1", "Fato relevante de revisão das projeções de 2025."),
+        ("019348IPE041120250133820809-43:1", "Fato relevante de revisão das projeções de 2025."),
+    ],
+    "P34": [
+        ("161569:v8:AtividadesEmissor/OutrasInfoRelevantes", "Descreve o acordo preliminar com o grupo de titulares das notas emitidas no exterior (41,13% das Notes)."),
+        ("148162:v15:AtividadesEmissor/OutrasInfoRelevantes", "Mesma descrição do acordo com os titulares das notas no exterior."),
+        ("157765:v10:AtividadesEmissor/OutrasInfoRelevantes", "Mesma descrição do acordo com os titulares das notas no exterior."),
+        ("157765:v10:ComentariosDiretores/CondicoesFinanceirasPatrimoniais", "Descreve a reestruturação das notas e a emissão dos novos títulos aos bondholders."),
+    ],
+    "P36": [
+        ("parecer:8833", "Comitê de auditoria de 2023 relata que os auditores se abstiveram de opinar por incerteza sobre a continuidade."),
+        ("148162:v15:ComentariosDiretores/MudancasPraticasContabeis", "Diretoria lista a incerteza significativa sobre continuidade operacional no relatório do auditor de 2023."),
+    ],
+    "P38": [
+        ("161761:v6:AtividadesEmissor/HistoricoEmissor", "Define a Neoenergia como holding de distribuição, transmissão, geração e comercialização."),
+        ("015539IPE010920250180664484-07:1", "Apresentação aos investidores lista os segmentos: distribuição, transmissão, geração e clientes."),
+        ("015539IPE180320250104573411-26:1", "Apresentação aos investidores lista os mesmos segmentos."),
+    ],
+    "P41": [
+        ("009512IPE030820230104514112-79:1", "Cita a política de remuneração: distribuir 45% do fluxo de caixa livre quando a dívida está no limite."),
+        ("009512IPE091120230104523912-87:1", "Mesma regra da política de remuneração aos acionistas."),
+        ("009512IPE050320260157667456-10:1", "Mesma regra da política de remuneração aos acionistas."),
+        ("009512IPE061120250161749731-28:1", "Mesma regra, com o limite de endividamento de US$ 75 bilhões."),
+    ],
+    "P43": [
+        ("161861:v6:AtividadesEmissor/AtividadesEmissorControladas", "Descreve a incorporação da SulAmérica em dezembro de 2022 e a lógica da integração."),
+        ("156981:v11:AtividadesEmissor/AtividadesEmissorControladas", "Mesma seção de outro ano, sobre a integração com a SulAmérica."),
+    ],
+    "P49": [
+        ("135834:v7:ControleGrupoEconomico/OutrasInfRelev", "Descreve o leilão de 2020, o contrato de 2021 e a aquisição da Garliava, com a parcela da Oi Móvel, em 2022."),
+        ("162599:v3:ControleGrupoEconomico/OutrasInfRelev", "Mesma descrição da compra dos ativos móveis da Oi."),
+        ("017671IPE070320220104462711-22:1", "Apresentação com os detalhes da operação: valor, espectro, clientes e etapas."),
+        ("017671IPE240220210104425012-58:1", "Apresentação com as etapas da aquisição e os ganhos esperados."),
+    ],
+    "P51": [
+        ("157932:v14:AtividadesEmissor/EfeitosRegulacaoEstatal", "Relata a assinatura do Termo Único de Autorização, que concluiu a adaptação da concessão do STFC para autorização."),
+        ("147290:v7:AtividadesEmissor/EfeitosRegulacaoEstatal", "Descreve o acordo para adaptação dos contratos de concessão do STFC."),
+        ("135834:v7:FatoresRisco/DescricaoFatoresRisco", "Explica que a lei permite migrar da concessão, com reversão de bens, para a autorização."),
+    ],
+}
+
+
 def _sem_acento(texto: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c)).lower()
 
@@ -228,12 +298,22 @@ def main() -> int:
             if not relevantes:
                 falhas.append(f"P{numero:02d} sem documentos: {pergunta}")
             exemplos = sorted({f"{d['dt_referencia']} {d['titulo'][:70]}" for d in docs_cia if d["chave_origem"] in relevantes})
+            identificador = f"P{numero:02d}"
+            chaves_cia = {d["chave_origem"] for d in docs_cia}
+            acrescimos = []
+            for chave, justificativa in ACRESCIMOS.get(identificador, []):
+                if chave not in chaves_cia:
+                    falhas.append(f"{identificador}: acréscimo fora do catálogo da companhia: {chave}")
+                elif chave not in relevantes:
+                    acrescimos.append({"chave": chave, "justificativa": justificativa})
             conjunto.append({
-                "id": f"P{numero:02d}", "companhia": companhia, "cd_cvm": cd_cvm, "tipo": tipo,
+                "id": identificador, "companhia": companhia, "cd_cvm": cd_cvm, "tipo": tipo,
                 "pergunta": pergunta, "criterio": descrever(criterio), "relevantes": relevantes,
+                **({"acrescimos": acrescimos} if acrescimos else {}),
             })
             linhas_md.append(
-                f"| P{numero:02d} | {companhia} | {tipo} | {pergunta} | {descrever(criterio)} | {len(relevantes)} |"
+                f"| {identificador} | {companhia} | {tipo} | {pergunta} | {descrever(criterio)} | "
+                f"{len(relevantes)}{f' + {len(acrescimos)} revisados' if acrescimos else ''} |"
             )
             print(f"P{numero:02d} {len(relevantes):3d}  {pergunta[:70]}")
             for exemplo in exemplos[:3]:
@@ -242,6 +322,16 @@ def main() -> int:
     if falhas:
         print("\n".join(["", "Falhas:"] + falhas))
         return 1
+    revisados = [p for p in conjunto if p.get("acrescimos")]
+    linhas_md += ["", "## Acréscimos revisados", "",
+                  "Documentos de outro tipo que também respondem à pergunta, identificados lendo os 5 primeiros",
+                  "resultados da busca híbrida nas perguntas em que ela errou. Só entra o trecho que responde",
+                  "por si só. Como a revisão olhou apenas os resultados da busca híbrida, os acréscimos favorecem",
+                  "essa busca na comparação com as outras.", ""]
+    for p in revisados:
+        linhas_md.append(f"**{p['id']}** — {p['pergunta']}")
+        linhas_md += [f"- `{a['chave']}`: {a['justificativa']}" for a in p["acrescimos"]]
+        linhas_md.append("")
     SAIDA_JSON.parent.mkdir(parents=True, exist_ok=True)
     SAIDA_JSON.write_text(json.dumps({"versao": 1, "perguntas": conjunto}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     SAIDA_MD.write_text("\n".join(linhas_md) + "\n", encoding="utf-8")

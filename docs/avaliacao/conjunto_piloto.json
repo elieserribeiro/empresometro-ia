@@ -102,6 +102,16 @@
     "014443IPE280220230104498511-98:1",
     "014443IPE300420240204541212-93:2",
     "014443IPE310720230104513814-37:1"
+   ],
+   "acrescimos": [
+    {
+     "chave": "014443IPE191220250136408283-82:1",
+     "justificativa": "Apresentação institucional resume a privatização: duração de 8 meses, novo modelo de concessão, Equatorial com 15% e oferta que reduziu o Estado de 50% para 18%."
+    },
+    {
+     "chave": "157029:v21:ComentariosDiretores/CondicoesFinanceirasPatrimoniais",
+     "justificativa": "Comentário dos diretores descreve a desestatização: redução da participação do Estado, acionista de referência e novo contrato de concessão."
+    }
    ]
   },
   {
@@ -159,6 +169,12 @@
     "157834:v29:FatoresRisco/ProcessosNaoSigilosos",
     "162089:v10:FatoresRisco/ContingenciasRelevantes",
     "162089:v10:FatoresRisco/ProcessosNaoSigilosos"
+   ],
+   "acrescimos": [
+    {
+     "chave": "014826IPE240920250176303752-64:1",
+     "justificativa": "Fato relevante sobre medida cautelar ajuizada pelo Assaí contra o GPA e o Casino."
+    }
    ]
   },
   {
@@ -216,6 +232,24 @@
     "019836IPE101020220104484406-17:1",
     "019836IPE160120250104567307-31:1",
     "019836IPE190420240104540111-54:1"
+   ],
+   "acrescimos": [
+    {
+     "chave": "157179:v12:ComentariosDiretores/EfeitosRelevantesDF",
+     "justificativa": "Descreve a compra de 4,9% da Vale em 2022 e a venda de 4,05% em janeiro de 2025."
+    },
+    {
+     "chave": "136131:v13:ComentariosDiretores/EfeitosRelevantesDF",
+     "justificativa": "Descreve a compra de 4,9% da Vale em outubro de 2022."
+    },
+    {
+     "chave": "157179:v12:AtividadesEmissor/AtivoRelevante",
+     "justificativa": "Descreve a venda de 4,05% da Vale em janeiro de 2025."
+    },
+    {
+     "chave": "161509:v5:AtividadesEmissor/HistoricoEmissor",
+     "justificativa": "Histórico cita a compra em 2022 e as vendas em 2025 e 2026."
+    }
    ]
   },
   {
@@ -248,6 +282,24 @@
     "157011:v14:FatoresRisco/DescricaoRiscosMercado",
     "162209:v6:FatoresRisco/DescricaoFatoresRisco",
     "162209:v6:FatoresRisco/DescricaoRiscosMercado"
+   ],
+   "acrescimos": [
+    {
+     "chave": "138085:v9:ComentariosDiretores/ResultadosOperFinanceiros",
+     "justificativa": "Diretoria explica que a variação cambial afeta diretamente o resultado financeiro, sendo o dólar a moeda funcional."
+    },
+    {
+     "chave": "162209:v6:ComentariosDiretores/ResultadosOperFinanceiros",
+     "justificativa": "Mesma explicação sobre o efeito do câmbio no resultado financeiro."
+    },
+    {
+     "chave": "147260:v9:ComentariosDiretores/ResultadosOperFinanceiros",
+     "justificativa": "Mesma explicação sobre o efeito do câmbio no resultado financeiro."
+    },
+    {
+     "chave": "157011:v14:ComentariosDiretores/ResultadosOperFinanceiros",
+     "justificativa": "Mesma explicação sobre o efeito do câmbio no resultado financeiro."
+    }
    ]
   },
   {
@@ -407,6 +459,24 @@
     "156924:v13:Projecoes/ProjecoesDivulgadasPremissas",
     "161946:v5:Projecoes/AcompanhamentoProjecoes",
     "161946:v5:Projecoes/ProjecoesDivulgadasPremissas"
+   ],
+   "acrescimos": [
+    {
+     "chave": "019348IPE050220250104569311-65:1",
+     "justificativa": "Fato relevante de divulgação das projeções de 2025, com definições e custo de capital."
+    },
+    {
+     "chave": "019348IPE040220260134255487-62:1",
+     "justificativa": "Fato relevante de divulgação das projeções de 2026, com custo de capital considerado."
+    },
+    {
+     "chave": "019348IPE050820250182987696-31:1",
+     "justificativa": "Fato relevante de revisão das projeções de 2025."
+    },
+    {
+     "chave": "019348IPE041120250133820809-43:1",
+     "justificativa": "Fato relevante de revisão das projeções de 2025."
+    }
    ]
   },
   {
@@ -482,6 +552,24 @@
    "relevantes": [
     "019879IPE090520240104542111-62:1",
     "019879IPE280620240104547112-10:1"
+   ],
+   "acrescimos": [
+    {
+     "chave": "161569:v8:AtividadesEmissor/OutrasInfoRelevantes",
+     "justificativa": "Descreve o acordo preliminar com o grupo de titulares das notas emitidas no exterior (41,13% das Notes)."
+    },
+    {
+     "chave": "148162:v15:AtividadesEmissor/OutrasInfoRelevantes",
+     "justificativa": "Mesma descrição do acordo com os titulares das notas no exterior."
+    },
+    {
+     "chave": "157765:v10:AtividadesEmissor/OutrasInfoRelevantes",
+     "justificativa": "Mesma descrição do acordo com os titulares das notas no exterior."
+    },
+    {
+     "chave": "157765:v10:ComentariosDiretores/CondicoesFinanceirasPatrimoniais",
+     "justificativa": "Descreve a reestruturação das notas e a emissão dos novos títulos aos bondholders."
+    }
    ]
   },
   {
@@ -511,6 +599,16 @@
    "criterio": "“Relatório do Auditor Independente” da DFP de 2023",
    "relevantes": [
     "parecer:8835"
+   ],
+   "acrescimos": [
+    {
+     "chave": "parecer:8833",
+     "justificativa": "Comitê de auditoria de 2023 relata que os auditores se abstiveram de opinar por incerteza sobre a continuidade."
+    },
+    {
+     "chave": "148162:v15:ComentariosDiretores/MudancasPraticasContabeis",
+     "justificativa": "Diretoria lista a incerteza significativa sobre continuidade operacional no relatório do auditor de 2023."
+    }
    ]
   },
   {
@@ -540,6 +638,20 @@
     "146731:v9:AtividadesEmissor/InfoSegmentosOperacionais",
     "156923:v13:AtividadesEmissor/InfoSegmentosOperacionais",
     "161761:v6:AtividadesEmissor/InfoSegmentosOperacionais"
+   ],
+   "acrescimos": [
+    {
+     "chave": "161761:v6:AtividadesEmissor/HistoricoEmissor",
+     "justificativa": "Define a Neoenergia como holding de distribuição, transmissão, geração e comercialização."
+    },
+    {
+     "chave": "015539IPE010920250180664484-07:1",
+     "justificativa": "Apresentação aos investidores lista os segmentos: distribuição, transmissão, geração e clientes."
+    },
+    {
+     "chave": "015539IPE180320250104573411-26:1",
+     "justificativa": "Apresentação aos investidores lista os mesmos segmentos."
+    }
    ]
   },
   {
@@ -579,6 +691,24 @@
     "148031:v28:ComentariosDiretores/DestinacaoResultados",
     "157150:v27:ComentariosDiretores/DestinacaoResultados",
     "162799:v13:ComentariosDiretores/DestinacaoResultados"
+   ],
+   "acrescimos": [
+    {
+     "chave": "009512IPE030820230104514112-79:1",
+     "justificativa": "Cita a política de remuneração: distribuir 45% do fluxo de caixa livre quando a dívida está no limite."
+    },
+    {
+     "chave": "009512IPE091120230104523912-87:1",
+     "justificativa": "Mesma regra da política de remuneração aos acionistas."
+    },
+    {
+     "chave": "009512IPE050320260157667456-10:1",
+     "justificativa": "Mesma regra da política de remuneração aos acionistas."
+    },
+    {
+     "chave": "009512IPE061120250161749731-28:1",
+     "justificativa": "Mesma regra, com o limite de endividamento de US$ 75 bilhões."
+    }
    ]
   },
   {
@@ -607,6 +737,16 @@
     "024821IPE191220220104491412-49:1",
     "024821IPE201220220104491511-29:1",
     "024821IPE230220220104461511-39:1"
+   ],
+   "acrescimos": [
+    {
+     "chave": "161861:v6:AtividadesEmissor/AtividadesEmissorControladas",
+     "justificativa": "Descreve a incorporação da SulAmérica em dezembro de 2022 e a lógica da integração."
+    },
+    {
+     "chave": "156981:v11:AtividadesEmissor/AtividadesEmissorControladas",
+     "justificativa": "Mesma seção de outro ano, sobre a integração com a SulAmérica."
+    }
    ]
   },
   {
@@ -689,6 +829,24 @@
     "017671IPE270420220104467811-48:1",
     "017671IPE290120210104422505-31:1",
     "017671IPE310120220104459211-52:1"
+   ],
+   "acrescimos": [
+    {
+     "chave": "135834:v7:ControleGrupoEconomico/OutrasInfRelev",
+     "justificativa": "Descreve o leilão de 2020, o contrato de 2021 e a aquisição da Garliava, com a parcela da Oi Móvel, em 2022."
+    },
+    {
+     "chave": "162599:v3:ControleGrupoEconomico/OutrasInfRelev",
+     "justificativa": "Mesma descrição da compra dos ativos móveis da Oi."
+    },
+    {
+     "chave": "017671IPE070320220104462711-22:1",
+     "justificativa": "Apresentação com os detalhes da operação: valor, espectro, clientes e etapas."
+    },
+    {
+     "chave": "017671IPE240220210104425012-58:1",
+     "justificativa": "Apresentação com as etapas da aquisição e os ganhos esperados."
+    }
    ]
   },
   {
@@ -715,6 +873,20 @@
    "relevantes": [
     "017671IPE240520240104543604-26:1",
     "017671IPE260620240104546911-11:1"
+   ],
+   "acrescimos": [
+    {
+     "chave": "157932:v14:AtividadesEmissor/EfeitosRegulacaoEstatal",
+     "justificativa": "Relata a assinatura do Termo Único de Autorização, que concluiu a adaptação da concessão do STFC para autorização."
+    },
+    {
+     "chave": "147290:v7:AtividadesEmissor/EfeitosRegulacaoEstatal",
+     "justificativa": "Descreve o acordo para adaptação dos contratos de concessão do STFC."
+    },
+    {
+     "chave": "135834:v7:FatoresRisco/DescricaoFatoresRisco",
+     "justificativa": "Explica que a lei permite migrar da concessão, com reversão de bens, para a autorização."
+    }
    ]
   },
   {
