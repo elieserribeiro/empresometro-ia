@@ -1,0 +1,90 @@
+name: Busca híbrida de teste
+
+# Valida a busca por palavras e por significado com documentos reais e o modelo BGE-M3,
+# em uma amostra pequena e sem GPU.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/empresometro/documentos/busca.py"
+      - "src/empresometro/documentos/codificador.py"
+      - "scripts/documentos/embeddings_amostra.py"
+      - ".github/workflows/busca-teste.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: busca-teste
+  cancel-in-progress: false
+
+jobs:
+  busca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: empresometro
+          POSTGRES_PASSWORD: empresometro
+          POSTGRES_DB: empresometro
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U empresometro"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://empresometro:empresometro@localhost:5432/empresometro
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar o projeto com o modelo de embeddings (sem GPU)
+        run: |
+          python -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --quiet -e ".[busca]"
+          alembic upgrade head
+      - name: Carregar cadastro e coletar uma amostra de documentos
+        run: |
+          ANO=$(( $(date +%Y) - 1 ))
+          python -m empresometro.etl carregar --tipos dfp --anos $ANO --sem-macro --sem-qualidade --sem-indicadores --sem-ifdata
+          python -m empresometro.documentos coletar --fontes parecer --anos $ANO --saida /tmp/relatorio.md
+          python -m empresometro.documentos coletar --fontes ipe --anos $ANO --limite 25 --saida /tmp/relatorio.md
+          python -m empresometro.documentos coletar --fontes fre --anos $ANO --limite 1 --saida /tmp/relatorio.md
+      - name: Gerar e carregar os vetores da amostra
+        run: |
+          python -m empresometro.documentos exportar-trechos --saida /tmp/trechos.csv.gz
+          python scripts/documentos/embeddings_amostra.py /tmp/trechos.csv.gz /tmp/embeddings.npz 300
+          python -m empresometro.documentos importar-embeddings --arquivo /tmp/embeddings.npz
+      - name: Buscar e gravar o relatório
+        run: |
+          SAIDA=docs/documentos/teste/busca_hibrida.md
+          mkdir -p docs/documentos/teste
+          {
+            echo "# Busca híbrida de teste"
+            echo
+            echo "Amostra de documentos reais com 300 trechos vetorizados sem GPU. Serve para validar o caminho completo, não a qualidade da busca."
+            for PERGUNTA in "Quais são os principais riscos de mercado?" "opinião dos auditores sobre as demonstrações" "distribuição de dividendos aos acionistas"; do
+              echo; echo "## $PERGUNTA"; echo; echo '```'
+              python -m empresometro.documentos buscar "$PERGUNTA" --modo hibrida --k 4 --caracteres 220
+              echo '```'
+            done
+          } | tee "$SAIDA"
+          cat "$SAIDA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Gravar o relatório no repositório
+        run: |
+          git config user.name "Eliéser Ribeiro"
+          git config user.email "66757713+elieserribeiro@users.noreply.github.com"
+          git add docs/documentos/teste
+          if git diff --cached --quiet; then
+            echo "Sem mudanças."
+          else
+            git commit -m "Atualiza o relatório da busca híbrida de teste"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
