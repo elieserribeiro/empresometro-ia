@@ -1,0 +1,851 @@
+{
+ "versao": 1,
+ "perguntas": [
+  {
+   "id": "P01",
+   "companhia": "AZZAS 2154 S.A.",
+   "cd_cvm": 22349,
+   "tipo": "evento",
+   "pergunta": "Quando foi concluída a associação entre a Arezzo e o Grupo Soma e em que condições?",
+   "criterio": "fatos e comunicados com “soma” no título",
+   "relevantes": [
+    "022349IPE180520240104543012-39:1",
+    "022349IPE180620240104546111-52:1",
+    "022349IPE270320240104537804-83:1",
+    "022349IPE310720240104550411-55:1"
+   ]
+  },
+  {
+   "id": "P02",
+   "companhia": "AZZAS 2154 S.A.",
+   "cd_cvm": 22349,
+   "tipo": "tema",
+   "pergunta": "Como funciona a política de remuneração dos administradores da Azzas?",
+   "criterio": "Formulário de Referência, seção “Politica pratica remuneracao” (qualquer ano)",
+   "relevantes": [
+    "136975:v9:RemuneracaoAdministradores/PoliticaPraticaRemuneracao",
+    "147415:v23:RemuneracaoAdministradores/PoliticaPraticaRemuneracao",
+    "157959:v27:RemuneracaoAdministradores/PoliticaPraticaRemuneracao",
+    "162564:v6:RemuneracaoAdministradores/PoliticaPraticaRemuneracao"
+   ]
+  },
+  {
+   "id": "P03",
+   "companhia": "AZZAS 2154 S.A.",
+   "cd_cvm": 22349,
+   "tipo": "evento",
+   "pergunta": "Qual nova denominação social a companhia adotou na reforma do estatuto?",
+   "criterio": "fatos e comunicados com “denominação social” no título",
+   "relevantes": [
+    "022349IPE180620240104546111-52:1"
+   ]
+  },
+  {
+   "id": "P04",
+   "companhia": "BANCO DO BRASIL S.A.",
+   "cd_cvm": 1023,
+   "tipo": "evento",
+   "pergunta": "O Banco do Brasil vendeu parte da sua participação na Kepler Weber?",
+   "criterio": "fatos e comunicados com “kepler” no título",
+   "relevantes": [
+    "001023IPE090220210104423612-00:1"
+   ]
+  },
+  {
+   "id": "P05",
+   "companhia": "BANCO DO BRASIL S.A.",
+   "cd_cvm": 1023,
+   "tipo": "tema",
+   "pergunta": "Como o Banco do Brasil faz a gestão dos seus riscos?",
+   "criterio": "Formulário de Referência, seção “Descricao gerenciamento riscos” (qualquer ano)",
+   "relevantes": [
+    "137597:v19:PoliticaGerenciamentoRiscosEControleInterno/DescricaoGerenciamentoRiscos",
+    "147862:v14:PoliticaGerenciamentoRiscosEControleInterno/DescricaoGerenciamentoRiscos",
+    "157774:v22:PoliticaGerenciamentoRiscosEControleInterno/DescricaoGerenciamentoRiscos",
+    "162774:v9:PoliticaGerenciamentoRiscosEControleInterno/DescricaoGerenciamentoRiscos"
+   ]
+  },
+  {
+   "id": "P06",
+   "companhia": "BANCO DO BRASIL S.A.",
+   "cd_cvm": 1023,
+   "tipo": "parecer",
+   "pergunta": "O que diz o relatório do auditor independente sobre as demonstrações de 2025 do Banco do Brasil?",
+   "criterio": "“Relatório do Auditor Independente” da DFP de 2025",
+   "relevantes": [
+    "parecer:16138",
+    "parecer:16139",
+    "parecer:16140",
+    "parecer:16141",
+    "parecer:16142",
+    "parecer:16143"
+   ]
+  },
+  {
+   "id": "P07",
+   "companhia": "CIA SANEAMENTO BÁSICO ESTADO SÃO PAULO",
+   "cd_cvm": 14443,
+   "tipo": "evento",
+   "pergunta": "Como foi conduzido o processo de privatização da Sabesp?",
+   "criterio": "fatos e comunicados com “desestatiza” no título",
+   "relevantes": [
+    "014443IPE040620240104544706-06:1",
+    "014443IPE060920230104517505-79:1",
+    "014443IPE070420230104502306-58:1",
+    "014443IPE071220230104526706-21:1",
+    "014443IPE111220230104527106-08:1",
+    "014443IPE130520240104542506-14:1",
+    "014443IPE150220240104533705-88:1",
+    "014443IPE171020230104521614-60:1",
+    "014443IPE180420240104540005-69:1",
+    "014443IPE180920230104518713-72:1",
+    "014443IPE280220230104498511-98:1",
+    "014443IPE300420240204541212-93:2",
+    "014443IPE310720230104513814-37:1"
+   ]
+  },
+  {
+   "id": "P08",
+   "companhia": "CIA SANEAMENTO BÁSICO ESTADO SÃO PAULO",
+   "cd_cvm": 14443,
+   "tipo": "tema",
+   "pergunta": "Como a regulação do setor de saneamento afeta os negócios da Sabesp?",
+   "criterio": "Formulário de Referência, seção “Efeitos regulacao estatal” (qualquer ano)",
+   "relevantes": [
+    "136741:v11:AtividadesEmissor/EfeitosRegulacaoEstatal",
+    "148172:v22:AtividadesEmissor/EfeitosRegulacaoEstatal",
+    "157029:v21:AtividadesEmissor/EfeitosRegulacaoEstatal",
+    "162805:v14:AtividadesEmissor/EfeitosRegulacaoEstatal"
+   ]
+  },
+  {
+   "id": "P09",
+   "companhia": "CIA SANEAMENTO BÁSICO ESTADO SÃO PAULO",
+   "cd_cvm": 14443,
+   "tipo": "evento",
+   "pergunta": "A Sabesp venceu a licitação para os serviços de água e esgoto de Olímpia?",
+   "criterio": "fatos e comunicados com “olímpia” no título",
+   "relevantes": [
+    "014443IPE111020230104521012-88:1",
+    "014443IPE220520230104506811-90:1"
+   ]
+  },
+  {
+   "id": "P10",
+   "companhia": "COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO",
+   "cd_cvm": 14826,
+   "tipo": "evento",
+   "pergunta": "Por que o GPA iniciou uma arbitragem contra o Grupo Casino?",
+   "criterio": "fatos e comunicados com “arbitragem” no título, a partir de 2025-01-01",
+   "relevantes": [
+    "014826IPE020320260105429441-48:1",
+    "014826IPE060520250170971667-29:1",
+    "014826IPE130420260193830046-46:1"
+   ]
+  },
+  {
+   "id": "P11",
+   "companhia": "COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO",
+   "cd_cvm": 14826,
+   "tipo": "tema",
+   "pergunta": "Quais processos judiciais relevantes o GPA enfrenta?",
+   "criterio": "Formulário de Referência, seção “Processos nao sigilosos” ou “Contingencias relevantes” (qualquer ano)",
+   "relevantes": [
+    "134287:v9:FatoresRisco/ContingenciasRelevantes",
+    "134287:v9:FatoresRisco/ProcessosNaoSigilosos",
+    "148149:v29:FatoresRisco/ContingenciasRelevantes",
+    "148149:v29:FatoresRisco/ProcessosNaoSigilosos",
+    "157834:v29:FatoresRisco/ContingenciasRelevantes",
+    "157834:v29:FatoresRisco/ProcessosNaoSigilosos",
+    "162089:v10:FatoresRisco/ContingenciasRelevantes",
+    "162089:v10:FatoresRisco/ProcessosNaoSigilosos"
+   ]
+  },
+  {
+   "id": "P12",
+   "companhia": "COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO",
+   "cd_cvm": 14826,
+   "tipo": "parecer",
+   "pergunta": "O que o comitê de auditoria do GPA relatou sobre o exercício de 2024?",
+   "criterio": "“Relatório Resumido do Comitê de Auditoria” ou “Parecer ou Relatório Resumido, se houver, do Comitê de Auditoria” da DFP de 2024",
+   "relevantes": [
+    "parecer:15123"
+   ]
+  },
+  {
+   "id": "P13",
+   "companhia": "COSAN S.A.",
+   "cd_cvm": 19836,
+   "tipo": "evento",
+   "pergunta": "Como a Compass comprou a Gaspetro?",
+   "criterio": "fatos e comunicados com “gaspetro” no título",
+   "relevantes": [
+    "019836IPE110720220104475311-26:1",
+    "019836IPE220620220104473413-23:1",
+    "019836IPE280720210104440512-81:1"
+   ]
+  },
+  {
+   "id": "P14",
+   "companhia": "COSAN S.A.",
+   "cd_cvm": 19836,
+   "tipo": "tema",
+   "pergunta": "Como é a estrutura do grupo econômico da Cosan e das suas controladas?",
+   "criterio": "Formulário de Referência, seção “Organograma acionistas grupo economico” ou “Atividades emissor controladas” (qualquer ano)",
+   "relevantes": [
+    "136131:v13:AtividadesEmissor/AtividadesEmissorControladas",
+    "136131:v13:ControleGrupoEconomico/OrganogramaAcionistasGrupoEconomico",
+    "148267:v17:AtividadesEmissor/AtividadesEmissorControladas",
+    "148267:v17:ControleGrupoEconomico/OrganogramaAcionistasGrupoEconomico",
+    "157179:v12:AtividadesEmissor/AtividadesEmissorControladas",
+    "157179:v12:ControleGrupoEconomico/OrganogramaAcionistasGrupoEconomico",
+    "161509:v5:AtividadesEmissor/AtividadesEmissorControladas",
+    "161509:v5:ControleGrupoEconomico/OrganogramaAcionistasGrupoEconomico"
+   ]
+  },
+  {
+   "id": "P15",
+   "companhia": "COSAN S.A.",
+   "cd_cvm": 19836,
+   "tipo": "evento",
+   "pergunta": "A Cosan comprou ou vendeu participação na Vale?",
+   "criterio": "fatos e comunicados com a palavra “Vale” no título",
+   "relevantes": [
+    "019836IPE071020220104484109-23:1",
+    "019836IPE071020220104484111-82:1",
+    "019836IPE101020220104484406-17:1",
+    "019836IPE160120250104567307-31:1",
+    "019836IPE190420240104540111-54:1"
+   ]
+  },
+  {
+   "id": "P16",
+   "companhia": "EMBRAER S.A.",
+   "cd_cvm": 20087,
+   "tipo": "evento",
+   "pergunta": "Como foi a combinação de negócios da Eve com a Zanite?",
+   "criterio": "fatos e comunicados com “zanite” no título",
+   "relevantes": [
+    "020087IPE060520220104468712-71:1",
+    "020087IPE140420220104466506-09:1",
+    "020087IPE211220210104455104-99:1",
+    "020087IPE290420220104468006-76:1"
+   ]
+  },
+  {
+   "id": "P17",
+   "companhia": "EMBRAER S.A.",
+   "cd_cvm": 20087,
+   "tipo": "tema",
+   "pergunta": "Como a variação do câmbio afeta os resultados da Embraer?",
+   "criterio": "Formulário de Referência, seção “Descricao riscos mercado” ou “Descricao fatores risco” (qualquer ano)",
+   "relevantes": [
+    "138085:v9:FatoresRisco/DescricaoFatoresRisco",
+    "138085:v9:FatoresRisco/DescricaoRiscosMercado",
+    "147260:v9:FatoresRisco/DescricaoFatoresRisco",
+    "147260:v9:FatoresRisco/DescricaoRiscosMercado",
+    "157011:v14:FatoresRisco/DescricaoFatoresRisco",
+    "157011:v14:FatoresRisco/DescricaoRiscosMercado",
+    "162209:v6:FatoresRisco/DescricaoFatoresRisco",
+    "162209:v6:FatoresRisco/DescricaoRiscosMercado"
+   ]
+  },
+  {
+   "id": "P18",
+   "companhia": "EMBRAER S.A.",
+   "cd_cvm": 20087,
+   "tipo": "parecer",
+   "pergunta": "Quais foram os principais assuntos de auditoria nas demonstrações de 2024 da Embraer?",
+   "criterio": "“Relatório do Auditor Independente” da DFP de 2024",
+   "relevantes": [
+    "parecer:13230",
+    "parecer:13231"
+   ]
+  },
+  {
+   "id": "P19",
+   "companhia": "GERDAU S.A.",
+   "cd_cvm": 3980,
+   "tipo": "evento",
+   "pergunta": "A Gerdau conseguiu excluir o ICMS da base de cálculo do PIS e da Cofins?",
+   "criterio": "fatos e comunicados com “icms” no título",
+   "relevantes": [
+    "003980IPE280820240104553210-88:1"
+   ]
+  },
+  {
+   "id": "P20",
+   "companhia": "GERDAU S.A.",
+   "cd_cvm": 3980,
+   "tipo": "tema",
+   "pergunta": "Quais são as práticas ambientais, sociais e de governança da Gerdau?",
+   "criterio": "Formulário de Referência, seção “Info asg” (qualquer ano)",
+   "relevantes": [
+    "138034:v13:AtividadesEmissor/InfoASG",
+    "148343:v15:AtividadesEmissor/InfoASG",
+    "157704:v22:AtividadesEmissor/InfoASG",
+    "161877:v9:AtividadesEmissor/InfoASG"
+   ]
+  },
+  {
+   "id": "P21",
+   "companhia": "GERDAU S.A.",
+   "cd_cvm": 3980,
+   "tipo": "parecer",
+   "pergunta": "Qual foi a opinião do conselho fiscal da Gerdau sobre as contas de 2024?",
+   "criterio": "“Parecer do Conselho Fiscal ou Órgão Equivalente” da DFP de 2024",
+   "relevantes": [
+    "parecer:14783"
+   ]
+  },
+  {
+   "id": "P22",
+   "companhia": "GRUPO CASAS BAHIA S.A. - EM RECUPERAÇÃO JUDICIAL",
+   "cd_cvm": 6505,
+   "tipo": "evento",
+   "pergunta": "Por que o Grupo Casas Bahia pediu recuperação judicial?",
+   "criterio": "fatos e comunicados com “recuperação judicial” no título",
+   "relevantes": [
+    "006505IPE160820260145018456-39:1",
+    "006505IPE191020260101192350-89:1",
+    "006505IPE211020260116241989-70:1",
+    "006505IPE310820260170920575-64:1"
+   ]
+  },
+  {
+   "id": "P23",
+   "companhia": "GRUPO CASAS BAHIA S.A. - EM RECUPERAÇÃO JUDICIAL",
+   "cd_cvm": 6505,
+   "tipo": "tema",
+   "pergunta": "Como a diretoria avalia o endividamento e a situação financeira da Casas Bahia?",
+   "criterio": "Formulário de Referência, seção “Condicoes financeiras patrimoniais” (qualquer ano)",
+   "relevantes": [
+    "137451:v23:ComentariosDiretores/CondicoesFinanceirasPatrimoniais",
+    "146755:v11:ComentariosDiretores/CondicoesFinanceirasPatrimoniais",
+    "157206:v11:ComentariosDiretores/CondicoesFinanceirasPatrimoniais",
+    "162141:v9:ComentariosDiretores/CondicoesFinanceirasPatrimoniais"
+   ]
+  },
+  {
+   "id": "P24",
+   "companhia": "GRUPO CASAS BAHIA S.A. - EM RECUPERAÇÃO JUDICIAL",
+   "cd_cvm": 6505,
+   "tipo": "parecer",
+   "pergunta": "O auditor da Casas Bahia fez ressalva ou alerta sobre continuidade nas demonstrações de 2025?",
+   "criterio": "“Relatório do Auditor Independente” da DFP de 2025",
+   "relevantes": [
+    "parecer:18406",
+    "parecer:18407",
+    "parecer:18408",
+    "parecer:18409"
+   ]
+  },
+  {
+   "id": "P25",
+   "companhia": "IRB - BRASIL RESSEGUROS S.A.",
+   "cd_cvm": 24180,
+   "tipo": "evento",
+   "pergunta": "Que acordo o IRB fez com o Departamento de Justiça dos Estados Unidos?",
+   "criterio": "fatos e comunicados com “doj” no título",
+   "relevantes": [
+    "024180IPE010620230204493213-37:2",
+    "024180IPE010620260167941553-25:1",
+    "024180IPE240420230104504011-10:1"
+   ]
+  },
+  {
+   "id": "P26",
+   "companhia": "IRB - BRASIL RESSEGUROS S.A.",
+   "cd_cvm": 24180,
+   "tipo": "tema",
+   "pergunta": "Como é o programa de integridade e compliance do IRB?",
+   "criterio": "Formulário de Referência, seção “Programa integridade” (qualquer ano)",
+   "relevantes": [
+    "137703:v13:PoliticaGerenciamentoRiscosEControleInterno/ProgramaIntegridade",
+    "147436:v18:PoliticaGerenciamentoRiscosEControleInterno/ProgramaIntegridade",
+    "157803:v15:PoliticaGerenciamentoRiscosEControleInterno/ProgramaIntegridade",
+    "161657:v9:PoliticaGerenciamentoRiscosEControleInterno/ProgramaIntegridade"
+   ]
+  },
+  {
+   "id": "P27",
+   "companhia": "IRB - BRASIL RESSEGUROS S.A.",
+   "cd_cvm": 24180,
+   "tipo": "parecer",
+   "pergunta": "O conselho fiscal do IRB se manifestou favoravelmente sobre as demonstrações de 2023?",
+   "criterio": "“Parecer do Conselho Fiscal ou Órgão Equivalente” da DFP de 2023",
+   "relevantes": [
+    "parecer:10822"
+   ]
+  },
+  {
+   "id": "P28",
+   "companhia": "ITAÚ UNIBANCO HOLDING S.A.",
+   "cd_cvm": 19348,
+   "tipo": "evento",
+   "pergunta": "O Itaú vendeu sua operação bancária na Argentina?",
+   "criterio": "fatos e comunicados com “argentina” no título",
+   "relevantes": [
+    "019348IPE031120230104523311-10:1",
+    "019348IPE060620230104508305-77:1",
+    "019348IPE230820230104516204-39:1"
+   ]
+  },
+  {
+   "id": "P29",
+   "companhia": "ITAÚ UNIBANCO HOLDING S.A.",
+   "cd_cvm": 19348,
+   "tipo": "tema",
+   "pergunta": "Quais projeções o Itaú divulga ao mercado e com quais premissas?",
+   "criterio": "Formulário de Referência, seção “Projecoes divulgadas premissas” ou “Acompanhamento projecoes” (qualquer ano)",
+   "relevantes": [
+    "136081:v11:Projecoes/AcompanhamentoProjecoes",
+    "136081:v11:Projecoes/ProjecoesDivulgadasPremissas",
+    "146853:v18:Projecoes/AcompanhamentoProjecoes",
+    "146853:v18:Projecoes/ProjecoesDivulgadasPremissas",
+    "156924:v13:Projecoes/AcompanhamentoProjecoes",
+    "156924:v13:Projecoes/ProjecoesDivulgadasPremissas",
+    "161946:v5:Projecoes/AcompanhamentoProjecoes",
+    "161946:v5:Projecoes/ProjecoesDivulgadasPremissas"
+   ]
+  },
+  {
+   "id": "P30",
+   "companhia": "ITAÚ UNIBANCO HOLDING S.A.",
+   "cd_cvm": 19348,
+   "tipo": "parecer",
+   "pergunta": "O que o comitê de auditoria do Itaú relatou sobre o exercício de 2025?",
+   "criterio": "“Relatório Resumido do Comitê de Auditoria” ou “Parecer ou Relatório Resumido, se houver, do Comitê de Auditoria” da DFP de 2025",
+   "relevantes": [
+    "parecer:19232",
+    "parecer:19233",
+    "parecer:19240",
+    "parecer:19241"
+   ]
+  },
+  {
+   "id": "P31",
+   "companhia": "JBS SA",
+   "cd_cvm": 20575,
+   "tipo": "evento",
+   "pergunta": "Como a JBS entrou no mercado de ovos?",
+   "criterio": "fatos e comunicados com “mantiqueira” ou a palavra “ovos” ou a palavra “OVOS” no título",
+   "relevantes": [
+    "020575IPE010420250104574810-87:1",
+    "020575IPE270120250104568405-38:1"
+   ]
+  },
+  {
+   "id": "P32",
+   "companhia": "JBS SA",
+   "cd_cvm": 20575,
+   "tipo": "tema",
+   "pergunta": "Em quais países e mercados a JBS produz e vende seus produtos?",
+   "criterio": "Formulário de Referência, seção “Producao comercializacao mercados” ou “Info segmentos operacionais” (qualquer ano)",
+   "relevantes": [
+    "137802:v10:AtividadesEmissor/InfoSegmentosOperacionais",
+    "137802:v10:AtividadesEmissor/ProducaoComercializacaoMercados",
+    "148263:v19:AtividadesEmissor/InfoSegmentosOperacionais",
+    "148263:v19:AtividadesEmissor/ProducaoComercializacaoMercados",
+    "149705:v4:AtividadesEmissor/InfoSegmentosOperacionais",
+    "149705:v4:AtividadesEmissor/ProducaoComercializacaoMercados",
+    "161405:v4:AtividadesEmissor/InfoSegmentosOperacionais",
+    "161405:v4:AtividadesEmissor/ProducaoComercializacaoMercados"
+   ]
+  },
+  {
+   "id": "P33",
+   "companhia": "JBS SA",
+   "cd_cvm": 20575,
+   "tipo": "evento",
+   "pergunta": "Por que a JBS decidiu listar suas ações também na bolsa de Nova York?",
+   "criterio": "fatos e comunicados com “listagem” ou “nyse” no título",
+   "relevantes": [
+    "020575IPE060520250296103841-76:2",
+    "020575IPE060620250125989994-23:1",
+    "020575IPE070520250124597080-08:1",
+    "020575IPE110620250143045560-45:1",
+    "020575IPE120720230104511904-85:1",
+    "020575IPE170320250104573310-88:1",
+    "020575IPE220420250140913863-76:1",
+    "020575IPE230520250191453732-02:1",
+    "020575IPE240320250104574005-43:1"
+   ]
+  },
+  {
+   "id": "P34",
+   "companhia": "LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL",
+   "cd_cvm": 19879,
+   "tipo": "evento",
+   "pergunta": "A Light chegou a um acordo com os credores dos títulos emitidos no exterior?",
+   "criterio": "fatos e comunicados com “bondholders” no título",
+   "relevantes": [
+    "019879IPE090520240104542111-62:1",
+    "019879IPE280620240104547112-10:1"
+   ]
+  },
+  {
+   "id": "P35",
+   "companhia": "LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL",
+   "cd_cvm": 19879,
+   "tipo": "tema",
+   "pergunta": "Quais são os principais fatores de risco da Light?",
+   "criterio": "Formulário de Referência, seção “Descricao5principais fatores risco” ou “Descricao fatores risco” (qualquer ano)",
+   "relevantes": [
+    "137859:v14:FatoresRisco/Descricao5PrincipaisFatoresRisco",
+    "137859:v14:FatoresRisco/DescricaoFatoresRisco",
+    "148162:v15:FatoresRisco/Descricao5PrincipaisFatoresRisco",
+    "148162:v15:FatoresRisco/DescricaoFatoresRisco",
+    "157765:v10:FatoresRisco/Descricao5PrincipaisFatoresRisco",
+    "157765:v10:FatoresRisco/DescricaoFatoresRisco",
+    "161569:v8:FatoresRisco/Descricao5PrincipaisFatoresRisco",
+    "161569:v8:FatoresRisco/DescricaoFatoresRisco"
+   ]
+  },
+  {
+   "id": "P36",
+   "companhia": "LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL",
+   "cd_cvm": 19879,
+   "tipo": "parecer",
+   "pergunta": "O auditor da Light registrou incerteza sobre a continuidade operacional nas demonstrações de 2023?",
+   "criterio": "“Relatório do Auditor Independente” da DFP de 2023",
+   "relevantes": [
+    "parecer:8835"
+   ]
+  },
+  {
+   "id": "P37",
+   "companhia": "NEOENERGIA S.A",
+   "cd_cvm": 15539,
+   "tipo": "evento",
+   "pergunta": "Qual foi o resultado da oferta pública para fechar o capital da Neoenergia?",
+   "criterio": "fatos e comunicados com “opa” ou “oferta pública de aquisição” ou “conversão” no título, a partir de 2026-01-01",
+   "relevantes": [
+    "015539IPE070520260164815629-17:1",
+    "015539IPE090420260198116888-48:1",
+    "015539IPE100420260116865763-31:1",
+    "015539IPE120320260126915352-56:1",
+    "015539IPE120320260173639007-40:1"
+   ]
+  },
+  {
+   "id": "P38",
+   "companhia": "NEOENERGIA S.A",
+   "cd_cvm": 15539,
+   "tipo": "tema",
+   "pergunta": "Quais são os segmentos de negócio da Neoenergia?",
+   "criterio": "Formulário de Referência, seção “Info segmentos operacionais” (qualquer ano)",
+   "relevantes": [
+    "137710:v10:AtividadesEmissor/InfoSegmentosOperacionais",
+    "146731:v9:AtividadesEmissor/InfoSegmentosOperacionais",
+    "156923:v13:AtividadesEmissor/InfoSegmentosOperacionais",
+    "161761:v6:AtividadesEmissor/InfoSegmentosOperacionais"
+   ]
+  },
+  {
+   "id": "P39",
+   "companhia": "NEOENERGIA S.A",
+   "cd_cvm": 15539,
+   "tipo": "parecer",
+   "pergunta": "Qual foi a opinião do auditor independente sobre as demonstrações de 2024 da Neoenergia?",
+   "criterio": "“Relatório do Auditor Independente” da DFP de 2024",
+   "relevantes": [
+    "parecer:12389",
+    "parecer:12390",
+    "parecer:12391"
+   ]
+  },
+  {
+   "id": "P40",
+   "companhia": "PETRÓLEO BRASILEIRO S.A. - PETROBRAS",
+   "cd_cvm": 9512,
+   "tipo": "evento",
+   "pergunta": "Para quem a Petrobras vendeu o campo de Papa-Terra?",
+   "criterio": "fatos e comunicados com “papa-terra” no título",
+   "relevantes": [
+    "009512IPE120720210104438905-58:1",
+    "009512IPE221220220104491711-65:1"
+   ]
+  },
+  {
+   "id": "P41",
+   "companhia": "PETRÓLEO BRASILEIRO S.A. - PETROBRAS",
+   "cd_cvm": 9512,
+   "tipo": "tema",
+   "pergunta": "Como a Petrobras define a distribuição de dividendos aos acionistas?",
+   "criterio": "Formulário de Referência, seção “Destinacao resultados” (qualquer ano)",
+   "relevantes": [
+    "137831:v26:ComentariosDiretores/DestinacaoResultados",
+    "148031:v28:ComentariosDiretores/DestinacaoResultados",
+    "157150:v27:ComentariosDiretores/DestinacaoResultados",
+    "162799:v13:ComentariosDiretores/DestinacaoResultados"
+   ]
+  },
+  {
+   "id": "P42",
+   "companhia": "PETRÓLEO BRASILEIRO S.A. - PETROBRAS",
+   "cd_cvm": 9512,
+   "tipo": "parecer",
+   "pergunta": "Quais foram os principais assuntos de auditoria nas demonstrações de 2025 da Petrobras?",
+   "criterio": "“Relatório do Auditor Independente” da DFP de 2025",
+   "relevantes": [
+    "parecer:18388",
+    "parecer:18389",
+    "parecer:18390"
+   ]
+  },
+  {
+   "id": "P43",
+   "companhia": "REDE D'OR SÃO LUIZ S.A.",
+   "cd_cvm": 24821,
+   "tipo": "evento",
+   "pergunta": "Como foi a combinação de negócios da Rede D'Or com a SulAmérica?",
+   "criterio": "fatos e comunicados com “sulamérica” no título",
+   "relevantes": [
+    "024821IPE140420220104466511-30:1",
+    "024821IPE141220220104490908-88:1",
+    "024821IPE191220220104491412-49:1",
+    "024821IPE201220220104491511-29:1",
+    "024821IPE230220220104461511-39:1"
+   ]
+  },
+  {
+   "id": "P44",
+   "companhia": "REDE D'OR SÃO LUIZ S.A.",
+   "cd_cvm": 24821,
+   "tipo": "tema",
+   "pergunta": "Quantos empregados a Rede D'Or tem e como é a sua força de trabalho?",
+   "criterio": "Formulário de Referência, seção “Descricao rh” (qualquer ano)",
+   "relevantes": [
+    "137033:v8:RecursosHumanos/DescricaoRH",
+    "147426:v10:RecursosHumanos/DescricaoRH",
+    "156981:v11:RecursosHumanos/DescricaoRH",
+    "161861:v6:RecursosHumanos/DescricaoRH"
+   ]
+  },
+  {
+   "id": "P45",
+   "companhia": "REDE D'OR SÃO LUIZ S.A.",
+   "cd_cvm": 24821,
+   "tipo": "evento",
+   "pergunta": "A Rede D'Or comprou o Hospital Santa Isabel?",
+   "criterio": "fatos e comunicados com “santa isabel” no título",
+   "relevantes": [
+    "024821IPE240220220104461612-48:1",
+    "024821IPE271020210104449611-72:1"
+   ]
+  },
+  {
+   "id": "P46",
+   "companhia": "SIMPAR S.A.",
+   "cd_cvm": 25003,
+   "tipo": "evento",
+   "pergunta": "A Simpar desdobrou suas ações? Em que proporção?",
+   "criterio": "fatos e comunicados com “desdobramento” no título",
+   "relevantes": [
+    "025003IPE100820210104441812-22:1"
+   ]
+  },
+  {
+   "id": "P47",
+   "companhia": "SIMPAR S.A.",
+   "cd_cvm": 25003,
+   "tipo": "tema",
+   "pergunta": "Qual é a história da Simpar e como ela se formou?",
+   "criterio": "Formulário de Referência, seção “Historico emissor” (qualquer ano)",
+   "relevantes": [
+    "136208:v9:AtividadesEmissor/HistoricoEmissor",
+    "147447:v7:AtividadesEmissor/HistoricoEmissor",
+    "157888:v12:AtividadesEmissor/HistoricoEmissor",
+    "161243:v7:AtividadesEmissor/HistoricoEmissor"
+   ]
+  },
+  {
+   "id": "P48",
+   "companhia": "SIMPAR S.A.",
+   "cd_cvm": 25003,
+   "tipo": "evento",
+   "pergunta": "Por que a Simpar comprou a Autostar?",
+   "criterio": "fatos e comunicados com “autostar” no título",
+   "relevantes": [
+    "025003IPE290420220104468005-94:1"
+   ]
+  },
+  {
+   "id": "P49",
+   "companhia": "TELEFÔNICA BRASIL S.A.",
+   "cd_cvm": 17671,
+   "tipo": "evento",
+   "pergunta": "Como a Vivo comprou parte da operação móvel da Oi?",
+   "criterio": "fatos e comunicados com a palavra “Oi” no título",
+   "relevantes": [
+    "017671IPE031020220104483705-72:1",
+    "017671IPE041020220104483805-97:1",
+    "017671IPE090220220104460111-10:1",
+    "017671IPE130420220104466404-93:1",
+    "017671IPE150820220104478812-88:1",
+    "017671IPE190920220104482305-91:1",
+    "017671IPE200420220104467109-24:1",
+    "017671IPE270420220104467811-48:1",
+    "017671IPE290120210104422505-31:1",
+    "017671IPE310120220104459211-52:1"
+   ]
+  },
+  {
+   "id": "P50",
+   "companhia": "TELEFÔNICA BRASIL S.A.",
+   "cd_cvm": 17671,
+   "tipo": "tema",
+   "pergunta": "Como é a relação da Telefônica Brasil com os sindicatos?",
+   "criterio": "Formulário de Referência, seção “Relacao emissor sindicato” (qualquer ano)",
+   "relevantes": [
+    "135834:v7:RecursosHumanos/RelacaoEmissorSindicato",
+    "147290:v7:RecursosHumanos/RelacaoEmissorSindicato",
+    "157932:v14:RecursosHumanos/RelacaoEmissorSindicato",
+    "162599:v3:RecursosHumanos/RelacaoEmissorSindicato"
+   ]
+  },
+  {
+   "id": "P51",
+   "companhia": "TELEFÔNICA BRASIL S.A.",
+   "cd_cvm": 17671,
+   "tipo": "evento",
+   "pergunta": "O que muda com a adaptação das concessões de telefonia fixa para autorização?",
+   "criterio": "fatos e comunicados com “stfc” no título",
+   "relevantes": [
+    "017671IPE240520240104543604-26:1",
+    "017671IPE260620240104546911-11:1"
+   ]
+  },
+  {
+   "id": "P52",
+   "companhia": "TOTVS S.A",
+   "cd_cvm": 19992,
+   "tipo": "evento",
+   "pergunta": "Como funciona a joint venture da TOTVS com o Itaú para serviços financeiros?",
+   "criterio": "fatos e comunicados com “techfin” no título",
+   "relevantes": [
+    "019992IPE061120240104560211-73:1",
+    "019992IPE070820240104551111-15:1",
+    "019992IPE080820230104514611-33:1",
+    "019992IPE120420220104466311-06:1",
+    "019992IPE130420220104466405-53:1",
+    "019992IPE161120260135813153-68:1",
+    "019992IPE171020220104485104-79:1",
+    "019992IPE220620230104509912-60:1",
+    "019992IPE310720230104513811-33:1"
+   ]
+  },
+  {
+   "id": "P53",
+   "companhia": "TOTVS S.A",
+   "cd_cvm": 19992,
+   "tipo": "tema",
+   "pergunta": "Como funciona o plano de remuneração baseado em ações da TOTVS?",
+   "criterio": "Formulário de Referência, seção “Plano remuneracao baseado acoes” (qualquer ano)",
+   "relevantes": [
+    "136153:v9:RemuneracaoAdministradores/PlanoRemuneracaoBaseadoAcoes",
+    "147376:v11:RemuneracaoAdministradores/PlanoRemuneracaoBaseadoAcoes",
+    "157708:v13:RemuneracaoAdministradores/PlanoRemuneracaoBaseadoAcoes",
+    "161802:v7:RemuneracaoAdministradores/PlanoRemuneracaoBaseadoAcoes"
+   ]
+  },
+  {
+   "id": "P54",
+   "companhia": "TOTVS S.A",
+   "cd_cvm": 19992,
+   "tipo": "evento",
+   "pergunta": "Quando a TOTVS comprou a RD Station?",
+   "criterio": "fatos e comunicados com “aquisição da rd station” no título",
+   "relevantes": [
+    "019992IPE090320210104426411-01:1",
+    "019992IPE310520210104434711-55:1"
+   ]
+  },
+  {
+   "id": "P55",
+   "companhia": "VIBRA ENERGIA S/A",
+   "cd_cvm": 24295,
+   "tipo": "evento",
+   "pergunta": "Como a Vibra adquiriu o controle da Comerc?",
+   "criterio": "fatos e comunicados com a palavra “Comerc” ou a palavra “COMERC” no título",
+   "relevantes": [
+    "024295IPE020320220104462206-55:1",
+    "024295IPE060520250139808817-39:1",
+    "024295IPE081020210104447714-34:1",
+    "024295IPE160120250104567311-73:1",
+    "024295IPE161020250169893857-22:1",
+    "024295IPE170120250104567411-68:1",
+    "024295IPE210320220104464105-70:1",
+    "024295IPE210820240104552511-25:1",
+    "024295IPE210820240104552511-51:1",
+    "024295IPE211120210104452213-37:1",
+    "024295IPE300520220104471112-58:1",
+    "024295IPE310320220104465109-80:1"
+   ]
+  },
+  {
+   "id": "P56",
+   "companhia": "VIBRA ENERGIA S/A",
+   "cd_cvm": 24295,
+   "tipo": "tema",
+   "pergunta": "Qual é a política da Vibra para transações com partes relacionadas?",
+   "criterio": "Formulário de Referência, seção “Regras politicas praticas” (qualquer ano)",
+   "relevantes": [
+    "138000:v22:TransacoesPartesRelacionadas/RegrasPoliticasPraticas",
+    "148521:v19:TransacoesPartesRelacionadas/RegrasPoliticasPraticas",
+    "156489:v18:TransacoesPartesRelacionadas/RegrasPoliticasPraticas",
+    "162238:v6:TransacoesPartesRelacionadas/RegrasPoliticasPraticas"
+   ]
+  },
+  {
+   "id": "P57",
+   "companhia": "VIBRA ENERGIA S/A",
+   "cd_cvm": 24295,
+   "tipo": "evento",
+   "pergunta": "A Vibra deixou de ser sócia da Zeg Biogás?",
+   "criterio": "fatos e comunicados com “zeg” no título, a partir de 2025-01-01",
+   "relevantes": [
+    "024295IPE100320250104572605-65:1",
+    "024295IPE280420250191391897-54:1"
+   ]
+  },
+  {
+   "id": "P58",
+   "companhia": "VOTORANTIM CIMENTOS S.A.",
+   "cd_cvm": 27189,
+   "tipo": "evento",
+   "pergunta": "Que negociação a Votorantim Cimentos teve com o CADE?",
+   "criterio": "fatos e comunicados com “cade” no título",
+   "relevantes": [
+    "027189IPE131220240104563906-45:1",
+    "027189IPE301220240104565610-86:1"
+   ]
+  },
+  {
+   "id": "P59",
+   "companhia": "VOTORANTIM CIMENTOS S.A.",
+   "cd_cvm": 27189,
+   "tipo": "tema",
+   "pergunta": "Onde são negociados os valores mobiliários da Votorantim Cimentos?",
+   "criterio": "Formulário de Referência, seção “Mercados negociacao br” (qualquer ano)",
+   "relevantes": [
+    "133933:v8:CapitalSocialValoresMobiliarios/MercadosNegociacaoBR",
+    "143845:v5:CapitalSocialValoresMobiliarios/MercadosNegociacaoBR",
+    "157258:v7:CapitalSocialValoresMobiliarios/MercadosNegociacaoBR",
+    "158342:v1:CapitalSocialValoresMobiliarios/MercadosNegociacaoBR"
+   ]
+  },
+  {
+   "id": "P60",
+   "companhia": "VOTORANTIM CIMENTOS S.A.",
+   "cd_cvm": 27189,
+   "tipo": "evento",
+   "pergunta": "Quando a Votorantim Cimentos obteve o registro de companhia aberta?",
+   "criterio": "fatos e comunicados com “registro de companhia aberta” no título",
+   "relevantes": [
+    "027189IPE100520230104505614-00:1"
+   ]
+  }
+ ]
+}

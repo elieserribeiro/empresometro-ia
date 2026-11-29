@@ -77,6 +77,7 @@ class Resultado:
     pagina: int | None
     link: str | None
     documento_id: int
+    chave_origem: str
     pontuacao: float = 0.0
     posicao_textual: int | None = None
     posicao_vetorial: int | None = None
@@ -86,7 +87,7 @@ class Resultado:
 
 _COLUNAS = (
     "t.id, t.texto, d.companhia_id, c.denominacao, d.fonte, d.categoria, d.titulo, "
-    "d.dt_referencia, t.pagina_inicial, d.link, d.id"
+    "d.dt_referencia, t.pagina_inicial, d.link, d.id, d.chave_origem"
 )
 _JUNCOES = (
     "FROM trecho t JOIN documento_texto d ON d.id = t.documento_texto_id "

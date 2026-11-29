@@ -17,6 +17,7 @@ def _resultado(trecho_id, texto="texto", companhia_id=1, documento_id=None, data
         trecho_id=trecho_id, texto=texto, companhia_id=companhia_id, companhia="ALFA", fonte="FRE",
         categoria=None, titulo="t", dt_referencia=data, pagina=1, link=None,
         documento_id=documento_id if documento_id is not None else trecho_id,
+        chave_origem=f"doc{documento_id if documento_id is not None else trecho_id}",
     )
 
 
@@ -72,6 +73,42 @@ def test_limite_de_trechos_por_documento():
     resultados.append(_resultado(9, "de outro documento", documento_id=8))
     reduzidos = busca.reduzir_repeticoes(resultados, limite=10, maximo_por_documento=2)
     assert [r.trecho_id for r in reduzidos] == [1, 2, 9]
+
+
+def test_medidas_da_avaliacao(tmp_path):
+    import json
+
+    from empresometro.documentos import avaliacao
+
+    resultados = [_resultado(1), _resultado(2), _resultado(3)]
+    assert avaliacao.posicao_do_primeiro_relevante(resultados, {"doc2", "doc9"}) == 2
+    assert avaliacao.posicao_do_primeiro_relevante(resultados, {"doc9"}) is None
+
+    p1 = avaliacao.Pergunta("P01", "ALFA", 1, "evento", "?", "c", {"doc1"})
+    p2 = avaliacao.Pergunta("P02", "ALFA", 1, "tema", "?", "c", {"doc1"})
+    respostas = [
+        avaliacao.Resposta(p1, "textual", 1, 0.1), avaliacao.Resposta(p2, "textual", 4, 0.3),
+        avaliacao.Resposta(p1, "hibrida", None, 1.0), avaliacao.Resposta(p2, "hibrida", 2, 1.0),
+    ]
+    resumo = avaliacao.resumir(respostas)
+    assert list(resumo) == ["textual", "hibrida"]
+    assert resumo["textual"]["recall@1"] == 0.5 and resumo["textual"]["recall@5"] == 1.0
+    assert resumo["textual"]["mrr@10"] == pytest.approx((1 + 1 / 4) / 2)
+    assert resumo["hibrida"]["recall@3"] == 0.5 and resumo["hibrida"]["por_tipo"]["evento"] == (0.0, 1)
+    assert resumo["textual"]["segundos"] == pytest.approx(0.2)
+
+    destino = tmp_path / "relatorio.md"
+    avaliacao.gerar_relatorio(respostas, 0.85, {"candidatos por lista": 60}, destino, tmp_path / "relatorio.csv")
+    texto = destino.read_text(encoding="utf-8")
+    assert "| Recall@5 | 100% | 50% |" in texto and "atinge a meta" in texto
+    assert (tmp_path / "relatorio.csv").read_text(encoding="utf-8").count("\n") == 5
+
+    conjunto = tmp_path / "conjunto.json"
+    conjunto.write_text(json.dumps({"perguntas": [
+        {"id": "P01", "companhia": "A", "cd_cvm": 1, "tipo": "evento", "pergunta": "?", "criterio": "c", "relevantes": []},
+    ]}), encoding="utf-8")
+    with pytest.raises(ValueError, match="sem documentos relevantes"):
+        avaliacao.carregar_conjunto(conjunto)
 
 
 @pytest.mark.skipif(not os.environ.get("DATABASE_URL"), reason="DATABASE_URL não definida")
@@ -137,6 +174,18 @@ def test_busca_no_banco():
         ]
         assert busca.identificar_companhias(conn, ["inexistente"]) == []
 
+        # Avaliação só por palavras: a pergunta sobre recuperação judicial acha o fato da BETA em 1º.
+        from empresometro.documentos import avaliacao
+
+        perguntas = [
+            avaliacao.Pergunta("P01", "BETA", 2002, "evento", "pedido de recuperação judicial", "c", {"B:fato"}),
+            avaliacao.Pergunta("P02", "ALFA", 1001, "tema", "exposição ao dólar", "c", {"A:fato"}),
+        ]
+        respostas = avaliacao.avaliar(conn, perguntas)
+        assert [(r.pergunta.id, r.modo, r.posicao) for r in respostas] == [("P01", "textual", 1), ("P02", "textual", None)]
+        with pytest.raises(ValueError, match="não está no banco"):
+            avaliacao.avaliar(conn, [avaliacao.Pergunta("P09", "X", 9999, "evento", "x", "c", {"x"})])
+
         # Catálogo dos documentos coletados: só os que têm texto, com o começo do primeiro trecho.
         import csv
         import tempfile
@@ -182,6 +231,12 @@ def test_busca_no_banco():
             assert len(vizinhos) == 3 and {r.companhia for r in vizinhos} == {"ALFA ENERGIA S.A."}
             vizinhos = busca.buscar_vetorial(conn, pergunta, Filtros(fontes=["FRE"]), limite=10)
             assert {r.fonte for r in vizinhos} == {"FRE"}
+
+            # Avaliação com um codificador simulado: o significado acha o fato da BETA pela pergunta da ALFA.
+            respostas = avaliacao.avaliar(conn, [perguntas[0]], codificar=lambda texto: pergunta)
+            assert {r.modo: r.posicao for r in respostas} == {"textual": 1, "vetorial": 1, "hibrida": 1}
+            respostas = avaliacao.avaliar(conn, [perguntas[0]], codificar=lambda texto: pergunta, filtrar_companhia=False)
+            assert {r.modo: r.posicao for r in respostas}["vetorial"] == 1
 
             # Somente significado: as palavras da pergunta não entram.
             so_significado = busca.buscar(conn, "emissão de debêntures", vetor=pergunta, limite=1, por_palavras=False)

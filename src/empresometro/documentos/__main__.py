@@ -50,6 +50,42 @@ def _exportar_catalogo(conn, saida: Path) -> int:
     return 0
 
 
+def _executar_avaliacao(conn, args) -> int:
+    from .avaliacao import avaliar, carregar_conjunto, gerar_relatorio
+
+    perguntas = carregar_conjunto(args.conjunto)
+    codificar = None
+    if not args.so_palavras:
+        from .codificador import Codificador, CodificadorIndisponivel
+
+        try:
+            print("Carregando o modelo de embeddings...", flush=True)
+            codificar = Codificador().codificar
+        except CodificadorIndisponivel as erro:
+            print(f"{erro}\nAvaliando somente a busca por palavras.")
+    print(f"Avaliando {len(perguntas)} perguntas...", flush=True)
+    inicio = time.monotonic()
+
+    def avancar(feitas: int, total: int) -> None:
+        if feitas % 10 == 0 or feitas == total:
+            print(f"  {feitas} de {total} perguntas ({time.monotonic() - inicio:.0f} s)", flush=True)
+
+    respostas = avaliar(conn, perguntas, codificar, candidatos=args.candidatos, constante=args.constante,
+                        filtrar_companhia=not args.sem_filtro, ao_avancar=avancar)
+    parametros = {
+        "candidatos por lista": args.candidatos, "constante da fusão": args.constante,
+        "filtro por companhia": "não" if args.sem_filtro else "sim",
+    }
+    saida = Path(args.saida)
+    resumo = gerar_relatorio(respostas, args.meta, parametros, saida, saida.with_suffix(".csv"))
+    print()
+    for modo, medidas in resumo.items():
+        print(f"{modo:9s} Recall@5 {medidas['recall@5']:.0%}  Recall@10 {medidas['recall@10']:.0%}  "
+              f"MRR@10 {medidas['mrr@10']:.2f}  {medidas['segundos']:.2f} s por pergunta")
+    print(f"\nRelatório gravado em {saida} e detalhes em {saida.with_suffix('.csv')}")
+    return 0
+
+
 def _executar_busca(conn, args) -> int:
     from .busca import Filtros, buscar, identificar_companhias
 
@@ -133,6 +169,15 @@ def main(argv: list[str] | None = None) -> int:
     catalogo = comandos.add_parser("exportar-catalogo", help="lista os documentos coletados, sem o texto completo")
     catalogo.add_argument("--saida", default="docs/documentos/catalogo_piloto.csv")
 
+    avaliacao = comandos.add_parser("avaliar", help="mede a busca com o conjunto de perguntas de referência")
+    avaliacao.add_argument("--conjunto", default="docs/avaliacao/conjunto_piloto.json")
+    avaliacao.add_argument("--saida", default="docs/avaliacao/relatorio_piloto.md")
+    avaliacao.add_argument("--meta", type=float, default=0.85, help="Recall@5 esperado (padrão: 0,85)")
+    avaliacao.add_argument("--candidatos", type=int, default=60, help="trechos por lista antes da fusão")
+    avaliacao.add_argument("--constante", type=int, default=60, help="constante da fusão por posição")
+    avaliacao.add_argument("--sem-filtro", action="store_true", help="não restringe a busca à companhia da pergunta")
+    avaliacao.add_argument("--so-palavras", action="store_true", help="avalia só a busca por palavras")
+
     busca = comandos.add_parser("buscar", help="procura trechos por palavras e por significado")
     busca.add_argument("consulta", help="a pergunta ou as palavras procuradas")
     busca.add_argument("--companhia", action="append", help="código CVM, CNPJ ou parte do nome; pode repetir")
@@ -152,6 +197,8 @@ def main(argv: list[str] | None = None) -> int:
         eventos = None
         if args.comando == "buscar":
             return _executar_busca(conn, args)
+        if args.comando == "avaliar":
+            return _executar_avaliacao(conn, args)
         if args.comando == "exportar-catalogo":
             return _exportar_catalogo(conn, Path(args.saida))
         if args.comando == "exportar-trechos":

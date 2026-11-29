@@ -11,6 +11,7 @@ on:
       - "docker-compose.yml"
       - "src/empresometro/documentos/codificador.py"
       - "src/empresometro/documentos/__main__.py"
+      - "src/empresometro/documentos/avaliacao.py"
       - ".github/workflows/busca-docker.yml"
 
 jobs:
@@ -40,3 +41,5 @@ jobs:
           grep -q "Modelo carregado" /tmp/segunda.txt
           docker compose run --rm busca "ressalva no relatório do auditor" --k 2 --modo vetorial
           docker system df -v | grep -E "modelos|VOLUME NAME" || true
+      - name: Rodar a avaliação (confere o caminho; os documentos do piloto não estão nesta amostra)
+        run: docker compose run --rm avaliacao --saida docs/avaliacao/teste/relatorio_ci.md

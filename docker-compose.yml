@@ -69,6 +69,23 @@ services:
       # O modelo de embeddings é baixado uma vez e reaproveitado nas buscas seguintes.
       - modelos:/modelos
 
+  avaliacao:
+    # Avaliação da busca com o conjunto de perguntas de referência:
+    #     docker compose run --rm --build avaliacao
+    build:
+      context: .
+      dockerfile: Dockerfile.busca
+    profiles: ["busca"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-empresometro}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}@db:5432/${POSTGRES_DB:-empresometro}
+    volumes:
+      - modelos:/modelos
+      - ./docs:/app/docs
+    entrypoint: ["sh", "-c", "alembic upgrade head && exec python -m empresometro.documentos avaliar \"$$@\"", "--"]
+
 volumes:
   dados_postgres:
   modelos:

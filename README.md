@@ -143,6 +143,16 @@ docker compose run --rm --build busca "riscos cambiais" --companhia Embraer
 
 Na primeira execução o modelo é baixado (cerca de 2 GB) e fica guardado em um volume do Docker. No serviço `documentos`, que não tem o modelo, o comando `buscar` usa somente a busca por palavras.
 
+### Avaliação da recuperação
+
+O conjunto de referência (`docs/avaliacao/conjunto_piloto.json`) tem 60 perguntas, três por companhia do piloto, cada uma com os documentos que a respondem. Ele é montado por `scripts/avaliacao/montar_conjunto.py` a partir do catálogo exportado do banco (`exportar-catalogo`), com critérios legíveis listados em `docs/avaliacao/conjunto_piloto.md`.
+
+```bash
+docker compose run --rm --build avaliacao
+```
+
+A avaliação mede Recall@1, 3, 5 e 10 e MRR@10 para a busca por palavras, por significado e híbrida, com os mesmos candidatos, e grava `docs/avaliacao/relatorio_piloto.md` e o detalhe por pergunta em `relatorio_piloto.csv`. A meta do projeto é Recall@5 de 85%.
+
 ## Direitos
 
 © 2026 Eliéser Ribeiro. Todos os direitos reservados.
