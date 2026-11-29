@@ -4,7 +4,7 @@
 
 | Fonte | Itens processados | Segundos no total | Mediana por item (s) | Máximo (s) |
 |---|---|---|---|---|
-| FRE_PACOTE | 2 | 199 | 99.3 | 169.9 |
+| FRE_PACOTE | 2 | 305 | 152.5 | 259.5 |
 | FRE | 157 | 0 | 0.0 | 0.0 |
 
 FRE_PACOTE é o download e a leitura de um formulário inteiro; FRE são as seções extraídas dele.
@@ -55,7 +55,7 @@ FRE_PACOTE é o download e a leitura de um formulário inteiro; FRE são as seç
 
 | Fonte | Erro | Documentos |
 |---|---|---|
-| IPE | O arquivo entregue não é um PDF. | 1 |
+| IPE | A CVM devolveu uma página HTML de erro no lugar do PDF, mesmo após novas tentativas. | 1 |
 
 ## Exemplo de busca textual
 
