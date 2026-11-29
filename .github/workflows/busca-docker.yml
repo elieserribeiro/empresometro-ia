@@ -1,0 +1,40 @@
+name: Busca pelo Docker
+
+# Confere que a imagem da busca é montada e que o modelo de embeddings carrega e
+# codifica uma pergunta dentro do Docker Compose, como na máquina local.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Dockerfile.busca"
+      - "docker-compose.yml"
+      - "src/empresometro/documentos/codificador.py"
+      - ".github/workflows/busca-docker.yml"
+
+jobs:
+  busca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Criar o arquivo .env
+        run: cp .env.example .env
+      - name: Carregar um ano e os pareceres
+        run: |
+          ANO=$(( $(date +%Y) - 1 ))
+          docker compose run --rm etl carregar --tipos dfp --anos $ANO --sem-macro --sem-qualidade --sem-indicadores --sem-ifdata --saida docs/etl/relatorio_docker.md
+          docker compose run --rm documentos coletar --fontes parecer --anos $ANO --saida docs/documentos/relatorio_docker.md
+      - name: Montar a imagem da busca
+        run: |
+          docker compose build busca
+          docker image ls --format '{{.Repository}}: {{.Size}}' | grep empresometro
+      - name: Buscar (a primeira vez baixa o modelo)
+        run: |
+          docker compose run --rm busca "opinião dos auditores sobre as demonstrações" --k 3 --modo hibrida | tee /tmp/primeira.txt
+          grep -q "Busca híbrida" /tmp/primeira.txt
+      - name: Buscar de novo (modelo já guardado no volume)
+        run: |
+          docker compose run --rm busca "ressalva no relatório do auditor" --k 2 --modo hibrida --companhia Petrobras | tee /tmp/segunda.txt
+          grep -q "Modelo carregado" /tmp/segunda.txt
+          docker system df -v | grep -E "modelos|VOLUME NAME" || true

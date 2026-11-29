@@ -53,5 +53,22 @@ services:
     entrypoint: ["sh", "-c", "alembic upgrade head && exec python -m empresometro.documentos \"$$@\"", "--"]
     command: ["coletar"]
 
+  busca:
+    # Busca nos documentos, por palavras e por significado:
+    #     docker compose run --rm busca "riscos cambiais" --companhia Embraer
+    build:
+      context: .
+      dockerfile: Dockerfile.busca
+    profiles: ["busca"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-empresometro}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}@db:5432/${POSTGRES_DB:-empresometro}
+    volumes:
+      # O modelo de embeddings é baixado uma vez e reaproveitado nas buscas seguintes.
+      - modelos:/modelos
+
 volumes:
   dados_postgres:
+  modelos:

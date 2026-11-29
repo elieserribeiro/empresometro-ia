@@ -1,0 +1,19 @@
+# Imagem da busca do Empresômetro IA: o projeto mais o modelo que transforma a pergunta em vetor.
+# É separada da imagem do ETL porque as bibliotecas do modelo ocupam alguns gigabytes.
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
+    HF_HOME=/modelos TOKENIZERS_PARALLELISM=false
+WORKDIR /app
+
+# PyTorch sem suporte a GPU: bem menor, e suficiente para codificar uma pergunta por vez.
+RUN pip install torch --index-url https://download.pytorch.org/whl/cpu \
+    && pip install "sentence-transformers>=3"
+
+COPY pyproject.toml alembic.ini ./
+COPY src ./src
+COPY migrations ./migrations
+RUN pip install ".[busca]"
+
+# O modelo BGE-M3 (cerca de 2 GB) é baixado na primeira busca e fica guardado no volume /modelos.
+ENTRYPOINT ["sh", "-c", "alembic upgrade head && exec python -m empresometro.documentos buscar \"$@\"", "--"]

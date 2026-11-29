@@ -135,7 +135,13 @@ docker compose run --rm documentos buscar "riscos cambiais" --companhia Embraer
 docker compose run --rm documentos buscar "recuperação judicial" --categoria "Fato Relevante" --de 2023-01-01 --k 8
 ```
 
-A busca por significado precisa do modelo BGE-M3 para transformar a pergunta em vetor (extra opcional `busca` do projeto). Sem ele, o comando usa somente a busca por palavras.
+A busca por significado precisa do modelo BGE-M3 para transformar a pergunta em vetor. Ele roda sem GPU em uma imagem própria (`Dockerfile.busca`), separada da imagem do ETL por causa do tamanho das bibliotecas:
+
+```bash
+docker compose run --rm --build busca "riscos cambiais" --companhia Embraer
+```
+
+Na primeira execução o modelo é baixado (cerca de 2 GB) e fica guardado em um volume do Docker. No serviço `documentos`, que não tem o modelo, o comando `buscar` usa somente a busca por palavras.
 
 ## Direitos
 

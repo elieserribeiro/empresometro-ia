@@ -44,7 +44,13 @@ def _executar_busca(conn, args) -> int:
         from .codificador import Codificador, CodificadorIndisponivel
 
         try:
-            vetor = Codificador().codificar(args.consulta)
+            print("Carregando o modelo de embeddings (na primeira vez, ele é baixado: cerca de 2 GB)...", flush=True)
+            inicio = time.monotonic()
+            codificador = Codificador()
+            carga = time.monotonic() - inicio
+            inicio = time.monotonic()
+            vetor = codificador.codificar(args.consulta)
+            print(f"Modelo carregado em {carga:.0f} s; pergunta codificada em {time.monotonic() - inicio:.2f} s.", flush=True)
         except CodificadorIndisponivel as erro:
             if args.modo == "hibrida":
                 print(erro)
