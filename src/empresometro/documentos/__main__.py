@@ -23,6 +23,33 @@ from .embeddings import MODELO_PADRAO, criar_indice, exportar_trechos, importar_
 from .relatorio import gerar_relatorio_coleta
 
 
+def _exportar_catalogo(conn, saida: Path) -> int:
+    """Lista os documentos coletados (sem o texto completo), para montar o conjunto de avaliação."""
+    import csv
+
+    linhas = conn.execute(
+        """
+        SELECT d.chave_origem, c.cd_cvm, c.denominacao, d.fonte, d.categoria, d.tipo, d.secao, d.titulo,
+               d.dt_referencia, d.paginas, d.caracteres,
+               (SELECT count(*) FROM trecho t WHERE t.documento_texto_id = d.id) AS trechos,
+               (SELECT left(regexp_replace(t.texto, '\\s+', ' ', 'g'), 220) FROM trecho t
+                 WHERE t.documento_texto_id = d.id ORDER BY t.ordem LIMIT 1) AS inicio
+        FROM documento_texto d
+        JOIN companhia c ON c.id = d.companhia_id
+        WHERE d.situacao = 'OK' AND EXISTS (SELECT 1 FROM trecho t WHERE t.documento_texto_id = d.id)
+        ORDER BY c.denominacao, d.fonte, d.dt_referencia, d.chave_origem
+        """
+    ).fetchall()
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    with open(saida, "w", encoding="utf-8", newline="") as arquivo:
+        escritor = csv.writer(arquivo, delimiter=";")
+        escritor.writerow(["chave_origem", "cd_cvm", "companhia", "fonte", "categoria", "tipo", "secao", "titulo",
+                           "dt_referencia", "paginas", "caracteres", "trechos", "inicio"])
+        escritor.writerows(linhas)
+    print(f"{len(linhas)} documentos listados em {saida} ({saida.stat().st_size / 1e6:.1f} MB)")
+    return 0
+
+
 def _executar_busca(conn, args) -> int:
     from .busca import Filtros, buscar, identificar_companhias
 
@@ -103,6 +130,9 @@ def main(argv: list[str] | None = None) -> int:
     importar.add_argument("--sem-indice", action="store_true", help="não cria o índice de vizinhança")
     relatorio = comandos.add_parser("relatorio", help="gera o relatório da coleta")
     relatorio.add_argument("--saida", type=Path, default=Path("docs/documentos/relatorio_coleta.md"))
+    catalogo = comandos.add_parser("exportar-catalogo", help="lista os documentos coletados, sem o texto completo")
+    catalogo.add_argument("--saida", default="docs/documentos/catalogo_piloto.csv")
+
     busca = comandos.add_parser("buscar", help="procura trechos por palavras e por significado")
     busca.add_argument("consulta", help="a pergunta ou as palavras procuradas")
     busca.add_argument("--companhia", action="append", help="código CVM, CNPJ ou parte do nome; pode repetir")
@@ -122,6 +152,8 @@ def main(argv: list[str] | None = None) -> int:
         eventos = None
         if args.comando == "buscar":
             return _executar_busca(conn, args)
+        if args.comando == "exportar-catalogo":
+            return _exportar_catalogo(conn, Path(args.saida))
         if args.comando == "exportar-trechos":
             total = exportar_trechos(conn, args.saida, somente_pendentes=not args.todos)
             megabytes = args.saida.stat().st_size / 1e6

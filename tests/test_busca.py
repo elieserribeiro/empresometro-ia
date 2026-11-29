@@ -137,6 +137,21 @@ def test_busca_no_banco():
         ]
         assert busca.identificar_companhias(conn, ["inexistente"]) == []
 
+        # Catálogo dos documentos coletados: só os que têm texto, com o começo do primeiro trecho.
+        import csv
+        import tempfile
+
+        from empresometro.documentos.__main__ import _exportar_catalogo
+
+        with tempfile.TemporaryDirectory() as pasta:
+            destino = Path(pasta) / "catalogo.csv"
+            assert _exportar_catalogo(conn, destino) == 0
+            with open(destino, encoding="utf-8", newline="") as arquivo:
+                catalogo = list(csv.DictReader(arquivo, delimiter=";"))
+        assert [linha["chave_origem"] for linha in catalogo] == ["A:2023:risco", "A:2024:risco", "A:fato", "B:fato"]
+        assert catalogo[2]["categoria"] == "Fato Relevante" and catalogo[2]["trechos"] == "1"
+        assert catalogo[2]["inicio"].startswith("O Conselho aprovou a emissão de debêntures")
+
         # Com o pgvector real (no CI): busca por significado e híbrida.
         if conn.execute("SELECT extversion FROM pg_extension WHERE extname = 'vector'").fetchone()[0] != "0.0":
             trechos = dict(conn.execute(
