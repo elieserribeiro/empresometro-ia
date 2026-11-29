@@ -151,7 +151,7 @@ O conjunto de referência (`docs/avaliacao/conjunto_piloto.json`) tem 60 pergunt
 docker compose run --rm --build avaliacao
 ```
 
-A avaliação mede Recall@1, 3, 5 e 10 e MRR@10 para a busca por palavras, por significado e híbrida, com os mesmos candidatos, e grava `docs/avaliacao/relatorio_piloto.md` e o detalhe por pergunta em `relatorio_piloto.csv`. A meta do projeto é Recall@5 de 85%.
+A avaliação mede Recall@1, 3, 5 e 10 e MRR@10 para a busca por palavras, por significado e híbrida, com os mesmos candidatos, e grava `docs/avaliacao/relatorio_piloto.md` e o detalhe por pergunta em `relatorio_piloto.csv`. Com `--grade`, compara na mesma rodada oito regulagens da busca híbrida (candidatos por lista, constante da fusão e peso da busca por significado). A meta do projeto é Recall@5 de 85%.
 
 ## Direitos
 

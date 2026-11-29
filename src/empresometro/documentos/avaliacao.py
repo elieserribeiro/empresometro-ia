@@ -3,9 +3,10 @@
 Cada pergunta do conjunto de referência traz as chaves dos documentos que a respondem.
 A busca acerta quando ao menos um deles aparece entre os k primeiros trechos devolvidos.
 
-Para cada pergunta, as listas por palavras e por significado são calculadas uma vez e
-combinadas de três formas (só palavras, só significado e híbrida). Assim as três
-comparações usam exatamente os mesmos candidatos.
+Para cada pergunta, as listas por palavras e por significado são calculadas uma vez, com o
+maior número de candidatos pedido, e depois combinadas em cada configuração (só palavras,
+só significado e várias regulagens da busca híbrida). Assim todas as comparações usam
+exatamente os mesmos candidatos, e testar uma regulagem nova não custa outra busca.
 
 Medidas (todas por pergunta e depois em média):
 - Recall@k: 1 se algum documento relevante está entre os k primeiros, 0 se não;
@@ -27,13 +28,46 @@ from typing import Callable
 import psycopg
 
 from .busca import (
-    CANDIDATOS, CONSTANTE_RRF, Filtros, Resultado, buscar_textual, buscar_vetorial, fundir, reduzir_repeticoes,
+    CANDIDATOS, CONSTANTE_RRF, Filtros, Resultado, anos_da_consulta, buscar_textual, buscar_vetorial, fundir,
+    reduzir_repeticoes,
 )
 
-MODOS = ("textual", "vetorial", "hibrida")
-NOMES_DOS_MODOS = {"textual": "Por palavras", "vetorial": "Por significado", "hibrida": "Híbrida"}
 CORTES = (1, 3, 5, 10)
 PROFUNDIDADE = 10
+
+
+@dataclass(frozen=True)
+class Configuracao:
+    """Uma forma de combinar as listas. `modo` é 'textual', 'vetorial' ou 'hibrida'."""
+
+    modo: str
+    candidatos: int = CANDIDATOS
+    constante: int = CONSTANTE_RRF
+    peso_vetorial: float = 1.0
+
+    @property
+    def nome(self) -> str:
+        if self.modo == "textual":
+            return "Por palavras"
+        if self.modo == "vetorial":
+            return "Por significado"
+        peso = f", significado ×{self.peso_vetorial:g}" if self.peso_vetorial != 1 else ""
+        return f"Híbrida ({self.candidatos} candidatos, constante {self.constante}{peso})"
+
+
+def configuracoes_padrao(candidatos: int = CANDIDATOS, constante: int = CONSTANTE_RRF) -> list[Configuracao]:
+    return [Configuracao("textual", candidatos), Configuracao("vetorial", candidatos),
+            Configuracao("hibrida", candidatos, constante)]
+
+
+def grade_de_configuracoes() -> list[Configuracao]:
+    """Regulagens da busca híbrida comparadas na mesma rodada, além das duas buscas isoladas."""
+    grade = [Configuracao("textual", 60), Configuracao("vetorial", 60)]
+    for candidatos in (20, 60):
+        for constante in (10, 60):
+            for peso in (1.0, 2.0):
+                grade.append(Configuracao("hibrida", candidatos, constante, peso))
+    return grade
 
 
 @dataclass
@@ -50,7 +84,7 @@ class Pergunta:
 @dataclass
 class Resposta:
     pergunta: Pergunta
-    modo: str
+    modo: str                                # nome da configuração
     posicao: int | None                      # posição do primeiro documento relevante (1 = primeiro)
     segundos: float
     primeiros: list[Resultado] = field(default_factory=list)
@@ -81,12 +115,16 @@ def posicao_do_primeiro_relevante(resultados: list[Resultado], relevantes: set[s
 
 
 def avaliar(conn: psycopg.Connection, perguntas: list[Pergunta], codificar: Callable[[str], list[float]] | None = None,
-            candidatos: int = CANDIDATOS, constante: int = CONSTANTE_RRF, filtrar_companhia: bool = True,
+            configuracoes: list[Configuracao] | None = None, filtrar_companhia: bool = True,
             ao_avancar: Callable[[int, int], None] | None = None) -> list[Resposta]:
-    """Roda as perguntas e devolve uma resposta por pergunta e modo de busca.
+    """Roda as perguntas e devolve uma resposta por pergunta e configuração.
 
-    Sem `codificar`, só a busca por palavras é avaliada.
+    Sem `codificar`, só as configurações por palavras são avaliadas.
     """
+    configuracoes = configuracoes or configuracoes_padrao()
+    if codificar is None:
+        configuracoes = [c for c in configuracoes if c.modo == "textual"]
+    maximo = max(c.candidatos for c in configuracoes)
     companhias = dict(conn.execute("SELECT cd_cvm, id FROM companhia WHERE cd_cvm IS NOT NULL").fetchall())
     respostas: list[Resposta] = []
     for numero, p in enumerate(perguntas, start=1):
@@ -95,37 +133,37 @@ def avaliar(conn: psycopg.Connection, perguntas: list[Pergunta], codificar: Call
         filtros = Filtros(companhias=[companhias[p.cd_cvm]]) if filtrar_companhia else Filtros()
 
         inicio = time.monotonic()
-        textual = buscar_textual(conn, p.pergunta, filtros, candidatos)
+        textual = buscar_textual(conn, p.pergunta, filtros, maximo)
         tempo_textual = time.monotonic() - inicio
-        listas = {"textual": (textual, [])}
-        tempos = {"textual": tempo_textual}
+        vetorial, tempo_vetorial = [], 0.0
         if codificar is not None:
             inicio = time.monotonic()
-            vetorial = buscar_vetorial(conn, codificar(p.pergunta), filtros, candidatos)
+            vetorial = buscar_vetorial(conn, codificar(p.pergunta), filtros, maximo)
             tempo_vetorial = time.monotonic() - inicio
-            listas["vetorial"] = ([], vetorial)
-            listas["hibrida"] = (textual, vetorial)
-            tempos["vetorial"] = tempo_vetorial
-            tempos["hibrida"] = tempo_textual + tempo_vetorial
+        anos = anos_da_consulta(p.pergunta)
 
-        for modo, (por_palavras, por_significado) in listas.items():
+        for c in configuracoes:
+            por_palavras = textual[: c.candidatos] if c.modo in ("textual", "hibrida") else []
+            por_significado = vetorial[: c.candidatos] if c.modo in ("vetorial", "hibrida") else []
             # Cópias: a fusão anota posições e pontuação nos próprios resultados.
-            fundidos = fundir(copy.deepcopy(por_palavras), copy.deepcopy(por_significado), constante)
-            primeiros = reduzir_repeticoes(fundidos, PROFUNDIDADE)
-            respostas.append(Resposta(p, modo, posicao_do_primeiro_relevante(primeiros, p.relevantes),
-                                      tempos[modo], primeiros))
+            fundidos = fundir(copy.deepcopy(por_palavras), copy.deepcopy(por_significado), c.constante,
+                              (1.0, c.peso_vetorial))
+            primeiros = reduzir_repeticoes(fundidos, PROFUNDIDADE, anos=anos)
+            segundos = (tempo_textual if por_palavras else 0.0) + (tempo_vetorial if por_significado else 0.0)
+            respostas.append(Resposta(p, c.nome, posicao_do_primeiro_relevante(primeiros, p.relevantes),
+                                      segundos, primeiros))
         if ao_avancar:
             ao_avancar(numero, len(perguntas))
     return respostas
 
 
 def resumir(respostas: list[Resposta]) -> dict[str, dict]:
-    """Medidas por modo: Recall@k, MRR@10, tempo médio e Recall@5 por tipo de pergunta."""
+    """Medidas por configuração: Recall@k, MRR@10, tempo médio e Recall@5 por tipo de pergunta."""
     por_modo: dict[str, list[Resposta]] = defaultdict(list)
     for r in respostas:
         por_modo[r.modo].append(r)
     resumo = {}
-    for modo in [m for m in MODOS if m in por_modo]:
+    for modo in por_modo:
         lista = por_modo[modo]
         n = len(lista)
         tipos: dict[str, list[Resposta]] = defaultdict(list)
@@ -150,6 +188,7 @@ def gerar_relatorio(respostas: list[Resposta], meta: float, parametros: dict, sa
     resumo = resumir(respostas)
     modos = list(resumo)
     n = resumo[modos[0]]["perguntas"]
+    melhor = max(modos, key=lambda m: (resumo[m]["recall@5"], resumo[m]["mrr@10"], -resumo[m]["segundos"]))
     linhas = [
         "# Avaliação da recuperação no piloto documental",
         "",
@@ -158,39 +197,43 @@ def gerar_relatorio(respostas: list[Resposta], meta: float, parametros: dict, sa
         "",
         "Parâmetros: " + "; ".join(f"{k} = {v}" for k, v in parametros.items()) + ".",
         "",
-        "## Resultado por modo de busca",
+        "## Resultado por configuração",
         "",
-        "| Medida | " + " | ".join(NOMES_DOS_MODOS[m] for m in modos) + " |",
-        "|---|" + "---|" * len(modos),
+        "| Configuração | " + " | ".join(f"Recall@{k}" for k in CORTES) + " | MRR@10 | Tempo por pergunta |",
+        "|---|" + "---|" * (len(CORTES) + 2),
     ]
-    for k in CORTES:
-        linhas.append(f"| Recall@{k} | " + " | ".join(_pct(resumo[m][f"recall@{k}"]) for m in modos) + " |")
-    linhas.append("| MRR@10 | " + " | ".join(f"{resumo[m]['mrr@10']:.2f}".replace(".", ",") for m in modos) + " |")
-    linhas.append("| Tempo médio por pergunta | " + " | ".join(
-        f"{resumo[m]['segundos']:.2f} s".replace(".", ",") for m in modos) + " |")
-
-    melhor = max(modos, key=lambda m: (resumo[m]["recall@5"], resumo[m]["mrr@10"]))
+    for m in modos:
+        destaque = "**" if m == melhor else ""
+        linhas.append(
+            f"| {destaque}{m}{destaque} | " + " | ".join(_pct(resumo[m][f"recall@{k}"]) for k in CORTES)
+            + f" | {resumo[m]['mrr@10']:.2f}".replace(".", ",") + f" | {resumo[m]['segundos']:.2f} s |".replace(".", ",")
+        )
     situacao = "atinge" if resumo[melhor]["recall@5"] >= meta else "não atinge"
     linhas += [
         "",
-        f"Meta: Recall@5 de {_pct(meta)}. O melhor modo ({NOMES_DOS_MODOS[melhor]}, {_pct(resumo[melhor]['recall@5'])}) {situacao} a meta.",
-        "",
-        "## Recall@5 por tipo de pergunta",
-        "",
-        "| Tipo | Perguntas | " + " | ".join(NOMES_DOS_MODOS[m] for m in modos) + " |",
-        "|---|---|" + "---|" * len(modos),
+        f"Meta: Recall@5 de {_pct(meta)}. A melhor configuração ({melhor}, {_pct(resumo[melhor]['recall@5'])}) {situacao} a meta.",
     ]
-    for tipo, (_, quantidade) in resumo[modos[0]]["por_tipo"].items():
-        linhas.append(f"| {tipo} | {quantidade} | " + " | ".join(_pct(resumo[m]["por_tipo"][tipo][0]) for m in modos) + " |")
+    if len(modos) > 3:
+        linhas += [
+            "",
+            f"Com {n} perguntas, cada pergunta vale {100 / n:.1f} pontos percentuais. Diferenças de um ou dois acertos",
+            "entre configurações podem ser acaso; a escolha deve preferir a regulagem mais simples entre as empatadas.",
+        ]
 
-    # Erros do melhor modo, com o que veio no lugar.
+    linhas += ["", "## Recall@5 por tipo de pergunta", "",
+               "| Configuração | " + " | ".join(
+                   f"{t} ({q})" for t, (_, q) in resumo[modos[0]]["por_tipo"].items()) + " |",
+               "|---|" + "---|" * len(resumo[modos[0]]["por_tipo"])]
+    for m in modos:
+        linhas.append(f"| {m} | " + " | ".join(_pct(v) for v, _ in resumo[m]["por_tipo"].values()) + " |")
+
+    # Erros da melhor configuração, com o que veio no lugar.
     erros = [r for r in respostas if r.modo == melhor and not r.acertou(5)]
-    linhas += ["", f"## Perguntas em que a busca {NOMES_DOS_MODOS[melhor].lower()} errou ({len(erros)})", ""]
+    principais = [m for m in modos if m in (melhor, "Por palavras", "Por significado")]
+    linhas += ["", f"## Perguntas em que a melhor configuração errou ({len(erros)})", ""]
     por_pergunta = {(r.pergunta.id, r.modo): r for r in respostas}
     for r in erros:
-        posicoes = ", ".join(
-            f"{NOMES_DOS_MODOS[m].lower()}: {por_pergunta[(r.pergunta.id, m)].posicao or 'fora dos 10'}" for m in modos
-        )
+        posicoes = ", ".join(f"{m}: {por_pergunta[(r.pergunta.id, m)].posicao or 'fora dos 10'}" for m in principais)
         linhas += [
             f"**{r.pergunta.id} — {r.pergunta.companhia}** ({r.pergunta.tipo}): {r.pergunta.pergunta}",
             f"- Considera correto: {r.pergunta.criterio}",
@@ -206,7 +249,7 @@ def gerar_relatorio(respostas: list[Resposta], meta: float, parametros: dict, sa
     if detalhes:
         with open(detalhes, "w", encoding="utf-8", newline="") as arquivo:
             escritor = csv.writer(arquivo, delimiter=";")
-            escritor.writerow(["id", "companhia", "tipo", "modo", "posicao", "segundos", "pergunta", "primeiros"])
+            escritor.writerow(["id", "companhia", "tipo", "configuracao", "posicao", "segundos", "pergunta", "primeiros"])
             for r in respostas:
                 escritor.writerow([
                     r.pergunta.id, r.pergunta.companhia, r.pergunta.tipo, r.modo, r.posicao or "",

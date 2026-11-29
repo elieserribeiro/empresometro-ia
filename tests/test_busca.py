@@ -47,6 +47,26 @@ def test_impressao_ignora_numeros_acentos_e_pontuacao():
     b = "4.3 – Descricao dos principais riscos de mercado  Formulário de Referência 2023"
     assert busca.impressao(a) == busca.impressao(b)
     assert busca.impressao(a) != busca.impressao("Outro assunto completamente diferente")
+    # Fatos relevantes com o mesmo cabeçalho e assuntos diferentes não são repetições.
+    cabecalho = "COSAN S.A. CNPJ 50.746.577/0001-15 NIRE 35.300.177.045 Companhia Aberta FATO RELEVANTE A COSAN S.A. " * 3
+    assert busca.impressao(cabecalho + "aquisição da Gaspetro") != busca.impressao(cabecalho + "participação na Vale")
+
+
+def test_anos_da_consulta_e_preferencia_pelo_ano_citado():
+    assert busca.anos_da_consulta("parecer sobre as contas de 2024 e de 2023?") == {2023, 2024}
+    assert busca.anos_da_consulta("riscos cambiais") == set()
+    parecer = "O Conselho Fiscal opinou favoravelmente às demonstrações financeiras do exercício de "
+    resultados = [_resultado(1, parecer + "2025", data=dt.date(2025, 12, 31)),
+                  _resultado(2, parecer + "2024", data=dt.date(2024, 12, 31))]
+    assert [r.trecho_id for r in busca.reduzir_repeticoes(resultados, limite=5)] == [1]
+    resultados = [_resultado(1, parecer + "2025", data=dt.date(2025, 12, 31)),
+                  _resultado(2, parecer + "2024", data=dt.date(2024, 12, 31))]
+    assert [r.trecho_id for r in busca.reduzir_repeticoes(resultados, limite=5, anos={2024})] == [2]
+
+
+def test_pesos_da_fusao():
+    textual, vetorial = [_resultado(1), _resultado(2)], [_resultado(2), _resultado(1)]
+    assert [r.trecho_id for r in busca.fundir(textual, vetorial, constante=10, pesos=(1.0, 2.0))] == [2, 1]
 
 
 def test_reducao_de_repeticoes_fica_com_o_mais_recente():
@@ -87,20 +107,22 @@ def test_medidas_da_avaliacao(tmp_path):
     p1 = avaliacao.Pergunta("P01", "ALFA", 1, "evento", "?", "c", {"doc1"})
     p2 = avaliacao.Pergunta("P02", "ALFA", 1, "tema", "?", "c", {"doc1"})
     respostas = [
-        avaliacao.Resposta(p1, "textual", 1, 0.1), avaliacao.Resposta(p2, "textual", 4, 0.3),
-        avaliacao.Resposta(p1, "hibrida", None, 1.0), avaliacao.Resposta(p2, "hibrida", 2, 1.0),
+        avaliacao.Resposta(p1, "Por palavras", 1, 0.1), avaliacao.Resposta(p2, "Por palavras", 4, 0.3),
+        avaliacao.Resposta(p1, "Híbrida", None, 1.0), avaliacao.Resposta(p2, "Híbrida", 2, 1.0),
     ]
     resumo = avaliacao.resumir(respostas)
-    assert list(resumo) == ["textual", "hibrida"]
-    assert resumo["textual"]["recall@1"] == 0.5 and resumo["textual"]["recall@5"] == 1.0
-    assert resumo["textual"]["mrr@10"] == pytest.approx((1 + 1 / 4) / 2)
-    assert resumo["hibrida"]["recall@3"] == 0.5 and resumo["hibrida"]["por_tipo"]["evento"] == (0.0, 1)
-    assert resumo["textual"]["segundos"] == pytest.approx(0.2)
+    assert list(resumo) == ["Por palavras", "Híbrida"]
+    assert resumo["Por palavras"]["recall@1"] == 0.5 and resumo["Por palavras"]["recall@5"] == 1.0
+    assert resumo["Por palavras"]["mrr@10"] == pytest.approx((1 + 1 / 4) / 2)
+    assert resumo["Híbrida"]["recall@3"] == 0.5 and resumo["Híbrida"]["por_tipo"]["evento"] == (0.0, 1)
+    assert resumo["Por palavras"]["segundos"] == pytest.approx(0.2)
+    nomes = [c.nome for c in avaliacao.grade_de_configuracoes()]
+    assert len(nomes) == 10 and "Híbrida (20 candidatos, constante 10, significado ×2)" in nomes
 
     destino = tmp_path / "relatorio.md"
     avaliacao.gerar_relatorio(respostas, 0.85, {"candidatos por lista": 60}, destino, tmp_path / "relatorio.csv")
     texto = destino.read_text(encoding="utf-8")
-    assert "| Recall@5 | 100% | 50% |" in texto and "atinge a meta" in texto
+    assert "| **Por palavras** | 50% | 50% | 100% | 100% | 0,62 | 0,20 s |" in texto and "atinge a meta" in texto
     assert (tmp_path / "relatorio.csv").read_text(encoding="utf-8").count("\n") == 5
 
     conjunto = tmp_path / "conjunto.json"
@@ -182,7 +204,8 @@ def test_busca_no_banco():
             avaliacao.Pergunta("P02", "ALFA", 1001, "tema", "exposição ao dólar", "c", {"A:fato"}),
         ]
         respostas = avaliacao.avaliar(conn, perguntas)
-        assert [(r.pergunta.id, r.modo, r.posicao) for r in respostas] == [("P01", "textual", 1), ("P02", "textual", None)]
+        assert [(r.pergunta.id, r.modo, r.posicao) for r in respostas] == [
+            ("P01", "Por palavras", 1), ("P02", "Por palavras", None)]
         with pytest.raises(ValueError, match="não está no banco"):
             avaliacao.avaliar(conn, [avaliacao.Pergunta("P09", "X", 9999, "evento", "x", "c", {"x"})])
 
@@ -234,9 +257,11 @@ def test_busca_no_banco():
 
             # Avaliação com um codificador simulado: o significado acha o fato da BETA pela pergunta da ALFA.
             respostas = avaliacao.avaliar(conn, [perguntas[0]], codificar=lambda texto: pergunta)
-            assert {r.modo: r.posicao for r in respostas} == {"textual": 1, "vetorial": 1, "hibrida": 1}
-            respostas = avaliacao.avaliar(conn, [perguntas[0]], codificar=lambda texto: pergunta, filtrar_companhia=False)
-            assert {r.modo: r.posicao for r in respostas}["vetorial"] == 1
+            assert {r.modo: r.posicao for r in respostas} == {
+                "Por palavras": 1, "Por significado": 1, "Híbrida (60 candidatos, constante 60)": 1}
+            respostas = avaliacao.avaliar(conn, [perguntas[0]], codificar=lambda texto: pergunta, filtrar_companhia=False,
+                                          configuracoes=avaliacao.grade_de_configuracoes())
+            assert len(respostas) == 10 and {r.modo: r.posicao for r in respostas}["Por significado"] == 1
 
             # Somente significado: as palavras da pergunta não entram.
             so_significado = busca.buscar(conn, "emissão de debêntures", vetor=pergunta, limite=1, por_palavras=False)

@@ -51,7 +51,7 @@ def _exportar_catalogo(conn, saida: Path) -> int:
 
 
 def _executar_avaliacao(conn, args) -> int:
-    from .avaliacao import avaliar, carregar_conjunto, gerar_relatorio
+    from .avaliacao import avaliar, carregar_conjunto, configuracoes_padrao, gerar_relatorio, grade_de_configuracoes
 
     perguntas = carregar_conjunto(args.conjunto)
     codificar = None
@@ -70,17 +70,19 @@ def _executar_avaliacao(conn, args) -> int:
         if feitas % 10 == 0 or feitas == total:
             print(f"  {feitas} de {total} perguntas ({time.monotonic() - inicio:.0f} s)", flush=True)
 
-    respostas = avaliar(conn, perguntas, codificar, candidatos=args.candidatos, constante=args.constante,
+    configuracoes = grade_de_configuracoes() if args.grade else configuracoes_padrao(args.candidatos, args.constante)
+    respostas = avaliar(conn, perguntas, codificar, configuracoes=configuracoes,
                         filtrar_companhia=not args.sem_filtro, ao_avancar=avancar)
     parametros = {
-        "candidatos por lista": args.candidatos, "constante da fusão": args.constante,
+        "configurações": len({r.modo for r in respostas}),
         "filtro por companhia": "não" if args.sem_filtro else "sim",
+        "trechos quase iguais": "agrupados pelo texto inteiro, preferindo o ano citado na pergunta",
     }
     saida = Path(args.saida)
     resumo = gerar_relatorio(respostas, args.meta, parametros, saida, saida.with_suffix(".csv"))
     print()
     for modo, medidas in resumo.items():
-        print(f"{modo:9s} Recall@5 {medidas['recall@5']:.0%}  Recall@10 {medidas['recall@10']:.0%}  "
+        print(f"{modo[:58]:58s} Recall@5 {medidas['recall@5']:.0%}  Recall@10 {medidas['recall@10']:.0%}  "
               f"MRR@10 {medidas['mrr@10']:.2f}  {medidas['segundos']:.2f} s por pergunta")
     print(f"\nRelatório gravado em {saida} e detalhes em {saida.with_suffix('.csv')}")
     return 0
@@ -177,6 +179,8 @@ def main(argv: list[str] | None = None) -> int:
     avaliacao.add_argument("--constante", type=int, default=60, help="constante da fusão por posição")
     avaliacao.add_argument("--sem-filtro", action="store_true", help="não restringe a busca à companhia da pergunta")
     avaliacao.add_argument("--so-palavras", action="store_true", help="avalia só a busca por palavras")
+    avaliacao.add_argument("--grade", action="store_true",
+                           help="compara várias regulagens da busca híbrida (candidatos, constante e peso do significado)")
 
     busca = comandos.add_parser("buscar", help="procura trechos por palavras e por significado")
     busca.add_argument("consulta", help="a pergunta ou as palavras procuradas")

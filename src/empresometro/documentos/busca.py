@@ -20,7 +20,6 @@ import psycopg
 CONSTANTE_RRF = 60          # valor usual da fusão por posição
 CANDIDATOS = 60             # quantos trechos cada busca traz antes da fusão
 MAXIMO_POR_DOCUMENTO = 2    # limite de trechos do mesmo documento no resultado
-TAMANHO_DA_IMPRESSAO = 240  # caracteres usados para reconhecer trechos quase iguais
 
 # Palavras que aparecem em quase todos os documentos e não ajudam a busca textual.
 TERMOS_GENERICOS = frozenset({
@@ -192,31 +191,57 @@ def buscar_vetorial(conn: psycopg.Connection, vetor, filtros: Filtros | None = N
 # Fusão e redução de repetições
 # --------------------------------------------------------------------------
 
-def fundir(textual: list[Resultado], vetorial: list[Resultado], constante: int = CONSTANTE_RRF) -> list[Resultado]:
-    """Junta as duas listas: cada trecho soma 1 / (constante + posição) em cada lista em que aparece."""
+def fundir(textual: list[Resultado], vetorial: list[Resultado], constante: int = CONSTANTE_RRF,
+           pesos: tuple[float, float] = (1.0, 1.0)) -> list[Resultado]:
+    """Junta as duas listas: cada trecho soma peso / (constante + posição) em cada lista em que aparece.
+
+    `pesos` dá a importância da lista por palavras e da lista por significado, nessa ordem.
+    """
     por_id: dict[int, Resultado] = {}
-    for lista, campo, nome in ((textual, "posicao_textual", "textual"), (vetorial, "posicao_vetorial", "vetorial")):
+    for lista, campo, nome, peso in ((textual, "posicao_textual", "textual", pesos[0]),
+                                     (vetorial, "posicao_vetorial", "vetorial", pesos[1])):
         for posicao, r in enumerate(lista, start=1):
             atual = por_id.setdefault(r.trecho_id, r)
             setattr(atual, campo, posicao)
-            atual.pontuacao += 1.0 / (constante + posicao)
+            atual.pontuacao += peso / (constante + posicao)
             if nome not in atual.origem:
                 atual.origem.append(nome)
     return sorted(por_id.values(), key=lambda r: (-r.pontuacao, r.trecho_id))
 
 
 def impressao(texto: str) -> str:
-    """Resumo do começo do trecho, sem números, acentos ou pontuação, para reconhecer repetições."""
+    """O trecho inteiro sem números, acentos ou pontuação, para reconhecer repetições.
+
+    Usa o texto todo, e não só o começo: fatos relevantes e comunicados de uma companhia
+    começam com o mesmo cabeçalho (nome, CNPJ, NIRE) e seriam confundidos entre si.
+    """
     base = re.sub(r"[^a-z ]+", " ", _sem_acento(texto).lower())
-    return " ".join(base.split())[:TAMANHO_DA_IMPRESSAO]
+    return " ".join(base.split())
+
+
+def anos_da_consulta(consulta: str) -> set[int]:
+    """Anos citados na pergunta, como em "demonstrações de 2024"."""
+    return {int(a) for a in re.findall(r"\b(20[0-9]{2})\b", consulta)}
+
+
+def _preferido(candidato: Resultado, atual: Resultado, anos: set[int]) -> bool:
+    """Entre dois trechos quase iguais, prefere o do ano citado na pergunta; senão, o mais recente."""
+    def ano(r: Resultado) -> int | None:
+        return r.dt_referencia.year if r.dt_referencia else None
+
+    if anos and (ano(candidato) in anos) != (ano(atual) in anos):
+        return ano(candidato) in anos
+    return (candidato.dt_referencia or dt.date.min) > (atual.dt_referencia or dt.date.min)
 
 
 def reduzir_repeticoes(resultados: list[Resultado], limite: int,
-                       maximo_por_documento: int = MAXIMO_POR_DOCUMENTO) -> list[Resultado]:
+                       maximo_por_documento: int = MAXIMO_POR_DOCUMENTO, anos: set[int] | None = None) -> list[Resultado]:
     """Mantém um só trecho de cada grupo de quase iguais da mesma companhia e limita por documento.
 
-    Entre trechos quase iguais, fica o do documento mais recente, na posição do mais bem colocado.
+    Entre trechos quase iguais, fica o do ano citado na pergunta ou, sem ano, o do documento
+    mais recente, na posição do mais bem colocado.
     """
+    anos = anos or set()
     grupos: dict[tuple[int, str], Resultado] = {}
     ordem: list[tuple[int, str]] = []
     for r in resultados:
@@ -227,7 +252,7 @@ def reduzir_repeticoes(resultados: list[Resultado], limite: int,
             continue
         escolhido = grupos[chave]
         omitidos = escolhido.semelhantes_omitidos + 1
-        if (r.dt_referencia or dt.date.min) > (escolhido.dt_referencia or dt.date.min):
+        if _preferido(r, escolhido, anos):
             r.pontuacao = escolhido.pontuacao
             r.origem = sorted(set(r.origem) | set(escolhido.origem))
             outro, grupos[chave] = escolhido, r
@@ -258,14 +283,15 @@ def reduzir_repeticoes(resultados: list[Resultado], limite: int,
 # --------------------------------------------------------------------------
 
 def buscar(conn: psycopg.Connection, consulta: str, vetor=None, filtros: Filtros | None = None,
-           limite: int = 8, candidatos: int = CANDIDATOS, por_palavras: bool = True) -> list[Resultado]:
+           limite: int = 8, candidatos: int = CANDIDATOS, por_palavras: bool = True,
+           constante: int = CONSTANTE_RRF, pesos: tuple[float, float] = (1.0, 1.0)) -> list[Resultado]:
     """Busca híbrida quando o vetor da pergunta é informado; sem ele, somente textual.
 
     Com `por_palavras=False` e um vetor, devolve somente a lista da busca por significado.
     """
     textual = buscar_textual(conn, consulta, filtros, candidatos) if por_palavras else []
     vetorial = buscar_vetorial(conn, vetor, filtros, candidatos) if vetor is not None else []
-    return reduzir_repeticoes(fundir(textual, vetorial), limite)
+    return reduzir_repeticoes(fundir(textual, vetorial, constante, pesos), limite, anos=anos_da_consulta(consulta))
 
 
 def identificar_companhias(conn: psycopg.Connection, termos: list[str]) -> list[tuple[int, str]]:
