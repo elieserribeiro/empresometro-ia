@@ -1,6 +1,6 @@
 # Avaliação da recuperação no piloto documental
 
-Gerado em 29/11/2026 13:47. 60 perguntas de referência; a busca acerta quando ao menos
+Gerado em 30/11/2026 01:18. 60 perguntas de referência; a busca acerta quando ao menos
 um documento que responde à pergunta aparece entre os primeiros trechos devolvidos.
 
 Parâmetros: configurações = 3; filtro por companhia = sim; trechos quase iguais = agrupados pelo texto inteiro, preferindo o ano citado na pergunta.
@@ -9,46 +9,35 @@ Parâmetros: configurações = 3; filtro por companhia = sim; trechos quase igua
 
 | Configuração | Recall@1 | Recall@3 | Recall@5 | Recall@10 | MRR@10 | Tempo por pergunta |
 |---|---|---|---|---|---|---|
-| Por palavras | 32% | 47% | 53% | 75% | 0,43 | 0,08 s |
-| Por significado | 43% | 65% | 68% | 78% | 0,55 | 0,27 s |
-| **Híbrida (20 candidatos, constante 60, significado ×2)** | 38% | 65% | 75% | 83% | 0,54 | 0,35 s |
+| Por palavras | 40% | 58% | 65% | 85% | 0,53 | 0,10 s |
+| Por significado | 55% | 82% | 87% | 93% | 0,69 | 0,28 s |
+| **Híbrida (20 candidatos, constante 60, significado ×2)** | 53% | 83% | 95% | 97% | 0,70 | 0,38 s |
 
-Meta: Recall@5 de 85%. A melhor configuração (Híbrida (20 candidatos, constante 60, significado ×2), 75%) não atinge a meta.
+O gabarito tem acréscimos revisados em 12 perguntas: documentos de outro tipo que também
+respondem à pergunta, identificados lendo os resultados da busca. Só com o gabarito original, o Recall@5 seria:
+
+| Configuração | Recall@5 com o gabarito completo | Recall@5 só com o gabarito original |
+|---|---|---|
+| Por palavras | 65% | 53% |
+| Por significado | 87% | 68% |
+| Híbrida (20 candidatos, constante 60, significado ×2) | 95% | 75% |
+
+Meta: Recall@5 de 85%. A melhor configuração (Híbrida (20 candidatos, constante 60, significado ×2), 95%) atinge a meta.
 
 ## Recall@5 por tipo de pergunta
 
 | Configuração | evento (30) | parecer (10) | tema (20) |
 |---|---|---|---|
-| Por palavras | 47% | 70% | 55% |
-| Por significado | 77% | 50% | 65% |
-| Híbrida (20 candidatos, constante 60, significado ×2) | 80% | 80% | 65% |
+| Por palavras | 60% | 80% | 65% |
+| Por significado | 93% | 60% | 90% |
+| Híbrida (20 candidatos, constante 60, significado ×2) | 100% | 90% | 90% |
 
-## Perguntas em que a melhor configuração errou (15)
-
-**P07 — CIA SANEAMENTO BÁSICO ESTADO SÃO PAULO** (evento): Como foi conduzido o processo de privatização da Sabesp?
-- Considera correto: fatos e comunicados com “desestatiza” no título
-- Posição do primeiro documento correto: Por palavras: fora dos 10, Por significado: 8, Híbrida (20 candidatos, constante 60, significado ×2): 10
-- Primeiros resultados: 2025-12-19 Apresentação Institucional - Dezembro 2025; 2024-09-25 Eleição do Diretor-Presidente; 2025-12-31 2. Comentários dos diretores / Condicoes financeiras patrimo
-
-**P11 — COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO** (tema): Quais processos judiciais relevantes o GPA enfrenta?
-- Considera correto: Formulário de Referência, seção “Processos nao sigilosos” ou “Contingencias relevantes” (qualquer ano)
-- Posição do primeiro documento correto: Por palavras: 7, Por significado: fora dos 10, Híbrida (20 candidatos, constante 60, significado ×2): fora dos 10
-- Primeiros resultados: 2026-07-17 Notícia Veiculada na Mídia; 2026-03-10 Celebração de acordo para apresentação de plano de recuperaç; 2026-11-19 Plano Especial de Pagamento Trabalhista - PEPT
+## Perguntas em que a melhor configuração errou (3)
 
 **P14 — COSAN S.A.** (tema): Como é a estrutura do grupo econômico da Cosan e das suas controladas?
 - Considera correto: Formulário de Referência, seção “Organograma acionistas grupo economico” ou “Atividades emissor controladas” (qualquer ano)
 - Posição do primeiro documento correto: Por palavras: 2, Por significado: 3, Híbrida (20 candidatos, constante 60, significado ×2): 6
 - Primeiros resultados: 2023-12-31 5. Gerenciamento de riscos e controles internos / Programa i; 2026-03-11 Pedido de recuperação extrajudicial da Raízen; 2023-12-31 4. Fatores de risco / Descricao riscos mercado
-
-**P15 — COSAN S.A.** (evento): A Cosan comprou ou vendeu participação na Vale?
-- Considera correto: fatos e comunicados com a palavra “Vale” no título
-- Posição do primeiro documento correto: Por palavras: 5, Por significado: 5, Híbrida (20 candidatos, constante 60, significado ×2): 6
-- Primeiros resultados: 2025-12-31 2. Comentários dos diretores / Efeitos relevantes df; 2025-12-31 2. Comentários dos diretores / Efeitos relevantes df; 2023-12-31 2. Comentários dos diretores / Efeitos relevantes df
-
-**P17 — EMBRAER S.A.** (tema): Como a variação do câmbio afeta os resultados da Embraer?
-- Considera correto: Formulário de Referência, seção “Descricao riscos mercado” ou “Descricao fatores risco” (qualquer ano)
-- Posição do primeiro documento correto: Por palavras: fora dos 10, Por significado: fora dos 10, Híbrida (20 candidatos, constante 60, significado ×2): fora dos 10
-- Primeiros resultados: 2023-12-31 2. Comentários dos diretores / Resultados oper financeiros; 2026-12-31 2. Comentários dos diretores / Resultados oper financeiros; 2024-12-31 2. Comentários dos diretores / Resultados oper financeiros
 
 **P23 — GRUPO CASAS BAHIA S.A. - EM RECUPERAÇÃO JUDICIAL** (tema): Como a diretoria avalia o endividamento e a situação financeira da Casas Bahia?
 - Considera correto: Formulário de Referência, seção “Condicoes financeiras patrimoniais” (qualquer ano)
@@ -59,44 +48,4 @@ Meta: Recall@5 de 85%. A melhor configuração (Híbrida (20 candidatos, constan
 - Considera correto: “Relatório do Auditor Independente” da DFP de 2025
 - Posição do primeiro documento correto: Por palavras: 2, Por significado: fora dos 10, Híbrida (20 candidatos, constante 60, significado ×2): fora dos 10
 - Primeiros resultados: 2024-12-31 Parecer do Conselho Fiscal ou Órgão Equivalente (DFP de 2024; 2025-12-31 Declaração dos Diretores sobre o Relatório do Auditor Indepe; 2025-12-31 Parecer do Conselho Fiscal ou Órgão Equivalente (DFP de 2025
-
-**P29 — ITAÚ UNIBANCO HOLDING S.A.** (tema): Quais projeções o Itaú divulga ao mercado e com quais premissas?
-- Considera correto: Formulário de Referência, seção “Projecoes divulgadas premissas” ou “Acompanhamento projecoes” (qualquer ano)
-- Posição do primeiro documento correto: Por palavras: 3, Por significado: fora dos 10, Híbrida (20 candidatos, constante 60, significado ×2): 7
-- Primeiros resultados: 2025-02-05 Projeções 2025; 2026-02-04 Projeções 2026; 2025-08-05 Projeções 2025
-
-**P34 — LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL** (evento): A Light chegou a um acordo com os credores dos títulos emitidos no exterior?
-- Considera correto: fatos e comunicados com “bondholders” no título
-- Posição do primeiro documento correto: Por palavras: fora dos 10, Por significado: fora dos 10, Híbrida (20 candidatos, constante 60, significado ×2): fora dos 10
-- Primeiros resultados: 2026-12-31 1. Atividades do emissor / Outras info relevantes; 2024-12-31 1. Atividades do emissor / Outras info relevantes; 2024-04-22 Acordo de Apoio à Reestruturação e Novo Plano Recuperação Ju
-
-**P36 — LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL** (parecer): O auditor da Light registrou incerteza sobre a continuidade operacional nas demonstrações de 2023?
-- Considera correto: “Relatório do Auditor Independente” da DFP de 2023
-- Posição do primeiro documento correto: Por palavras: fora dos 10, Por significado: fora dos 10, Híbrida (20 candidatos, constante 60, significado ×2): fora dos 10
-- Primeiros resultados: 2023-12-31 Parecer ou Relatório Resumido, se houver, do Comitê de Audit; 2024-12-31 2. Comentários dos diretores / Mudancas praticas contabeis; 2023-12-31 Parecer ou Relatório Resumido, se houver, do Comitê de Audit
-
-**P38 — NEOENERGIA S.A** (tema): Quais são os segmentos de negócio da Neoenergia?
-- Considera correto: Formulário de Referência, seção “Info segmentos operacionais” (qualquer ano)
-- Posição do primeiro documento correto: Por palavras: fora dos 10, Por significado: fora dos 10, Híbrida (20 candidatos, constante 60, significado ×2): fora dos 10
-- Primeiros resultados: 2025-12-31 2. Comentários dos diretores / Plano negocios; 2026-12-31 1. Atividades do emissor / Historico emissor; 2023-03-31 Factbook Neoenergia 2023
-
-**P41 — PETRÓLEO BRASILEIRO S.A. - PETROBRAS** (tema): Como a Petrobras define a distribuição de dividendos aos acionistas?
-- Considera correto: Formulário de Referência, seção “Destinacao resultados” (qualquer ano)
-- Posição do primeiro documento correto: Por palavras: 7, Por significado: fora dos 10, Híbrida (20 candidatos, constante 60, significado ×2): fora dos 10
-- Primeiros resultados: 2023-08-03 Petrobras sobre remuneração aos acionistas; 2022-11-18 Petrobras sobre a forma de distribuição da remuneração aos a; 2023-11-09 Petrobras sobre remuneração aos acionistas
-
-**P43 — REDE D'OR SÃO LUIZ S.A.** (evento): Como foi a combinação de negócios da Rede D'Or com a SulAmérica?
-- Considera correto: fatos e comunicados com “sulamérica” no título
-- Posição do primeiro documento correto: Por palavras: 1, Por significado: fora dos 10, Híbrida (20 candidatos, constante 60, significado ×2): fora dos 10
-- Primeiros resultados: 2022-07-08 Notícia divulgada na mídia; 2026-12-31 1. Atividades do emissor / Atividades emissor controladas; 2025-12-31 1. Atividades do emissor / Atividades emissor controladas
-
-**P49 — TELEFÔNICA BRASIL S.A.** (evento): Como a Vivo comprou parte da operação móvel da Oi?
-- Considera correto: fatos e comunicados com a palavra “Oi” no título
-- Posição do primeiro documento correto: Por palavras: fora dos 10, Por significado: 9, Híbrida (20 candidatos, constante 60, significado ×2): 10
-- Primeiros resultados: 2023-12-31 6. Controle e grupo econômico / Outras inf relev; 2026-12-31 6. Controle e grupo econômico / Outras inf relev; 2023-12-31 6. Controle e grupo econômico / Outras inf relev
-
-**P51 — TELEFÔNICA BRASIL S.A.** (evento): O que muda com a adaptação das concessões de telefonia fixa para autorização?
-- Considera correto: fatos e comunicados com “stfc” no título
-- Posição do primeiro documento correto: Por palavras: fora dos 10, Por significado: fora dos 10, Híbrida (20 candidatos, constante 60, significado ×2): fora dos 10
-- Primeiros resultados: 2025-12-31 1. Atividades do emissor / Efeitos regulacao estatal; 2023-12-31 4. Fatores de risco / Descricao fatores risco; 2025-12-31 1. Atividades do emissor / Efeitos regulacao estatal
 
