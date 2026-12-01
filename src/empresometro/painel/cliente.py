@@ -7,6 +7,7 @@ import os
 import httpx
 
 URL_PADRAO = "http://api:8000"
+MAXIMO_DE_ANTERIORES = 3  # perguntas anteriores enviadas como contexto
 TEMPO_MAXIMO = 120  # segundos; a primeira pergunta espera o modelo de embeddings carregar
 
 
@@ -18,10 +19,15 @@ def url_da_api() -> str:
     return os.environ.get("EMPRESOMETRO_API_URL", URL_PADRAO).rstrip("/")
 
 
-def perguntar(pergunta: str, url: str | None = None) -> dict:
-    """Envia a pergunta para POST /v1/query e devolve a resposta (o contrato `Resposta`) como dicionário."""
+def perguntar(pergunta: str, anteriores: list[dict] | None = None, url: str | None = None) -> dict:
+    """Envia a pergunta para POST /v1/query e devolve a resposta (o contrato `Resposta`) como dicionário.
+
+    `anteriores` são as últimas perguntas da conversa ({"pergunta", "titulo"}), para perguntas de continuação.
+    """
+    corpo = {"pergunta": pergunta, "anteriores": [
+        {"pergunta": a["pergunta"][:500], "titulo": (a.get("titulo") or "")[:200]} for a in (anteriores or [])[-5:]]}
     try:
-        resposta = httpx.post(f"{url or url_da_api()}/v1/query", json={"pergunta": pergunta}, timeout=TEMPO_MAXIMO)
+        resposta = httpx.post(f"{url or url_da_api()}/v1/query", json=corpo, timeout=TEMPO_MAXIMO)
     except httpx.TimeoutException as erro:
         raise ApiIndisponivel("A resposta demorou mais do que o esperado. Tente de novo em instantes.") from erro
     except httpx.HTTPError as erro:

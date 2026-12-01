@@ -102,5 +102,15 @@ class Resposta(BaseModel):
     uso: dict = {}
 
 
+class Anterior(BaseModel):
+    """Uma pergunta já feita na mesma conversa e o título da resposta que ela recebeu."""
+
+    pergunta: str = Field(..., min_length=1, max_length=500)
+    titulo: str = Field("", max_length=200)
+
+
 class Pergunta(BaseModel):
     pergunta: str = Field(..., min_length=3, max_length=500)
+    # As últimas perguntas da conversa, da mais antiga para a mais recente. Servem só para o supervisor
+    # entender perguntas de continuação ("e a dívida dela?"); não chegam ao redator.
+    anteriores: list[Anterior] = Field(default_factory=list, max_length=5)

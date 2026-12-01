@@ -18,8 +18,10 @@ ESTILO = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
 html, body, [class*="st-"], .stMarkdown { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+/* Os ícones do Streamlit usam uma fonte própria; a regra acima não pode trocá-la. */
+[data-testid="stIconMaterial"], span[class*="material-symbols"] { font-family: "Material Symbols Rounded" !important; }
 .stApp { background: #f3f5f8; color: #14213a; }
-.block-container { max-width: 1180px; padding-top: 1.2rem; padding-bottom: 3rem; }
+.block-container { max-width: 1180px; padding-top: 3.4rem; padding-bottom: 3rem; }
 header[data-testid="stHeader"] { background: transparent; }
 .emp-topo { background: #14213a; color: #fff; border-radius: 12px; padding: 16px 22px; margin-bottom: 14px; }
 .emp-topo .marca { font-family: Archivo, sans-serif; font-size: 22px; font-weight: 700; display: block; color: #fff; }
@@ -56,6 +58,16 @@ header[data-testid="stHeader"] { background: transparent; }
 .emp-rodape { font-size: 12.5px; color: #55627a; margin-top: 4px; }
 div.stButton > button { min-height: 44px; border-radius: 8px; border: 1px solid #1f4e8c; color: #1f4e8c; background: #fff; }
 div.stButton > button:hover { background: #e3ecf8; color: #163a69; border-color: #163a69; }
+/* Barra lateral: histórico da conversa. */
+section[data-testid="stSidebar"] { background: #fff; border-right: 1px solid #d9dfe8; }
+section[data-testid="stSidebar"] div.stButton > button { justify-content: flex-start; text-align: left; border-color: #d9dfe8; color: #14213a; min-height: 44px; }
+section[data-testid="stSidebar"] div.stButton > button p { text-align: left; font-size: 14px; }
+section[data-testid="stSidebar"] div.stButton > button > div { width: 100%; justify-content: flex-start; }
+section[data-testid="stSidebar"] div.stButton > button[kind="primary"] > div { justify-content: center; }
+section[data-testid="stSidebar"] div.stButton > button[kind="primary"] { background: #1f4e8c; border-color: #1f4e8c; color: #fff; justify-content: center; }
+section[data-testid="stSidebar"] div.stButton > button[kind="primary"] p { color: #fff; text-align: center; }
+section[data-testid="stSidebar"] div.stButton > button[kind="primary"]:disabled { background: #e7ebf1; border-color: #e7ebf1; }
+section[data-testid="stSidebar"] div.stButton > button[kind="primary"]:disabled p { color: #6b7890; }
 /* Caixa de pergunta: grande, logo abaixo do título. */
 .st-key-caixa { background: #fff; border: 1px solid #c3ccd9; border-radius: 16px; padding: 16px 16px 14px; gap: 0.5rem;
   box-shadow: 0 2px 10px rgba(20, 33, 58, 0.06); margin-bottom: 4px; }

@@ -2,8 +2,9 @@
 
     streamlit run src/empresometro/painel/app.py
 
-Primeira fatia: uma pergunta por vez. A resposta da API preenche os sete espaços do painel:
-1 contexto, 2 indicadores, 3 gráficos, 4 tabelas, 5 análise e pontos de atenção, 6 fontes, 7 aprofundar.
+A resposta da API preenche os sete espaços do painel: 1 contexto, 2 indicadores, 3 gráficos, 4 tabelas,
+5 análise e pontos de atenção, 6 fontes, 7 aprofundar. A barra lateral guarda a conversa da sessão; as
+perguntas anteriores seguem para a API, para que perguntas de continuação ("e a dívida dela?") funcionem.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import streamlit as st
 
 from empresometro.painel import cliente, componentes
 
+MAXIMO_NO_HISTORICO = 30
 EXEMPLOS = [
     "Como está a saúde financeira da Petrobras?",
     "Compare a rentabilidade da Gerdau e da Embraer",
@@ -91,23 +93,57 @@ def desenhar(resposta: dict) -> None:
         botoes(resposta["sugestoes"], "sugestao", colunas=min(3, len(resposta["sugestoes"])))
 
 
+def barra_lateral() -> None:
+    """Histórico da conversa: cada pergunta da sessão traz de volta o painel da sua resposta."""
+    historico = st.session_state.get("historico", [])
+    with st.sidebar:
+        html('<span class="emp-rotulo">Conversa</span>')
+        if st.button("Nova conversa", key="nova", width="stretch", type="primary", disabled=not historico):
+            for chave in ("historico", "atual", "erro", "pendente"):
+                st.session_state.pop(chave, None)
+            st.rerun()
+        if not historico:
+            st.caption("As perguntas desta sessão aparecem aqui. Clique em uma para rever a resposta.")
+        for n in range(len(historico) - 1, -1, -1):          # a mais recente em cima
+            item = historico[n]
+            marca = "● " if n == st.session_state.get("atual") else ""
+            st.button(marca + item["pergunta"], key=f"historico-{n}", width="stretch",
+                      on_click=lambda i=n: st.session_state.update(atual=i, erro=None),
+                      help=item["resposta"].get("titulo"))
+        if historico:
+            st.caption("O histórico vale para esta sessão do navegador e some ao fechar a página.")
+
+
+def consultar(pergunta: str) -> None:
+    historico = st.session_state.setdefault("historico", [])
+    # Só respostas úteis servem de contexto: as recusadas e as sem título não ajudam o supervisor.
+    anteriores = [{"pergunta": h["pergunta"], "titulo": h["resposta"].get("titulo", "")}
+                  for h in historico if not h["resposta"].get("bloqueada")]
+    try:
+        resposta = cliente.perguntar(pergunta, anteriores[-cliente.MAXIMO_DE_ANTERIORES:])
+    except cliente.ApiIndisponivel as erro:
+        st.session_state["erro"] = str(erro)
+        return
+    historico.append({"pergunta": pergunta, "resposta": resposta})
+    del historico[:-MAXIMO_NO_HISTORICO]
+    st.session_state.update(atual=len(historico) - 1, erro=None)
+
+
 def principal() -> None:
-    st.set_page_config(page_title="Empresômetro IA", layout="wide", initial_sidebar_state="collapsed")
+    st.set_page_config(page_title="Empresômetro IA", layout="wide", initial_sidebar_state="auto")
     html(componentes.ESTILO + componentes.TOPO)
     with st.container(key="caixa"):
         caixa_de_pergunta()
     pendente = st.session_state.pop("pendente", None)
     if pendente:
         with st.spinner(f"Consultando os dados para: {pendente}"):
-            try:
-                st.session_state["resposta"] = cliente.perguntar(pendente)
-                st.session_state.pop("erro", None)
-            except cliente.ApiIndisponivel as erro:
-                st.session_state["erro"] = str(erro)
+            consultar(pendente)
+    barra_lateral()
+    historico, atual = st.session_state.get("historico", []), st.session_state.get("atual")
     if st.session_state.get("erro"):
         st.error(st.session_state["erro"])
-    if st.session_state.get("resposta"):
-        desenhar(st.session_state["resposta"])
+    if historico and atual is not None and atual < len(historico):
+        desenhar(historico[atual]["resposta"])
     elif not st.session_state.get("erro"):
         html('<span class="emp-rotulo">Experimente uma destas perguntas</span>')
         botoes(EXEMPLOS, "exemplo", colunas=2)

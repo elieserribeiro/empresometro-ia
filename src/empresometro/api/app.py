@@ -172,7 +172,8 @@ def criar_app(modelo=None, codificar=None, carregar_codificador: bool = True) ->
             except ModeloIndisponivel as erro:
                 raise HTTPException(status_code=503, detail=str(erro)) from erro
         with conexao() as conn:
-            return responder(conn, recursos["modelo"], entrada.pergunta, recursos["codificar"])
+            return responder(conn, recursos["modelo"], entrada.pergunta, recursos["codificar"],
+                             anteriores=entrada.anteriores)
 
     return app
 
