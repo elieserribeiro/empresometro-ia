@@ -57,6 +57,21 @@ jobs:
           CODIGO=$(curl -s -o /tmp/q.json -w "%{http_code}" -X POST http://127.0.0.1:8000/v1/query -H "Content-Type: application/json" -d '{"pergunta": "Como está a Petrobras?"}')
           cat /tmp/q.json; echo
           test "$CODIGO" = "503"
+      - name: Conferir a ferramenta de macroeconomia com as séries reais
+        run: |
+          docker compose --profile agentes run --rm --entrypoint python perguntar -c "
+          from empresometro.etl.fontes import conectar
+          from empresometro.agentes import ferramentas
+          conn = conectar()
+          d = ferramentas.macro(conn, ['SELIC', 'IPCA', 'DOLAR', 'PIB', 'DESEMPREGO'], setor_base='Energia Elétrica')
+          for t in d['tabelas']:
+              print(t.titulo); print('  ' + ' | '.join(t.colunas))
+              for l in t.linhas: print('  ' + ' | '.join(l))
+          assert len(d['tabelas'][0].linhas) == 5, 'faltam séries'
+          r = ferramentas.ranking(conn, 'Energia Elétrica', 'ROE')
+          print(r['alertas'][0])
+          for l in r['tabelas'][0].linhas[:5]: print('  ' + ' | '.join(l))
+          "
       - name: Registros da API
         if: always()
         run: docker compose --profile agentes logs api | tail -40
