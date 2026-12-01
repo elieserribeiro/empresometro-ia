@@ -305,7 +305,7 @@ def test_busca_no_banco():
             assert "Emissão de debêntures" in titulos and "Pedido de recuperação" in titulos
             debentures = next(r for r in hibridos if r.titulo == "Emissão de debêntures")
             assert debentures.posicao_textual == 1 and debentures.posicao_vetorial is not None
-            assert sorted(debentures.origem) == ["textual", "vetorial"]
+            assert sorted(debentures.origem) == ["textual", "titulo", "vetorial"]   # o título também contém as palavras
     finally:
         conn.close()
         command.downgrade(cfg, "base")
