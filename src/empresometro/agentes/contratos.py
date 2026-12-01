@@ -78,6 +78,7 @@ class Auditoria(BaseModel):
     tentativas: int
     citacoes_invalidas: list[str] = []
     numeros_nao_conferidos: list[str] = []
+    conteudo_indevido: list[str] = []      # recomendação de investimento ou repetição das instruções do sistema
 
 
 class Resposta(BaseModel):
@@ -97,6 +98,7 @@ class Resposta(BaseModel):
     fontes: list[Fonte] = []
     sugestoes: list[str] = []
     auditoria: Auditoria | None = None
+    bloqueada: bool = False                  # a pergunta foi recusada pelas proteções, sem chamar o modelo
     uso: dict = {}
 
 

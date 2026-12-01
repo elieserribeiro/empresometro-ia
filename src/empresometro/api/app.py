@@ -8,20 +8,24 @@ Rotas:
 - GET  /v1/companies/{cd_cvm}/indicators  indicadores-chave de uma companhia
 - POST /v1/compare                      indicadores de duas a quatro companhias lado a lado
 - GET  /v1/rankings?setor=&indicador=   companhias de um setor ordenadas por um indicador
+- POST /v1/documents/search             trechos de documentos mais próximos de uma consulta
 - POST /v1/query                        pergunta em linguagem natural
 """
 
 from __future__ import annotations
 
+import datetime as dt
 from contextlib import asynccontextmanager, contextmanager
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from ..agentes import ferramentas
+from ..agentes import ferramentas, protecao
 from ..agentes.contratos import Pergunta, Resposta
-from ..agentes.grafo import responder
+from ..agentes.grafo import SUGESTOES_INICIAIS, responder
 from ..agentes.modelo import ModeloIndisponivel, ModeloLangChain
+from ..documentos import busca
 from ..etl.fontes import conectar
 
 
@@ -38,6 +42,38 @@ def conexao():
 class Comparacao(BaseModel):
     companhias: list[int] = Field(..., min_length=2, max_length=4, description="Códigos CVM das companhias.")
     indicadores: list[str] = Field(default_factory=list, description="Códigos dos indicadores; vazio usa os do raio-X.")
+
+
+class BuscaDocumental(BaseModel):
+    consulta: str = Field(..., min_length=3, max_length=300, description="Palavras ou frase a procurar.")
+    companhias: list[int] = Field(default_factory=list, max_length=10,
+                                  description="Códigos CVM; vazio procura em todas as companhias com documentos.")
+    fontes: list[Literal["IPE", "FRE", "PARECER"]] = Field(
+        default_factory=list, description="IPE: fatos relevantes e comunicados; FRE: Formulário de Referência; "
+                                          "PARECER: pareceres e declarações. Vazio procura em todas.")
+    data_inicial: dt.date | None = None
+    data_final: dt.date | None = None
+    limite: int = Field(8, ge=1, le=20)
+
+
+class TrechoEncontrado(BaseModel):
+    posicao: int
+    companhia: str
+    fonte: str
+    categoria: str | None
+    titulo: str
+    data: dt.date | None
+    pagina: int | None
+    link: str | None
+    trecho: str
+    encontrado_por: list[str]            # 'textual', 'vetorial', 'titulo'
+    semelhantes_omitidos: int
+
+
+class ResultadoDaBusca(BaseModel):
+    consulta: str
+    modo: Literal["hibrida", "textual"]  # 'textual' quando o modelo de embeddings não está carregado
+    resultados: list[TrechoEncontrado]
 
 
 def _companhia_por_codigo(conn, cd_cvm: int) -> dict:
@@ -104,8 +140,32 @@ def criar_app(modelo=None, codificar=None, carregar_codificador: bool = True) ->
                 raise HTTPException(status_code=404, detail="Setor não encontrado.")
             return {"setor": setores[0], **ferramentas.ranking(conn, setores[0], indicador.upper(), ordem, limite)}
 
+    @app.post("/v1/documents/search", response_model=ResultadoDaBusca)
+    def buscar_documentos(entrada: BuscaDocumental) -> ResultadoDaBusca:
+        if entrada.data_inicial and entrada.data_final and entrada.data_inicial > entrada.data_final:
+            raise HTTPException(status_code=422, detail="A data inicial é posterior à data final.")
+        codificar = recursos["codificar"]
+        with conexao() as conn:
+            ids = [_companhia_por_codigo(conn, codigo)["id"] for codigo in dict.fromkeys(entrada.companhias)]
+            filtros = busca.Filtros(companhias=ids or None, fontes=list(entrada.fontes) or None,
+                                    data_inicial=entrada.data_inicial, data_final=entrada.data_final)
+            vetor = codificar(entrada.consulta) if codificar is not None else None
+            achados = busca.buscar(conn, entrada.consulta, vetor=vetor, filtros=filtros, limite=entrada.limite)
+        return ResultadoDaBusca(
+            consulta=entrada.consulta, modo="hibrida" if vetor is not None else "textual",
+            resultados=[TrechoEncontrado(
+                posicao=n, companhia=r.companhia, fonte=r.fonte, categoria=r.categoria, titulo=r.titulo,
+                data=r.dt_referencia, pagina=r.pagina, link=r.link, trecho=" ".join(r.texto.split())[:1200],
+                encontrado_por=r.origem, semelhantes_omitidos=r.semelhantes_omitidos,
+            ) for n, r in enumerate(achados, start=1)])
+
     @app.post("/v1/query", response_model=Resposta)
     def consultar(entrada: Pergunta) -> Resposta:
+        if protecao.verificar_pergunta(entrada.pergunta):
+            # Recusada antes de qualquer chamada ao modelo (nem exige a chave configurada).
+            return Resposta(pergunta=entrada.pergunta, titulo="Pergunta não atendida", bloqueada=True,
+                            analise=protecao.MENSAGEM_DE_RECUSA, sugestoes=SUGESTOES_INICIAIS,
+                            uso={"chamadas": 0, "tokens_entrada": 0, "tokens_saida": 0})
         if recursos["modelo"] is None:
             try:
                 recursos["modelo"] = ModeloLangChain()

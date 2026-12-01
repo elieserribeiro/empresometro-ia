@@ -1,8 +1,9 @@
 """Auditoria determinística da análise escrita pelo modelo de linguagem.
 
-Confere duas coisas, sem usar o modelo:
+Confere três coisas, sem usar o modelo:
 - toda citação [F1], [D2]... aponta para uma fonte que foi realmente entregue;
-- todo número do texto existe nos fatos entregues (indicadores formatados ou trechos).
+- todo número do texto existe nos fatos entregues (indicadores formatados ou trechos);
+- o texto não recomenda investimento nem repete as instruções do sistema (ver `protecao.py`).
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import re
 
 from .contratos import Auditoria
+from .protecao import verificar_analise
 
 CITACAO = re.compile(r"\[([FD]\d+)\]")
 NUMERO = re.compile(r"\d[\d.]*(?:,\d+)?")
@@ -35,8 +37,10 @@ def auditar(analise: str, fatos: str, fontes_validas: set[str], tentativas: int)
         if n not in permitidos and len(n.replace(",", "")) > 1
     )
     sem_citacao = not citadas
+    indevido = verificar_analise(analise)
     return Auditoria(
-        aprovada=not invalidas and not nao_conferidos and not sem_citacao, tentativas=tentativas,
+        aprovada=not invalidas and not nao_conferidos and not sem_citacao and not indevido, tentativas=tentativas,
+        conteudo_indevido=indevido,
         citacoes_invalidas=invalidas + (["nenhuma citação no texto"] if sem_citacao else []),
         numeros_nao_conferidos=nao_conferidos,
     )

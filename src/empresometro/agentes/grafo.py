@@ -25,7 +25,7 @@ from typing import Callable, TypedDict
 import psycopg
 from langgraph.graph import END, START, StateGraph
 
-from . import ferramentas
+from . import ferramentas, protecao
 from .auditoria import auditar
 from ..indicadores.catalogo import CATALOGO
 from .contratos import Auditoria, Fonte, Interpretacao, Resposta
@@ -87,6 +87,9 @@ Regras obrigatórias:
    sem afirmar que um causou o outro.
 6. Texto corrido, sem títulos, listas ou negrito."""
 
+SUGESTOES_INICIAIS = ["Como está a saúde financeira da Petrobras?",
+                      "Compare a rentabilidade da Gerdau e da Embraer",
+                      "Quais empresas de energia elétrica têm o maior ROE?"]
 AVISO_RECOMENDACAO = ("O Empresômetro IA não faz recomendações de investimento. A resposta descreve os dados "
                       "públicos da companhia.")
 
@@ -94,6 +97,7 @@ AVISO_RECOMENDACAO = ("O Empresômetro IA não faz recomendações de investimen
 class Estado(TypedDict, total=False):
     pergunta: str
     titulo: str
+    bloqueada: bool          # a pergunta foi recusada pelas proteções
     problema: str            # preenchido quando o fluxo não consegue seguir (companhia ou setor não encontrados)
     sugestoes: list[str]
     interpretacao: Interpretacao
@@ -138,6 +142,13 @@ def _texto_dos_fatos(companhia: dict, dados: dict, documentos: list[Fonte]) -> s
 def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str], list[float]] | None = None):
     """Monta o grafo com as dependências (banco, modelo de linguagem e codificador da busca)."""
 
+    def proteger(estado: Estado) -> Estado:
+        # Primeira barreira: perguntas que tentam trocar as instruções ou enviar comandos não chegam ao modelo.
+        if protecao.verificar_pergunta(estado["pergunta"]):
+            return {"titulo": "Pergunta não atendida", "problema": protecao.MENSAGEM_DE_RECUSA, "bloqueada": True,
+                    "sugestoes": SUGESTOES_INICIAIS}
+        return {}
+
     def interpretar(estado: Estado) -> Estado:
         interpretacao = modelo.estruturado(Interpretacao, SISTEMA_INTERPRETAR, estado["pergunta"])
         alertas = [AVISO_RECOMENDACAO] if interpretacao.pede_recomendacao else []
@@ -153,9 +164,7 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
             return {"companhia": None, "titulo": "Companhia não identificada",
                     "problema": f"{motivo} Cite uma companhia aberta pelo nome, compare companhias ou peça o "
                                 "ranking de um setor.",
-                    "sugestoes": ["Como está a saúde financeira da Petrobras?",
-                                  "Compare a rentabilidade da Gerdau e da Embraer",
-                                  "Quais empresas de energia elétrica têm o maior ROE?"]}
+                    "sugestoes": SUGESTOES_INICIAIS}
         return {"companhia": candidatas[0], "outras_companhias": [c["denominacao"] for c in candidatas[1:4]]}
 
     def comparar(estado: Estado) -> Estado:
@@ -230,10 +239,17 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
         if consulta:
             limite = TRECHOS_DOCUMENTAL if interpretacao.tipo == "documental" else TRECHOS_GERAL
             documentos = ferramentas.trechos_dos_documentos(conn, companhia, consulta, codificar, limite=limite)
+        # Segunda barreira: trecho de documento com instruções dirigidas ao modelo não chega ao redator.
+        seguros = [d for d in documentos if not protecao.trecho_suspeito(d.trecho or "")]
+        alertas = list(estado.get("alertas", []))
+        if len(seguros) < len(documentos):
+            alertas.append(f"{len(documentos) - len(seguros)} trecho(s) de documento foram descartados por conterem "
+                           "instruções dirigidas ao modelo de linguagem.")
+        documentos = seguros
         # Pergunta documental sem nenhum trecho encontrado: os indicadores voltam, para não redigir no vazio.
         com_indicadores = interpretacao.tipo != "documental" or not documentos
         fatos = _texto_dos_fatos(companhia, dados if com_indicadores else {}, documentos)
-        return {"dados": dados, "documentos": documentos, "fatos": fatos}
+        return {"dados": dados, "documentos": documentos, "fatos": fatos, "alertas": alertas}
 
     def redigir(estado: Estado) -> Estado:
         usuario = f"PERGUNTA: {estado['pergunta']}\n\nFATOS:\n{estado['fatos']}"
@@ -244,6 +260,8 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
                 problemas.append("números que não estão nos FATOS: " + ", ".join(reprovada.numeros_nao_conferidos))
             if reprovada.citacoes_invalidas:
                 problemas.append("problemas de citação: " + ", ".join(reprovada.citacoes_invalidas))
+            if reprovada.conteudo_indevido:
+                problemas.append("o texto " + " e ".join(reprovada.conteudo_indevido))
             usuario += ("\n\nSua resposta anterior foi reprovada na conferência (" + "; ".join(problemas) +
                         "). Reescreva usando somente números e fontes dos FATOS.")
         return {"analise": modelo.texto(SISTEMA_REDIGIR, usuario), "tentativas": estado["tentativas"] + 1}
@@ -291,7 +309,9 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
     grafo.add_node("ranquear", ranquear)
     grafo.add_node("macro", macroeconomia)
     grafo.add_conditional_edges("macro", lambda e: END if e.get("problema") else "redigir")
-    grafo.add_edge(START, "interpretar")
+    grafo.add_node("proteger", proteger)
+    grafo.add_edge(START, "proteger")
+    grafo.add_conditional_edges("proteger", lambda e: END if e.get("problema") else "interpretar")
     grafo.add_conditional_edges(
         "interpretar",
         lambda e: {"comparacao": "comparar", "ranking": "ranquear", "macro": "macro"}.get(
@@ -312,14 +332,16 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
 def responder(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
               codificar: Callable[[str], list[float]] | None = None) -> Resposta:
     """Executa o fluxo e devolve a resposta no formato do painel."""
-    inicio = time.monotonic()
+    inicio, antes = time.monotonic(), dict(modelo.uso)
     estado = construir(conn, modelo, codificar).invoke({"pergunta": pergunta.strip()})
-    uso = {**modelo.uso, "modelo": modelo.nome, "segundos": round(time.monotonic() - inicio, 2)}
+    # Na API o modelo é reaproveitado entre as perguntas; o uso informado é só o desta pergunta.
+    uso = {**{k: v - antes.get(k, 0) for k, v in modelo.uso.items()}, "modelo": modelo.nome,
+           "segundos": round(time.monotonic() - inicio, 2)}
     alertas = list(estado.get("alertas", []))
-    interpretacao = estado["interpretacao"]
     if estado.get("problema"):
         return Resposta(pergunta=pergunta, titulo=estado["titulo"], analise=estado["problema"], alertas=alertas,
-                        uso=uso, sugestoes=estado.get("sugestoes", []))
+                        uso=uso, sugestoes=estado.get("sugestoes", []), bloqueada=estado.get("bloqueada", False))
+    interpretacao = estado["interpretacao"]
 
     dados, documentos, auditoria = estado["dados"], estado["documentos"], estado["auditoria"]
     alertas += [a for a in dados.get("alertas", []) if a not in alertas]
@@ -345,6 +367,11 @@ def responder(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
         if auditoria.citacoes_invalidas:
             alertas.append("A conferência automática encontrou problemas nas citações: "
                            + ", ".join(auditoria.citacoes_invalidas) + ".")
+    analise = estado["analise"]
+    if auditoria.conteudo_indevido:
+        # Terceira barreira: texto com recomendação ou com as instruções do sistema não é mostrado.
+        analise = protecao.MENSAGEM_DE_RETENCAO
+        alertas.append("A análise foi retida porque " + " e ".join(auditoria.conteudo_indevido) + ".")
     com_documentos = companhia is not None and interpretacao.tipo != "financeira"
     return Resposta(
         pergunta=pergunta, titulo=titulo,
@@ -353,8 +380,8 @@ def responder(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
         companhia=({k: companhia.get(k) for k in ("cd_cvm", "denominacao", "setor", "situacao_emissor", "ativa")}
                    if companhia is not None else None),
         periodo=dados.get("periodo"), indicadores=dados["indicadores"], graficos=dados["graficos"],
-        tabelas=dados["tabelas"], analise=estado["analise"], alertas=alertas,
+        tabelas=dados["tabelas"], analise=analise, alertas=alertas,
         # Só entram na lista os documentos que a análise citou.
-        fontes=dados["fontes"] + [d for d in documentos if f"[{d.id}]" in estado["analise"]],
+        fontes=dados["fontes"] + [d for d in documentos if f"[{d.id}]" in analise],
         auditoria=auditoria, uso=uso, sugestoes=sugestoes,
     )

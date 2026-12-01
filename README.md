@@ -161,7 +161,7 @@ A pergunta em linguagem natural passa por um fluxo do LangGraph (`src/empresomet
 1. **Interpretar:** o modelo de linguagem extrai a companhia, o assunto e o tipo da pergunta (financeira, documental ou as duas). Não responde nada nesta etapa.
 2. **Localizar e coletar:** ferramentas determinísticas identificam a companhia no cadastro, leem os indicadores com consultas prontas e buscam trechos nos documentos. O modelo não escreve SQL nem calcula números.
 3. **Redigir:** o modelo escreve a análise somente com os fatos entregues, citando as fontes (`[F1]` para indicadores, `[D1]`, `[D2]`... para documentos).
-4. **Auditar:** uma conferência sem modelo verifica se cada número do texto existe nos fatos e se cada citação aponta para uma fonte entregue. Se reprovar, a redação é refeita uma vez; se reprovar de novo, a resposta sai com o aviso.
+4. **Auditar:** uma conferência sem modelo verifica se cada número do texto existe nos fatos, se cada citação aponta para uma fonte entregue e se o texto não traz recomendação de investimento. Se reprovar, a redação é refeita uma vez; se reprovar de novo, a resposta sai com o aviso.
 
 O supervisor também define a intenção da pergunta, e o fluxo tem quatro ramos: uma companhia (raio-X ou conteúdo dos documentos), comparação entre duas a quatro companhias, ranking de um setor por um indicador e macroeconomia (séries do Banco Central e do IBGE resumidas por ano, sozinhas ou ao lado dos indicadores de um setor ou de uma companhia). No ranking de índices entram só as companhias com receita a partir da mediana do setor, porque índices de companhias muito pequenas costumam ser distorcidos. A resposta segue o contrato de `agentes/contratos.py`, com os sete espaços do painel.
 
@@ -179,7 +179,18 @@ docker compose --profile agentes up --build api      # http://localhost:8000/doc
 | `GET /v1/companies/{cd_cvm}/indicators` | Indicadores-chave, histórico e mediana do setor |
 | `POST /v1/compare` | Indicadores de duas a quatro companhias lado a lado |
 | `GET /v1/rankings?setor=&indicador=` | Companhias de um setor ordenadas por um indicador |
+| `POST /v1/documents/search` | Trechos de documentos mais próximos de uma consulta, com filtros de companhia, fonte e período |
 | `POST /v1/query` | Pergunta em linguagem natural |
+
+### Proteções
+
+As proteções são determinísticas (`agentes/protecao.py`) e atuam em três pontos:
+
+1. **Na pergunta:** tentativas de trocar ou obter as instruções do sistema e comandos de banco de dados são recusadas antes de qualquer chamada ao modelo.
+2. **Nos documentos:** um trecho que contenha instruções dirigidas ao modelo é descartado antes de chegar ao redator, com aviso na resposta.
+3. **Na análise:** texto que recomende compra, venda ou investimento, ou que repita as instruções do sistema, é reprovado na auditoria; se a nova redação insistir, o texto é retido.
+
+Além delas, há proteções de estrutura: as consultas ao banco são prontas e parametrizadas, a interpretação da pergunta tem formato fixo e os campos da API têm limites de tamanho. Os testes simulam os ataques (`tests/test_agentes.py`): instruções na pergunta, SQL nos campos, documento com instruções escondidas e modelo que desobedece às regras. Os padrões reconhecem ataques conhecidos, em português e inglês; uma formulação nova pode passar pela primeira barreira, e por isso existem as outras.
 
 ## Direitos
 
