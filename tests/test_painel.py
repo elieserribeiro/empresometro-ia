@@ -13,6 +13,17 @@ from empresometro.painel import cliente, componentes  # noqa: E402
 
 APP = str(Path(__file__).resolve().parents[1] / "src" / "empresometro" / "painel" / "app.py")
 
+CONCEITOS = [
+    {"termo": "Receita líquida", "grupo": "Valores de base", "explicacao": "Tudo o que a companhia vendeu.",
+     "calculo": "DRE 3.01", "observacao": None, "codigo": "RECEITA_LIQUIDA"},
+    {"termo": "ROE (retorno sobre o patrimônio)", "grupo": "Rentabilidade", "explicacao": "Lucro sobre o patrimônio.",
+     "calculo": "Lucro líquido / patrimônio médio", "observacao": "Não calculado com patrimônio negativo.", "codigo": "ROE"},
+    {"termo": "ROA (retorno sobre o ativo)", "grupo": "Rentabilidade", "explicacao": "Lucro sobre o ativo.",
+     "calculo": "Lucro líquido / ativo médio", "observacao": None, "codigo": "ROA"},
+    {"termo": "Mediana do setor", "grupo": "Termos gerais", "explicacao": "O valor do meio.", "calculo": None,
+     "observacao": None, "codigo": None},
+]
+
 RESPOSTA = {
     "pergunta": "Como está a Alfa?", "titulo": "Raio-X: ALFA ENERGIA S.A.", "tipo": "ambas",
     "companhia": {"cd_cvm": 1000, "denominacao": "ALFA ENERGIA S.A.", "setor": "Energia Elétrica",
@@ -32,7 +43,8 @@ RESPOSTA = {
                 "link": "https://dados.cvm.gov.br/x"},
                {"id": "D1", "tipo": "documento", "descricao": "Fato relevante", "data": "2025-03-10", "pagina": 2,
                 "link": "javascript:alert(1)", "trecho": "A Companhia   ajuizou pedido."}],
-    "sugestoes": ["Compare a Alfa com a Eletro 1"],
+    "sugestoes": ["Compare a Alfa com a Eletro 1", "Quais os riscos da Alfa?", "O que disseram os auditores da Alfa?",
+                  "Como a Selic afetou a Alfa?", "Como evoluiu a dívida da Alfa?"],
     "auditoria": {"aprovada": True, "tentativas": 1},
     "uso": {"chamadas": 2, "modelo": "simulado", "segundos": 1.5},
 }
@@ -67,6 +79,22 @@ def test_pecas_do_painel():
     assert "recusada" in componentes.conferencia({"bloqueada": True, "uso": {"chamadas": 0}})
     reprovada = {**RESPOSTA, "auditoria": {"aprovada": False, "tentativas": 2}}
     assert "não confirmados" in componentes.conferencia(reprovada)
+
+
+def test_conceitos_e_sugestoes():
+    # Conceitos citados na resposta (indicadores, gráficos, tabelas) ficam separados dos demais.
+    presentes, demais = componentes.conceitos_da_resposta(CONCEITOS, RESPOSTA)
+    assert [c["codigo"] for c in presentes] == ["RECEITA_LIQUIDA", "ROE", None]      # None: mediana do setor
+    assert [c["codigo"] for c in demais] == ["ROA"]
+    cartao = componentes.conceito({**CONCEITOS[1], "explicacao": "<b>x</b>"})
+    assert "&lt;b&gt;" in cartao and "Como é calculado: Lucro líquido / patrimônio médio" in cartao
+    assert "Atenção: Não calculado" in cartao
+
+    # Sugestões: saem as já perguntadas (sem diferenciar maiúsculas e espaços) e as repetidas.
+    lista = ["A?", "B?", "B?", "C?", "D?", "E?"]
+    assert componentes.sugestoes_novas(lista, []) == ["A?", "B?", "C?"]
+    assert componentes.sugestoes_novas(lista, ["  a? ", "C?"]) == ["B?", "D?", "E?"]
+    assert componentes.sugestoes_novas(lista, lista) == []
 
 
 def test_graficos():
@@ -109,11 +137,12 @@ def test_tela_completa(monkeypatch):
         return {**RESPOSTA, "pergunta": pergunta, "tipo": "documental" if "documental" in pergunta else "ambas"}
 
     monkeypatch.setattr(cliente, "perguntar", api_simulada)
+    monkeypatch.setattr(cliente, "conceitos", lambda url=None: CONCEITOS)
     tela = AppTest.from_file(APP, default_timeout=30).run()
     assert not tela.exception
     assert any("Experimente uma destas perguntas" in m.value for m in tela.markdown)
-    assert len(tela.button) == 6                         # quatro exemplos, perguntar e nova conversa
-    assert next(b for b in tela.button if b.label == "Nova conversa").disabled
+    assert len(tela.button) == 6                         # quatro exemplos, perguntar e conceitos
+    assert not any(b.label == "Nova conversa" for b in tela.button)      # só aparece quando há conversa
 
     # Pergunta digitada: os sete espaços aparecem.
     tela.text_input[0].set_value("  Como está   a Alfa? ")
@@ -147,9 +176,25 @@ def test_tela_completa(monkeypatch):
 
     # Histórico: cada pergunta respondida vira um botão na barra lateral; a pergunta com erro não entra.
     def do_historico():
-        return [b for b in tela.sidebar.button if b.key and b.key.startswith("historico-")]
+        return [b for b in tela.button if b.key and b.key.startswith("historico-")]
 
     assert len(do_historico()) == 4 and do_historico()[0].label == "● Compare a Alfa com a Eletro 1"
+
+    # Sugestões se renovam: a que já foi perguntada sai e as seguintes da lista entram.
+    def sugeridas():
+        return [b.label for b in tela.button if b.key and b.key.startswith("sugestao-")]
+
+    assert sugeridas() == ["Quais os riscos da Alfa?", "O que disseram os auditores da Alfa?", "Como a Selic afetou a Alfa?"]
+    next(b for b in tela.button if b.label == "Quais os riscos da Alfa?").click().run()
+    assert sugeridas() == ["O que disseram os auditores da Alfa?", "Como a Selic afetou a Alfa?", "Como evoluiu a dívida da Alfa?"]
+
+    # Janela de conceitos: os termos da resposta vêm primeiro, com explicação e cálculo.
+    next(b for b in tela.button if b.label == "Entenda os conceitos").click().run()
+    janela = " ".join(m.value for m in tela.markdown)
+    assert "Nesta resposta" in janela and "Tudo o que a companhia vendeu" in janela
+    assert janela.index("Tudo o que a companhia vendeu") < janela.index("Outros conceitos")
+    assert not tela.exception
+    tela.run()
     # As perguntas anteriores seguem como contexto (no máximo três), com o título da resposta.
     assert contextos[0] == [] and contextos[1] == [{"pergunta": "Como está a Alfa?", "titulo": RESPOSTA["titulo"]}]
     assert len(contextos[-1]) == 3
@@ -159,7 +204,7 @@ def test_tela_completa(monkeypatch):
     next(b for b in tela.button if b.label == "Perguntar").click().run()
     tela.text_input[0].set_value("E a dívida dela?")
     next(b for b in tela.button if b.label == "Perguntar").click().run()
-    assert all("ignore" not in a["pergunta"] for a in contextos[-1]) and len(do_historico()) == 6
+    assert all("ignore" not in a["pergunta"] for a in contextos[-1]) and len(do_historico()) == 7
 
     # Clicar em uma pergunta antiga traz o painel dela de volta, sem nova consulta à API.
     feitas = len(perguntas)

@@ -205,7 +205,10 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
         fatos += [f"OBSERVAÇÃO [F1]: {a}" for a in dados["alertas"]]
         return {"titulo": f"Comparação: {nomes}", "dados": dados, "documentos": [], "fatos": "\n".join(fatos),
                 "alertas": alertas,
-                "sugestoes": [f"Como está a saúde financeira de {c['denominacao']}?" for c in achadas[:2]]}
+                "sugestoes": [f"Como está a saúde financeira de {c['denominacao']}?" for c in achadas[:3]]
+                + [f"Quais são os principais fatores de risco de {c['denominacao']}?" for c in achadas[:3]]
+                + [f"Quais empresas de {c.get('setor_base') or c['setor']} têm o maior ROE?"
+                   for c in achadas[:2] if c.get("setor")]}
 
     def ranquear(estado: Estado) -> Estado:
         interpretacao = estado["interpretacao"]
@@ -235,7 +238,11 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
             alertas.append("A pergunta não citou um indicador; usei o ROE.")
         return {"titulo": f"Ranking: {setor}", "dados": dados, "documentos": [], "fatos": "\n".join(fatos),
                 "alertas": alertas,
-                "sugestoes": [f"Como está a saúde financeira de {tabela.linhas[0][1]}?"]}
+                "sugestoes": [f"Como está a saúde financeira de {linha[1]}?" for linha in tabela.linhas[:3]]
+                + [f"Quais empresas de {setor} têm a maior margem líquida?",
+                   f"Quais empresas de {setor} têm a menor dívida líquida / EBITDA?",
+                   f"Como a alta da Selic afetou as empresas de {setor}?",
+                   f"Quais empresas de {setor} têm a maior receita líquida?"]}
 
     def coletar(estado: Estado) -> Estado:
         companhia, interpretacao = estado["companhia"], estado["interpretacao"]
@@ -303,9 +310,15 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
         alvo = companhia["denominacao"] if companhia else (setores[0] if setores else None)
         return {"titulo": "Macroeconomia" + (f" e {alvo}" if alvo else ""), "dados": dados, "documentos": [],
                 "fatos": "\n".join(fatos).strip(), "alertas": alertas,
-                "sugestoes": ([f"Como está a saúde financeira de {alvo}?"] if companhia else
-                              [f"Quais empresas de {alvo} têm o maior ROE?"] if alvo else
-                              ["Como a Selic evoluiu e como ficaram as empresas de energia elétrica?"])}
+                "sugestoes": ([f"Como está a saúde financeira de {alvo}?",
+                               f"Como a inflação e o dólar evoluíram e como ficou {alvo}?",
+                               f"Quais são os principais fatores de risco de {alvo}?"] if companhia else
+                              [f"Quais empresas de {alvo} têm o maior ROE?",
+                               f"Como a inflação afetou as empresas de {alvo}?",
+                               f"Quais empresas de {alvo} têm a menor dívida líquida / EBITDA?"] if alvo else
+                              ["Como a Selic evoluiu e como ficaram as empresas de energia elétrica?",
+                               "Como evoluíram a inflação e o dólar desde 2021?",
+                               "Como evoluíram o PIB e o desemprego desde 2021?"])}
 
     grafo = StateGraph(Estado)
     grafo.add_node("interpretar", interpretar)
@@ -382,9 +395,18 @@ def responder(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
         if estado.get("outras_companhias"):
             alertas.append("Outras companhias com nome parecido: " + "; ".join(estado["outras_companhias"]) + ".")
         titulo = f"{nome}: o que dizem os documentos" if interpretacao.tipo == "documental" else f"Raio-X: {nome}"
+        # Uma lista maior do que a tela mostra: o painel tira as que já foram feitas e exibe as seguintes.
         sugestoes = [f"Quais são os principais fatores de risco de {nome}?",
                      f"O que os auditores disseram sobre as demonstrações de {nome}?",
-                     f"Quais fatos relevantes {nome} divulgou recentemente?"]
+                     f"Quais fatos relevantes {nome} divulgou recentemente?",
+                     f"Como está a saúde financeira de {nome}?",
+                     f"Como evoluiu o endividamento de {nome}?",
+                     f"Como a alta da Selic afetou {nome}?",
+                     f"Como {nome} descreve suas atividades?",
+                     f"Qual é a política de distribuição de dividendos de {nome}?"]
+        if companhia.get("setor"):
+            sugestoes.insert(4, f"Quais empresas de {companhia.get('setor_base') or companhia['setor']} "
+                                "têm o maior ROE?")
     if not auditoria.aprovada:
         if auditoria.numeros_nao_conferidos:
             alertas.append("A conferência automática não encontrou nos dados estes números do texto: "

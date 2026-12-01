@@ -21,7 +21,7 @@ html, body, [class*="st-"], .stMarkdown { font-family: "IBM Plex Sans", "Segoe U
 /* Os ícones do Streamlit usam uma fonte própria; a regra acima não pode trocá-la. */
 [data-testid="stIconMaterial"], span[class*="material-symbols"] { font-family: "Material Symbols Rounded" !important; }
 .stApp { background: #f3f5f8; color: #14213a; }
-.block-container { max-width: 1180px; padding-top: 3.4rem; padding-bottom: 3rem; }
+.block-container { max-width: 1360px; padding-top: 1.4rem; padding-bottom: 3rem; }
 header[data-testid="stHeader"] { background: transparent; }
 .emp-topo { background: #14213a; color: #fff; border-radius: 12px; padding: 16px 22px; margin-bottom: 14px; }
 .emp-topo .marca { font-family: Archivo, sans-serif; font-size: 22px; font-weight: 700; display: block; color: #fff; }
@@ -55,19 +55,18 @@ header[data-testid="stHeader"] { background: transparent; }
 .emp-fontes li:last-child { border-bottom: 0; }
 .emp-fontes a { color: #1f4e8c; }
 .emp-fontes .trecho { display: block; color: #55627a; font-size: 13px; margin-top: 4px; }
+.emp-conceito { font-size: 14.5px; line-height: 1.55; padding: 10px 0; border-bottom: 1px solid #e7ebf1; color: #14213a; }
+.emp-conceito .nota { display: block; font-size: 12.5px; color: #55627a; margin-top: 4px; }
+/* Coluna da direita: conceitos e histórico da conversa. */
+.st-key-lateral div.stButton > button { border-color: #d9dfe8; color: #14213a; }
+.st-key-lateral div.stButton > button div[data-testid="stMarkdownContainer"] { width: 100%; }
+.st-key-lateral div.stButton > button p { text-align: left !important; font-size: 14px; width: 100%; }
+.st-key-lateral .st-key-nova button p, .st-key-lateral .st-key-conceitos button p { text-align: center !important; }
+.st-key-lateral .st-key-conceitos button { border-color: #1f4e8c; color: #1f4e8c; font-weight: 600; }
 .emp-rodape { font-size: 12.5px; color: #55627a; margin-top: 4px; }
 div.stButton > button { min-height: 44px; border-radius: 8px; border: 1px solid #1f4e8c; color: #1f4e8c; background: #fff; }
 div.stButton > button:hover { background: #e3ecf8; color: #163a69; border-color: #163a69; }
-/* Barra lateral: histórico da conversa. */
-section[data-testid="stSidebar"] { background: #fff; border-right: 1px solid #d9dfe8; }
-section[data-testid="stSidebar"] div.stButton > button { justify-content: flex-start; text-align: left; border-color: #d9dfe8; color: #14213a; min-height: 44px; }
-section[data-testid="stSidebar"] div.stButton > button p { text-align: left; font-size: 14px; }
-section[data-testid="stSidebar"] div.stButton > button > div { width: 100%; justify-content: flex-start; }
-section[data-testid="stSidebar"] div.stButton > button[kind="primary"] > div { justify-content: center; }
-section[data-testid="stSidebar"] div.stButton > button[kind="primary"] { background: #1f4e8c; border-color: #1f4e8c; color: #fff; justify-content: center; }
-section[data-testid="stSidebar"] div.stButton > button[kind="primary"] p { color: #fff; text-align: center; }
-section[data-testid="stSidebar"] div.stButton > button[kind="primary"]:disabled { background: #e7ebf1; border-color: #e7ebf1; }
-section[data-testid="stSidebar"] div.stButton > button[kind="primary"]:disabled p { color: #6b7890; }
+section[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stExpandSidebarButton"] { display: none !important; }
 /* Caixa de pergunta: grande, logo abaixo do título. */
 .st-key-caixa { background: #fff; border: 1px solid #c3ccd9; border-radius: 16px; padding: 16px 16px 14px; gap: 0.5rem;
   box-shadow: 0 2px 10px rgba(20, 33, 58, 0.06); margin-bottom: 4px; }
@@ -271,3 +270,44 @@ def conferencia(resposta: dict) -> str:
         segundos = _numero_br(float(uso.get("segundos", 0)), 1)
         partes.append(f'<span class="emp-selo">{escape(str(uso.get("modelo", "")))} · {segundos} s</span>')
     return f'<div class="emp-selos" style="margin-bottom:14px">{"".join(partes)}</div>' if partes else ""
+
+
+def _simples(texto: str) -> str:
+    return " ".join(str(texto).lower().split())
+
+
+def sugestoes_novas(sugestoes: list[str], feitas: list[str], quantas: int = 3) -> list[str]:
+    """As primeiras sugestões que ainda não foram perguntadas nesta conversa."""
+    ja = {_simples(f) for f in feitas}
+    return [s for s in dict.fromkeys(sugestoes) if _simples(s) not in ja][:quantas]
+
+
+def textos_da_resposta(resposta: dict) -> str:
+    """Todo texto de rótulo da resposta (indicadores, gráficos, tabelas), para achar os conceitos citados."""
+    partes = [i.get("nome", "") for i in resposta.get("indicadores", [])]
+    partes += [g.get("titulo", "") for g in resposta.get("graficos", [])]
+    for t in resposta.get("tabelas", []):
+        partes += [t.get("titulo", ""), *map(str, t.get("colunas", []))]
+        partes += [str(linha[0]) for linha in t.get("linhas", []) if linha]
+    if any(i.get("texto_mediana") for i in resposta.get("indicadores", [])):
+        partes.append("Mediana do setor")
+    partes += [periodo_do_indicador(i) for i in resposta.get("indicadores", [])]
+    return _simples(" | ".join(partes))
+
+
+def conceitos_da_resposta(conceitos: list[dict], resposta: dict) -> tuple[list[dict], list[dict]]:
+    """Separa os conceitos em: os que aparecem na resposta que está na tela e os demais."""
+    texto = textos_da_resposta(resposta)
+    # Compara pelo nome sem o complemento entre parênteses: "ROE (retorno sobre o patrimônio)" casa com "ROE".
+    presentes = [c for c in conceitos if re.search(
+        r"(?<![\w/])" + re.escape(_simples(c["termo"].split(" (")[0])) + r"(?![\w/])", texto)]
+    return presentes, [c for c in conceitos if c not in presentes]
+
+
+def conceito(item: dict) -> str:
+    partes = [f'<strong>{escape(item["termo"])}</strong><br>{escape(item["explicacao"])}']
+    if item.get("calculo"):
+        partes.append(f'<span class="nota">Como é calculado: {escape(item["calculo"])}</span>')
+    if item.get("observacao"):
+        partes.append(f'<span class="nota">Atenção: {escape(item["observacao"])}</span>')
+    return f'<div class="emp-conceito">{"".join(partes)}</div>'

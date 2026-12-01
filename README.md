@@ -179,6 +179,7 @@ docker compose --profile agentes up --build api      # http://localhost:8000/doc
 | `GET /v1/companies/{cd_cvm}/indicators` | Indicadores-chave, histórico e mediana do setor |
 | `POST /v1/compare` | Indicadores de duas a quatro companhias lado a lado |
 | `GET /v1/rankings?setor=&indicador=` | Companhias de um setor ordenadas por um indicador |
+| `GET /v1/glossary` | Conceitos explicados em linguagem simples, com a forma de cálculo |
 | `POST /v1/documents/search` | Trechos de documentos mais próximos de uma consulta, com filtros de companhia, fonte e período |
 | `POST /v1/query` | Pergunta em linguagem natural |
 
@@ -200,7 +201,7 @@ O painel (Streamlit e Plotly, em `src/empresometro/painel/`) faz a pergunta à A
 docker compose --profile agentes up --build painel      # http://localhost:8501
 ```
 
-O comando sobe também o banco e a API, e o painel só inicia depois que a API está pronta. A caixa de pergunta fica logo abaixo do título. A barra lateral guarda as perguntas da sessão: clicar em uma delas traz de volta o painel da resposta, sem nova consulta. As três últimas perguntas seguem para a API como contexto, e por isso perguntas de continuação funcionam ("e a dívida dela?"). Esse contexto é lido só pelo supervisor, passa pelas mesmas proteções da pergunta e não chega ao redator. O histórico vale para a sessão do navegador; nada é gravado no banco.
+O comando sobe também o banco e a API, e o painel só inicia depois que a API está pronta. A caixa de pergunta fica logo abaixo do título. A coluna da direita guarda as perguntas da sessão: clicar em uma delas traz de volta o painel da resposta, sem nova consulta. O botão "Entenda os conceitos" abre uma janela com a explicação, em linguagem simples, dos termos usados (receita líquida, lucro líquido, ROE e os demais), começando pelos que aparecem na resposta; os textos vêm de `GET /v1/glossary` e não passam pelo modelo de linguagem. As sugestões de aprofundamento se renovam: as já perguntadas saem e as seguintes da lista entram. As três últimas perguntas seguem para a API como contexto, e por isso perguntas de continuação funcionam ("e a dívida dela?"). Esse contexto é lido só pelo supervisor, passa pelas mesmas proteções da pergunta e não chega ao redator. O histórico vale para a sessão do navegador; nada é gravado no banco.
 
 ## Direitos
 

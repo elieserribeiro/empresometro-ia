@@ -44,6 +44,15 @@ def perguntar(pergunta: str, anteriores: list[dict] | None = None, url: str | No
     return resposta.json()
 
 
+def conceitos(url: str | None = None) -> list[dict]:
+    """Resultado de GET /v1/glossary: os conceitos explicados. Lista vazia se a API não respondeu."""
+    try:
+        resposta = httpx.get(f"{url or url_da_api()}/v1/glossary", timeout=10)
+        return resposta.json() if resposta.status_code == 200 else []
+    except (httpx.HTTPError, ValueError):
+        return []
+
+
 def situacao(url: str | None = None) -> dict | None:
     """Resultado de GET /health, ou None se a API não respondeu."""
     try:

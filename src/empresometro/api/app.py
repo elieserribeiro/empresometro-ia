@@ -8,6 +8,7 @@ Rotas:
 - GET  /v1/companies/{cd_cvm}/indicators  indicadores-chave de uma companhia
 - POST /v1/compare                      indicadores de duas a quatro companhias lado a lado
 - GET  /v1/rankings?setor=&indicador=   companhias de um setor ordenadas por um indicador
+- GET  /v1/glossary                     conceitos explicados em linguagem simples
 - POST /v1/documents/search             trechos de documentos mais próximos de uma consulta
 - POST /v1/query                        pergunta em linguagem natural
 """
@@ -21,7 +22,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from ..agentes import ferramentas, protecao
+from ..agentes import ferramentas, glossario, protecao
 from ..agentes.contratos import Pergunta, Resposta
 from ..agentes.grafo import SUGESTOES_INICIAIS, responder
 from ..agentes.modelo import ModeloIndisponivel, ModeloLangChain
@@ -139,6 +140,10 @@ def criar_app(modelo=None, codificar=None, carregar_codificador: bool = True) ->
             if not setores:
                 raise HTTPException(status_code=404, detail="Setor não encontrado.")
             return {"setor": setores[0], **ferramentas.ranking(conn, setores[0], indicador.upper(), ordem, limite)}
+
+    @app.get("/v1/glossary")
+    def conceitos() -> list[dict]:
+        return glossario.conceitos()
 
     @app.post("/v1/documents/search", response_model=ResultadoDaBusca)
     def buscar_documentos(entrada: BuscaDocumental) -> ResultadoDaBusca:

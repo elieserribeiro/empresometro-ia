@@ -3,7 +3,7 @@
     streamlit run src/empresometro/painel/app.py
 
 A resposta da API preenche os sete espaços do painel: 1 contexto, 2 indicadores, 3 gráficos, 4 tabelas,
-5 análise e pontos de atenção, 6 fontes, 7 aprofundar. A barra lateral guarda a conversa da sessão; as
+5 análise e pontos de atenção, 6 fontes, 7 aprofundar. A coluna da direita traz a explicação dos conceitos e a conversa da sessão; as
 perguntas anteriores seguem para a API, para que perguntas de continuação ("e a dívida dela?") funcionem.
 """
 
@@ -55,7 +55,7 @@ def botoes(perguntas: list[str], prefixo: str, colunas: int = 1) -> None:
             st.button(pergunta, key=f"{prefixo}-{n}", on_click=enviar, args=(pergunta,), width="stretch")
 
 
-def desenhar(resposta: dict) -> None:
+def desenhar(resposta: dict, feitas: list[str] | None = None) -> None:
     """Os espaços, numerados na ordem em que aparecem. Em pergunta sobre documentos, a análise e as
     fontes vêm antes dos números."""
     numero = iter(range(1, 8))
@@ -88,30 +88,58 @@ def desenhar(resposta: dict) -> None:
     html(componentes.conferencia(resposta))
     for parte in ((texto, numeros) if resposta.get("tipo") == "documental" else (numeros, texto)):
         parte()
-    if resposta.get("sugestoes"):
+    # As sugestões já perguntadas nesta conversa saem, e as seguintes da lista entram no lugar.
+    sugestoes = componentes.sugestoes_novas(resposta.get("sugestoes", []), feitas or [])
+    if sugestoes:
         html(componentes.rotulo(next(numero), "Aprofundar"))
-        botoes(resposta["sugestoes"], "sugestao", colunas=min(3, len(resposta["sugestoes"])))
+        botoes(sugestoes, "sugestao")      # uma por linha: os nomes das companhias são longos
 
 
-def barra_lateral() -> None:
-    """Histórico da conversa: cada pergunta da sessão traz de volta o painel da sua resposta."""
+@st.cache_data(ttl=3600, show_spinner=False)
+def glossario() -> list[dict]:
+    return cliente.conceitos()
+
+
+@st.dialog("Entenda os conceitos", width="large")
+def janela_de_conceitos(resposta: dict | None) -> None:
+    """Caixa de diálogo com a explicação, em linguagem simples, dos conceitos usados no painel."""
+    conceitos = glossario()
+    if not conceitos:
+        glossario.clear()                     # não guarda a falha: tenta de novo na próxima abertura
+        st.info("Não foi possível carregar as explicações agora. Tente de novo em instantes.")
+        return
+    presentes, demais = componentes.conceitos_da_resposta(conceitos, resposta) if resposta else ([], conceitos)
+    if presentes:
+        html('<span class="emp-rotulo">Nesta resposta</span>' + "".join(componentes.conceito(c) for c in presentes))
+    grupos = list(dict.fromkeys(c["grupo"] for c in demais))
+    if demais:
+        html(f'<span class="emp-rotulo" style="margin-top:14px">{"Outros conceitos" if presentes else "Conceitos"}</span>')
+    for grupo in grupos:
+        with st.expander(grupo):
+            html("".join(componentes.conceito(c) for c in demais if c["grupo"] == grupo))
+
+
+def coluna_lateral(resposta: dict | None) -> None:
+    """À direita: o botão dos conceitos e o histórico da conversa."""
     historico = st.session_state.get("historico", [])
-    with st.sidebar:
-        html('<span class="emp-rotulo">Conversa</span>')
-        if st.button("Nova conversa", key="nova", width="stretch", type="primary", disabled=not historico):
-            for chave in ("historico", "atual", "erro", "pendente"):
-                st.session_state.pop(chave, None)
-            st.rerun()
-        if not historico:
-            st.caption("As perguntas desta sessão aparecem aqui. Clique em uma para rever a resposta.")
-        for n in range(len(historico) - 1, -1, -1):          # a mais recente em cima
-            item = historico[n]
-            marca = "● " if n == st.session_state.get("atual") else ""
-            st.button(marca + item["pergunta"], key=f"historico-{n}", width="stretch",
-                      on_click=lambda i=n: st.session_state.update(atual=i, erro=None),
-                      help=item["resposta"].get("titulo"))
-        if historico:
-            st.caption("O histórico vale para esta sessão do navegador e some ao fechar a página.")
+    if st.button("Entenda os conceitos", key="conceitos", width="stretch",
+                 help="Explica, em linguagem simples, receita líquida, lucro líquido, ROE e os demais termos."):
+        janela_de_conceitos(resposta)
+    html('<span class="emp-rotulo" style="margin-top:10px">Conversa</span>')
+    if not historico:
+        st.caption("As perguntas desta sessão aparecem aqui. Clique em uma para rever a resposta.")
+        return
+    for n in range(len(historico) - 1, -1, -1):          # a mais recente em cima
+        item = historico[n]
+        marca = "● " if n == st.session_state.get("atual") else ""
+        st.button(marca + item["pergunta"], key=f"historico-{n}", width="stretch",
+                  on_click=lambda i=n: st.session_state.update(atual=i, erro=None),
+                  help=item["resposta"].get("titulo"))
+    if st.button("Nova conversa", key="nova", width="stretch"):
+        for chave in ("historico", "atual", "erro", "pendente"):
+            st.session_state.pop(chave, None)
+        st.rerun()
+    st.caption("O histórico vale para esta sessão do navegador e some ao fechar a página.")
 
 
 def consultar(pergunta: str) -> None:
@@ -130,7 +158,7 @@ def consultar(pergunta: str) -> None:
 
 
 def principal() -> None:
-    st.set_page_config(page_title="Empresômetro IA", layout="wide", initial_sidebar_state="auto")
+    st.set_page_config(page_title="Empresômetro IA", layout="wide", initial_sidebar_state="collapsed")
     html(componentes.ESTILO + componentes.TOPO)
     with st.container(key="caixa"):
         caixa_de_pergunta()
@@ -138,15 +166,19 @@ def principal() -> None:
     if pendente:
         with st.spinner(f"Consultando os dados para: {pendente}"):
             consultar(pendente)
-    barra_lateral()
     historico, atual = st.session_state.get("historico", []), st.session_state.get("atual")
-    if st.session_state.get("erro"):
-        st.error(st.session_state["erro"])
-    if historico and atual is not None and atual < len(historico):
-        desenhar(historico[atual]["resposta"])
-    elif not st.session_state.get("erro"):
-        html('<span class="emp-rotulo">Experimente uma destas perguntas</span>')
-        botoes(EXEMPLOS, "exemplo", colunas=2)
+    resposta = historico[atual]["resposta"] if historico and atual is not None and atual < len(historico) else None
+    painel, lateral = st.columns([3.4, 1], gap="medium")
+    with lateral, st.container(key="lateral"):
+        coluna_lateral(resposta)
+    with painel:
+        if st.session_state.get("erro"):
+            st.error(st.session_state["erro"])
+        if resposta:
+            desenhar(resposta, feitas=[h["pergunta"] for h in historico])
+        elif not st.session_state.get("erro"):
+            html('<span class="emp-rotulo">Experimente uma destas perguntas</span>')
+            botoes(EXEMPLOS, "exemplo", colunas=2)
 
 
 principal()

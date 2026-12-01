@@ -352,6 +352,11 @@ def test_fluxo_completo_e_api():
             saude = cliente.get("/health").json()
             assert saude == {"situacao": "ok", "companhias": 16, "busca_por_significado": False}
             assert cliente.get("/v1/companies", params={"busca": "alfa"}).json()[0]["cd_cvm"] == 1000
+            # Glossário: todo indicador do catálogo tem explicação em linguagem simples e a forma de cálculo.
+            conceitos = cliente.get("/v1/glossary").json()
+            termos = {c["termo"] for c in conceitos}
+            assert {"Receita líquida", "Lucro líquido", "Taxa Selic", "Mediana do setor"} <= termos
+            assert all(len(c["explicacao"]) > 30 for c in conceitos) and len(conceitos) == 54
             indicadores = cliente.get("/v1/companies/1000/indicators").json()
             assert indicadores["companhia"]["denominacao"] == "ALFA ENERGIA S.A." and len(indicadores["indicadores"]) == 2
             assert cliente.get("/v1/companies/9999/indicators").status_code == 404
