@@ -4,75 +4,75 @@
 
 | Período | Plano | Companhias | Datas | Valores calculados | Não se aplica | Dado ausente | Denominador inválido |
 |---|---|---|---|---|---|---|---|
-| 12M | BANCO | 36 | 24 | 6821 | 5980 | 1050 | 26 |
-| 12M | COMUM | 690 | 19 | 199204 | 71270 | 12348 | 9426 |
+| 12M | BANCO | 34 | 11 | 3995 | 6000 | 2279 | 26 |
+| 12M | COMUM | 691 | 19 | 199347 | 71340 | 12366 | 9441 |
 | 12M | SEGURADORA | 2 | 11 | 324 | 506 | 30 | 42 |
-| ANUAL | BANCO | 33 | 6 | 1552 | 1100 | 100 | 4 |
-| ANUAL | COMUM | 689 | 9 | 39385 | 13218 | 112 | 2176 |
+| ANUAL | BANCO | 31 | 2 | 843 | 1100 | 339 | 4 |
+| ANUAL | COMUM | 690 | 9 | 39412 | 13230 | 113 | 2178 |
 | ANUAL | SEGURADORA | 2 | 2 | 64 | 92 | 0 | 10 |
 
 ## Base usada
 
 | Período | Escopo | Companhias |
 |---|---|---|
-| 12M | CON | 495 |
+| 12M | CON | 483 |
 | 12M | IND | 264 |
-| ANUAL | CON | 491 |
-| ANUAL | IND | 251 |
+| ANUAL | CON | 479 |
+| ANUAL | IND | 252 |
 
 ## Indicadores por situação (último exercício anual)
 
 | Grupo | Indicador | Unidade | Calculados | Não se aplica | Dado ausente | Denominador inválido | Mediana |
 |---|---|---|---|---|---|---|---|
-| Valores de base | Receita líquida | R$ | 662 | 0 | 0 | 0 | 1466024000.00 |
-| Valores de base | Lucro bruto | R$ | 637 | 25 | 0 | 0 | 456025000.00 |
-| Valores de base | EBIT (resultado operacional) | R$ | 637 | 25 | 0 | 0 | 217701000.00 |
-| Valores de base | EBITDA | R$ | 635 | 27 | 0 | 0 | 338094000.00 |
-| Valores de base | Lucro líquido | R$ | 662 | 0 | 0 | 0 | 75701000.00 |
-| Valores de base | Ativo total | R$ | 662 | 0 | 0 | 0 | 3204914500.00 |
-| Valores de base | Patrimônio líquido | R$ | 662 | 0 | 0 | 0 | 997923500.00 |
-| Valores de base | Caixa e aplicações financeiras | R$ | 635 | 27 | 0 | 0 | 311531000.00 |
-| Rentabilidade | Margem bruta | % | 588 | 25 | 0 | 49 | 33.26 |
-| Rentabilidade | Margem EBITDA | % | 587 | 27 | 0 | 48 | 23.52 |
-| Rentabilidade | Margem EBIT | % | 588 | 25 | 0 | 49 | 15.67 |
-| Rentabilidade | Margem líquida | % | 613 | 0 | 0 | 49 | 6.72 |
-| Rentabilidade | ROE (retorno sobre o patrimônio) | % | 589 | 0 | 4 | 69 | 9.90 |
-| Rentabilidade | ROA (retorno sobre o ativo) | % | 654 | 0 | 4 | 4 | 2.71 |
-| Rentabilidade | ROIC (retorno sobre o capital investido) | % | 572 | 27 | 4 | 59 | 8.58 |
-| Crescimento | Crescimento da receita | % | 601 | 0 | 9 | 52 | 7.36 |
-| Crescimento | Crescimento do lucro líquido | % | 455 | 0 | 9 | 198 | -0.62 |
-| Crescimento | Crescimento do patrimônio líquido | % | 580 | 0 | 4 | 78 | 2.14 |
-| Crescimento | CAGR da receita na janela | % | 596 | 0 | 12 | 54 | 7.39 |
-| Endividamento | Dívida bruta | R$ | 635 | 27 | 0 | 0 | 1097165000.00 |
-| Endividamento | Dívida líquida | R$ | 635 | 27 | 0 | 0 | 638714000.00 |
-| Endividamento | Dívida líquida / EBITDA | x | 530 | 27 | 0 | 105 | 2.17 |
-| Endividamento | Dívida líquida / patrimônio líquido | x | 565 | 27 | 0 | 70 | 0.59 |
-| Endividamento | Cobertura de juros | x | 591 | 27 | 0 | 44 | 1.17 |
-| Endividamento | Endividamento geral | % | 658 | 0 | 0 | 4 | 68.00 |
-| Liquidez e caixa | Liquidez corrente | x | 630 | 25 | 0 | 7 | 1.47 |
-| Liquidez e caixa | Liquidez seca | x | 628 | 27 | 0 | 7 | 1.26 |
-| Liquidez e caixa | Liquidez imediata | x | 628 | 27 | 0 | 7 | 0.53 |
-| Liquidez e caixa | Capital de giro | R$ | 637 | 25 | 0 | 0 | 173596000.00 |
-| Liquidez e caixa | Fluxo de caixa operacional | R$ | 637 | 25 | 0 | 0 | 156319000.00 |
-| Liquidez e caixa | Fluxo de caixa livre simplificado | R$ | 635 | 27 | 0 | 0 | 26775000.00 |
-| Liquidez e caixa | Conversão de caixa | % | 530 | 27 | 0 | 105 | 64.06 |
-| Bancos | Resultado bruto da intermediação financeira | R$ | 25 | 637 | 0 | 0 | 1739325000.00 |
-| Bancos | Margem de intermediação | % | 25 | 637 | 0 | 0 | 33.20 |
-| Bancos | Índice de eficiência | % | 25 | 637 | 0 | 0 | 45.47 |
-| Bancos | Alavancagem | x | 25 | 637 | 0 | 0 | 10.45 |
-| Bancos: capital e crédito | Índice de Basileia | % | 28 | 636 | 2 | 0 | 15.36 |
-| Bancos: capital e crédito | Índice de capital principal | % | 27 | 637 | 2 | 0 | 11.54 |
-| Bancos: capital e crédito | Índice de capital nível I | % | 27 | 637 | 2 | 0 | 13.15 |
-| Bancos: capital e crédito | Razão de alavancagem regulatória | % | 26 | 637 | 2 | 0 | 7.41 |
-| Bancos: capital e crédito | Inadimplência da carteira de crédito | % | 27 | 637 | 3 | 0 | 3.73 |
-| Bancos: capital e crédito | Ativos problemáticos | % | 27 | 637 | 3 | 0 | 6.16 |
+| Valores de base | Receita líquida | R$ | 663 | 0 | 0 | 0 | 1463176000.00 |
+| Valores de base | Lucro bruto | R$ | 638 | 25 | 0 | 0 | 453698500.00 |
+| Valores de base | EBIT (resultado operacional) | R$ | 638 | 25 | 0 | 0 | 217582000.00 |
+| Valores de base | EBITDA | R$ | 636 | 27 | 0 | 0 | 337543000.00 |
+| Valores de base | Lucro líquido | R$ | 663 | 0 | 0 | 0 | 75539000.00 |
+| Valores de base | Ativo total | R$ | 663 | 0 | 0 | 0 | 3182194000.00 |
+| Valores de base | Patrimônio líquido | R$ | 663 | 0 | 0 | 0 | 993888000.00 |
+| Valores de base | Caixa e aplicações financeiras | R$ | 636 | 27 | 0 | 0 | 310035500.00 |
+| Rentabilidade | Margem bruta | % | 589 | 25 | 0 | 49 | 33.25 |
+| Rentabilidade | Margem EBITDA | % | 588 | 27 | 0 | 48 | 23.50 |
+| Rentabilidade | Margem EBIT | % | 589 | 25 | 0 | 49 | 15.64 |
+| Rentabilidade | Margem líquida | % | 614 | 0 | 0 | 49 | 6.68 |
+| Rentabilidade | ROE (retorno sobre o patrimônio) | % | 590 | 0 | 4 | 69 | 9.89 |
+| Rentabilidade | ROA (retorno sobre o ativo) | % | 655 | 0 | 4 | 4 | 2.69 |
+| Rentabilidade | ROIC (retorno sobre o capital investido) | % | 573 | 27 | 4 | 59 | 8.57 |
+| Crescimento | Crescimento da receita | % | 601 | 0 | 9 | 53 | 7.36 |
+| Crescimento | Crescimento do lucro líquido | % | 455 | 0 | 9 | 199 | -0.62 |
+| Crescimento | Crescimento do patrimônio líquido | % | 581 | 0 | 4 | 78 | 2.15 |
+| Crescimento | CAGR da receita na janela | % | 596 | 0 | 13 | 54 | 7.39 |
+| Endividamento | Dívida bruta | R$ | 636 | 27 | 0 | 0 | 1095292000.00 |
+| Endividamento | Dívida líquida | R$ | 636 | 27 | 0 | 0 | 631520000.00 |
+| Endividamento | Dívida líquida / EBITDA | x | 531 | 27 | 0 | 105 | 2.17 |
+| Endividamento | Dívida líquida / patrimônio líquido | x | 566 | 27 | 0 | 70 | 0.59 |
+| Endividamento | Cobertura de juros | x | 592 | 27 | 0 | 44 | 1.17 |
+| Endividamento | Endividamento geral | % | 659 | 0 | 0 | 4 | 67.87 |
+| Liquidez e caixa | Liquidez corrente | x | 631 | 25 | 0 | 7 | 1.47 |
+| Liquidez e caixa | Liquidez seca | x | 629 | 27 | 0 | 7 | 1.26 |
+| Liquidez e caixa | Liquidez imediata | x | 629 | 27 | 0 | 7 | 0.53 |
+| Liquidez e caixa | Capital de giro | R$ | 638 | 25 | 0 | 0 | 173454500.00 |
+| Liquidez e caixa | Fluxo de caixa operacional | R$ | 638 | 25 | 0 | 0 | 154526000.00 |
+| Liquidez e caixa | Fluxo de caixa livre simplificado | R$ | 636 | 27 | 0 | 0 | 26257500.00 |
+| Liquidez e caixa | Conversão de caixa | % | 531 | 27 | 0 | 105 | 64.09 |
+| Bancos | Resultado bruto da intermediação financeira | R$ | 25 | 638 | 0 | 0 | 1739325000.00 |
+| Bancos | Margem de intermediação | % | 25 | 638 | 0 | 0 | 33.20 |
+| Bancos | Índice de eficiência | % | 25 | 638 | 0 | 0 | 45.47 |
+| Bancos | Alavancagem | x | 25 | 638 | 0 | 0 | 10.45 |
+| Bancos: capital e crédito | Índice de Basileia | % | 0 | 638 | 25 | 0 | - |
+| Bancos: capital e crédito | Índice de capital principal | % | 0 | 638 | 25 | 0 | - |
+| Bancos: capital e crédito | Índice de capital nível I | % | 0 | 638 | 25 | 0 | - |
+| Bancos: capital e crédito | Razão de alavancagem regulatória | % | 0 | 638 | 25 | 0 | - |
+| Bancos: capital e crédito | Inadimplência da carteira de crédito | % | 0 | 638 | 25 | 0 | - |
+| Bancos: capital e crédito | Ativos problemáticos | % | 0 | 638 | 25 | 0 | - |
 
 ## Medianas por exercício (plano comum)
 
 | Exercício | Companhias | Margem líquida (%) | Margem EBITDA (%) | ROE (%) | Dívida líquida/EBITDA (x) | Liquidez corrente (x) |
 |---|---|---|---|---|---|---|
 | 2024 | 677 | 6.33 | 22.79 | 9.60 | 1.86 | 1.48 |
-| 2025 | 645 | 6.13 | 23.52 | 9.53 | 2.17 | 1.49 |
+| 2025 | 646 | 6.10 | 23.50 | 9.36 | 2.17 | 1.49 |
 
 ## Conferência com companhias conhecidas
 
