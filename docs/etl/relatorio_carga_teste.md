@@ -5,30 +5,30 @@
 | Arquivo | Situação | Documentos | Linhas | Linhas órfãs | Segundos |
 |---|---|---|---|---|---|
 | cad_cia_aberta.csv | carregado | 677 | - | - | 0.1 |
-| itr_cia_aberta_2026.zip | carregado | 1996 | 3375356 | 0 | 47.1 |
+| itr_cia_aberta_2026.zip | carregado | 2003 | 3384284 | 0 | 46.6 |
 
 Linha órfã: linha de demonstração cuja companhia, data e versão não constam do índice do arquivo.
 
 ## Tabelas
 
-Tamanho total do banco: **932 MB**
+Tamanho total do banco: **934 MB**
 
 | Tabela | Linhas | Tamanho |
 |---|---|---|
 | setor | 53 | 88 kB |
 | companhia | 689 | 560 kB |
 | companhia_mercado | 549 | 136 kB |
-| documento | 2758 | 1152 kB |
-| demonstracao_linha | 4562673 | 902 MB |
-| composicao_capital | 2577 | 328 kB |
-| parecer | 10219 | 19 MB |
+| documento | 2766 | 1152 kB |
+| demonstracao_linha | 4572425 | 904 MB |
+| composicao_capital | 2583 | 328 kB |
+| parecer | 10251 | 19 MB |
 | carga_arquivo | 3 | 48 kB |
 
 ## Companhias
 
 | Ativa | Companhias | Com algum documento |
 |---|---|---|
-| sim | 656 | 640 |
+| sim | 656 | 641 |
 | não | 33 | 33 |
 
 | Situação do emissor (ativas) | Companhias |
@@ -88,36 +88,36 @@ Tamanho total do banco: **932 MB**
 
 | Tipo | Ano | Documentos | Vigentes | Versões anteriores | Companhias |
 |---|---|---|---|---|---|
-| DFP | 2025 | 762 | 672 | 90 | 672 |
-| ITR | 2026 | 1996 | 1907 | 89 | 651 |
+| DFP | 2025 | 763 | 673 | 90 | 673 |
+| ITR | 2026 | 2003 | 1911 | 92 | 652 |
 
 ### Os arquivos trazem os valores das versões anteriores?
 
 | Versão | Documentos | Com linhas de demonstração | Sem linhas |
 |---|---|---|---|
-| vigente | 2579 | 2577 | 2 |
-| anterior | 179 | 0 | 179 |
+| vigente | 2584 | 2583 | 1 |
+| anterior | 182 | 0 | 182 |
 
 ## Linhas das demonstrações
 
 | Ano | Demonstração | Linhas | Em milhares | Em unidades | Sem valor |
 |---|---|---|---|---|---|
-| 2025 | BPA | 150397 | 146459 | 3938 | 0 |
-| 2025 | BPP | 255198 | 248196 | 7002 | 0 |
+| 2025 | BPA | 150515 | 146577 | 3938 | 0 |
+| 2025 | BPP | 255402 | 248400 | 7002 | 0 |
 | 2025 | DFC_MD | 1358 | 1232 | 126 | 0 |
-| 2025 | DFC_MI | 115239 | 113513 | 1726 | 0 |
-| 2025 | DMPL | 479872 | 468034 | 11838 | 0 |
-| 2025 | DRA | 13520 | 13264 | 256 | 0 |
-| 2025 | DRE | 75415 | 73407 | 2008 | 0 |
-| 2025 | DVA | 96318 | 93704 | 2614 | 0 |
-| 2026 | BPA | 424710 | 414320 | 10390 | 0 |
-| 2026 | BPP | 722006 | 703704 | 18302 | 0 |
-| 2026 | DFC_MD | 2768 | 2386 | 382 | 0 |
-| 2026 | DFC_MI | 312368 | 308378 | 3990 | 0 |
-| 2026 | DMPL | 1228946 | 1199422 | 29524 | 0 |
-| 2026 | DRA | 61004 | 59962 | 1042 | 0 |
-| 2026 | DRE | 354916 | 346258 | 8658 | 0 |
-| 2026 | DVA | 268638 | 261954 | 6684 | 0 |
+| 2025 | DFC_MI | 115293 | 113567 | 1726 | 0 |
+| 2025 | DMPL | 480184 | 468346 | 11838 | 0 |
+| 2025 | DRA | 13526 | 13270 | 256 | 0 |
+| 2025 | DRE | 75467 | 73459 | 2008 | 0 |
+| 2025 | DVA | 96396 | 93782 | 2614 | 0 |
+| 2026 | BPA | 425750 | 415360 | 10390 | 0 |
+| 2026 | BPP | 723686 | 705384 | 18302 | 0 |
+| 2026 | DFC_MD | 2836 | 2454 | 382 | 0 |
+| 2026 | DFC_MI | 313026 | 309036 | 3990 | 0 |
+| 2026 | DMPL | 1232418 | 1202894 | 29524 | 0 |
+| 2026 | DRA | 61258 | 60216 | 1042 | 0 |
+| 2026 | DRE | 355952 | 347294 | 8658 | 0 |
+| 2026 | DVA | 269358 | 262674 | 6684 | 0 |
 
 ### Linhas repetidas na chave completa
 
@@ -125,14 +125,14 @@ Grupos de linhas com o mesmo documento, demonstração, escopo, exercício, per�
 
 | Demonstração | Grupos repetidos | Com descrições diferentes | Com valores diferentes | Idênticos |
 |---|---|---|---|---|
-| BPA | 1770 | 0 | 16 | 1754 |
-| BPP | 2918 | 0 | 63 | 2855 |
+| BPA | 1888 | 0 | 16 | 1872 |
+| BPP | 3130 | 0 | 63 | 3067 |
 | DFC_MD | 182 | 0 | 7 | 175 |
 | DFC_MI | 602 | 2 | 0 | 600 |
-| DMPL | 5631 | 0 | 78 | 5553 |
-| DRA | 188 | 0 | 0 | 188 |
-| DRE | 1022 | 0 | 23 | 999 |
-| DVA | 1166 | 0 | 54 | 1112 |
+| DMPL | 5943 | 0 | 78 | 5865 |
+| DRA | 200 | 0 | 0 | 200 |
+| DRE | 1134 | 0 | 23 | 1111 |
+| DVA | 1250 | 0 | 54 | 1196 |
 
 ### Conferência: ativo total igual a passivo total
 
@@ -140,4 +140,4 @@ Documentos vigentes, consolidado, último exercício: conta 1 do balanço ativo 
 
 | Documentos comparados | Iguais | Diferentes |
 |---|---|---|
-| 1692 | 1692 | 0 |
+| 1695 | 1695 | 0 |
