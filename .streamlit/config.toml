@@ -1,0 +1,16 @@
+# Aparência e comportamento do painel (Streamlit).
+[theme]
+base = "light"
+primaryColor = "#1f4e8c"
+backgroundColor = "#f3f5f8"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#14213a"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[server]
+headless = true

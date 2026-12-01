@@ -192,6 +192,16 @@ As proteções são determinísticas (`agentes/protecao.py`) e atuam em três po
 
 Além delas, há proteções de estrutura: as consultas ao banco são prontas e parametrizadas, a interpretação da pergunta tem formato fixo e os campos da API têm limites de tamanho. Os testes simulam os ataques (`tests/test_agentes.py`): instruções na pergunta, SQL nos campos, documento com instruções escondidas e modelo que desobedece às regras. Os padrões reconhecem ataques conhecidos, em português e inglês; uma formulação nova pode passar pela primeira barreira, e por isso existem as outras.
 
+## Painel
+
+O painel (Streamlit e Plotly, em `src/empresometro/painel/`) faz a pergunta à API e desenha a resposta em sete espaços: contexto, indicadores, gráficos, tabela, análise e pontos de atenção, fontes e sugestões de aprofundamento. Ele não acessa o banco nem o modelo de linguagem; só a API. Todo texto vindo da API é tratado como texto, nunca como HTML.
+
+```bash
+docker compose --profile agentes up --build painel      # http://localhost:8501
+```
+
+O comando sobe também o banco e a API, e o painel só inicia depois que a API está pronta. Nesta primeira fatia o painel responde a uma pergunta por vez; o histórico da conversa vem na próxima.
+
 ## Direitos
 
 © 2026 Eliéser Ribeiro. Todos os direitos reservados.

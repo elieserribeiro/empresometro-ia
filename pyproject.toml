@@ -29,6 +29,8 @@ agentes = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
 ]
+# Painel (Streamlit): só conversa com a API.
+painel = ["streamlit>=1.40", "plotly>=5.24", "httpx>=0.27"]
 dev = ["pytest>=8", "httpx>=0.27"]
 # Modelo que transforma a pergunta em vetor, para a busca por significado.
 busca = ["sentence-transformers>=3"]

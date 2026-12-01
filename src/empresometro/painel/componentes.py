@@ -1,0 +1,249 @@
+"""Peças do painel que não dependem do Streamlit: HTML dos espaços e figuras do Plotly.
+
+Todo texto vindo da API passa por `html.escape` antes de entrar em HTML: a análise é escrita por um
+modelo de linguagem e os trechos vêm de documentos de terceiros.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import re
+from html import escape
+
+import plotly.graph_objects as go
+
+AZUL, LARANJA, TINTA, TINTA_SUAVE, LINHA = "#1f4e8c", "#b45309", "#14213a", "#55627a", "#d9dfe8"
+
+ESTILO = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+html, body, [class*="st-"], .stMarkdown { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+.stApp { background: #f3f5f8; color: #14213a; }
+.block-container { max-width: 1360px; padding-top: 1.2rem; padding-bottom: 3rem; }
+header[data-testid="stHeader"] { background: transparent; }
+.emp-topo { background: #14213a; color: #fff; border-radius: 12px; padding: 16px 22px; margin-bottom: 14px; }
+.emp-topo .marca { font-family: Archivo, sans-serif; font-size: 22px; font-weight: 700; display: block; color: #fff; }
+.emp-topo .lema { font-size: 13px; color: #c5d0e3; }
+.emp-rotulo { font-size: 12px; font-weight: 600; color: #55627a; margin: 6px 0 6px; display: block; }
+.emp-cartao { background: #fff; border: 1px solid #d9dfe8; border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+.emp-cartao .titulo { font-family: Archivo, sans-serif; font-size: 22px; font-weight: 600; line-height: 1.25; margin: 0 0 4px; color: #14213a; display: block; }
+.emp-pergunta { font-size: 14px; color: #55627a; margin: 0 0 10px; }
+.emp-selos { display: flex; flex-wrap: wrap; gap: 8px; }
+.emp-selo { font-size: 13px; background: #e7ebf1; color: #2b3a55; padding: 5px 11px; border-radius: 999px; }
+.emp-selo.alerta { background: #fde2e2; color: #8a1c1c; font-weight: 600; }
+.emp-selo.ok { background: #dcf3e6; color: #17643f; }
+.emp-selo.aviso { background: #fdeecb; color: #6b4500; }
+.emp-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.emp-indicador { background: #fff; border: 1px solid #d9dfe8; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.emp-indicador .nome { font-size: 13px; color: #55627a; }
+.emp-indicador .valor { font-family: Archivo, sans-serif; font-size: 26px; font-weight: 600; color: #14213a; }
+.emp-indicador .nota { font-size: 12.5px; color: #55627a; }
+.emp-tabela-caixa { overflow-x: auto; }
+.emp-tabela { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.emp-tabela caption { text-align: left; font-family: Archivo, sans-serif; font-weight: 600; font-size: 15px; padding-bottom: 6px; color: #14213a; }
+.emp-tabela th { padding: 8px 10px; border-bottom: 1px solid #c3ccd9; font-weight: 600; color: #55627a; text-align: right; white-space: nowrap; }
+.emp-tabela td { padding: 8px 10px; border-bottom: 1px solid #e7ebf1; text-align: right; white-space: nowrap; }
+.emp-tabela th:first-child, .emp-tabela td:first-child { text-align: left; font-weight: 600; white-space: normal; }
+.emp-tabela.texto th:nth-child(2), .emp-tabela.texto td:nth-child(2) { text-align: left; white-space: normal; }
+.emp-analise p { font-size: 15px; line-height: 1.6; max-width: 72ch; margin: 0 0 10px; }
+.emp-cit { font-size: 11.5px; font-weight: 600; color: #1f4e8c; background: #e3ecf8; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+.emp-atencao { background: #fdeecb; color: #6b4500; border-radius: 8px; padding: 10px 14px; font-size: 14px; line-height: 1.5; margin-top: 8px; }
+.emp-fontes { margin: 0 !important; padding: 0 !important; list-style: none; }
+.emp-fontes li { font-size: 14px !important; line-height: 1.55; margin: 0 !important; padding: 8px 0; border-bottom: 1px solid #e7ebf1; }
+.emp-fontes li:last-child { border-bottom: 0; }
+.emp-fontes a { color: #1f4e8c; }
+.emp-fontes .trecho { display: block; color: #55627a; font-size: 13px; margin-top: 4px; }
+.emp-rodape { font-size: 12.5px; color: #55627a; margin-top: 4px; }
+div.stButton > button { min-height: 44px; border-radius: 8px; border: 1px solid #1f4e8c; color: #1f4e8c; background: #fff; }
+div.stButton > button:hover { background: #e3ecf8; color: #163a69; border-color: #163a69; }
+div[data-testid="stForm"] { background: #fff; border: 1px solid #d9dfe8; border-radius: 12px; }
+div[data-testid="stForm"] button { background: #1f4e8c; color: #fff; border-color: #1f4e8c; }
+div[data-testid="stForm"] button:hover { background: #163a69; color: #fff; }
+/* Em telas estreitas a caixa de pergunta vem antes do painel. */
+@media (max-width: 640px) { .st-key-corpo div[data-testid="stHorizontalBlock"]:has(.st-key-caixa) { flex-direction: column-reverse; } }
+</style>
+"""
+
+TOPO = ('<div class="emp-topo" role="banner"><span class="marca">Empresômetro IA</span><span class="lema">Mais de 600 empresas. Cinco anos de informações. '
+        'Uma única pergunta. Muitas respostas.</span></div>')
+
+
+def rotulo(numero: int, texto: str) -> str:
+    return f'<span class="emp-rotulo">{numero} · {escape(texto)}</span>'
+
+
+def data_br(iso: str | None) -> str:
+    """'2026-09-30' vira '30/09/2026'; qualquer outra coisa volta como veio."""
+    try:
+        return dt.date.fromisoformat(iso or "").strftime("%d/%m/%Y")
+    except ValueError:
+        return iso or ""
+
+
+def periodo_do_indicador(indicador: dict) -> str:
+    data = data_br(indicador.get("data"))
+    if indicador.get("periodo") == "12M":
+        return f"12 meses até {data}"
+    return f"Exercício de {data[-4:]}" if data else "Exercício anual"
+
+
+def contexto(resposta: dict) -> str:
+    """Espaço 1: título, a pergunta feita e os selos de contexto."""
+    companhia = resposta.get("companhia") or {}
+    selos = []
+    situacao = companhia.get("situacao_emissor")
+    if situacao and situacao.strip().lower() not in ("fase operacional", ""):
+        selos.append(f'<span class="emp-selo alerta">{escape(situacao)}</span>')
+    if companhia.get("setor"):
+        selos.append(f'<span class="emp-selo">Setor: {escape(str(companhia["setor"]))}</span>')
+    if resposta.get("periodo"):
+        selos.append(f'<span class="emp-selo">{escape(resposta["periodo"])}</span>')
+    nomes = {"financeira": "Pergunta sobre números", "documental": "Pergunta sobre documentos",
+             "ambas": "Visão geral", "comparacao": "Comparação", "ranking": "Ranking", "macro": "Macroeconomia"}
+    if resposta.get("tipo") in nomes:
+        selos.append(f'<span class="emp-selo">{nomes[resposta["tipo"]]}</span>')
+    return (f'<div class="emp-cartao"><span class="titulo" role="heading" aria-level="2">'
+            f'{escape(resposta.get("titulo") or "Resposta")}</span>'
+            f'<p class="emp-pergunta">{escape(resposta.get("pergunta") or "")}</p>'
+            f'<div class="emp-selos">{"".join(selos)}</div></div>')
+
+
+def indicadores(lista: list[dict]) -> str:
+    """Espaço 2: um cartão por indicador, com o período do número e a mediana do setor."""
+    cartoes = []
+    for i in lista:
+        notas = [periodo_do_indicador(i)]
+        if i.get("texto_mediana"):
+            notas.append(f"Mediana do setor: {i['texto_mediana']}")
+        cartoes.append(
+            f'<div class="emp-indicador"><span class="nome">{escape(i["nome"])}</span>'
+            f'<span class="valor">{escape(_curto(i["texto"]))}</span>'
+            + "".join(f'<span class="nota">{escape(n)}</span>' for n in notas) + "</div>")
+    return f'<div class="emp-grade">{"".join(cartoes)}</div>'
+
+
+def _curto(texto: str) -> str:
+    """Nos cartões, 'R$ 589,94 bilhões' vira 'R$ 589,94 bi', para caber em uma linha."""
+    for longo, curto in ((" bilhões", " bi"), (" bilhão", " bi"), (" milhões", " mi"), (" milhão", " mi")):
+        texto = texto.replace(longo, curto)
+    return texto
+
+
+def _numero_br(valor: float, casas: int) -> str:
+    return f"{valor:,.{casas}f}".replace(",", "@").replace(".", ",").replace("@", ".")
+
+
+def escala(valores: list[float], unidade: str) -> tuple[float, str, str, int]:
+    """Divisor, prefixo, sufixo e casas decimais para mostrar os valores de um gráfico."""
+    if unidade == "x":
+        return 1, "", "x", 2
+    if unidade.startswith("%"):          # '%' e '% a.a.'
+        return 1, "", "%", 2 if "a.a." in unidade else 1
+    if unidade == "R$/US$":
+        return 1, "R$ ", "", 2
+    if unidade != "R$":
+        return 1, "", "", 1
+    maior = max((abs(v) for v in valores), default=0)
+    for divisor, sufixo in ((1e9, " bi"), (1e6, " mi"), (1e3, " mil")):
+        if maior >= divisor:
+            return divisor, "R$ ", sufixo, 1
+    return 1, "R$ ", "", 2
+
+
+def figura(grafico: dict, cor: str = AZUL) -> go.Figure:
+    """Espaço 3: barras ou linha, com o valor escrito em cada ponto."""
+    pontos = [p for p in grafico.get("pontos", []) if p.get("valor") is not None]
+    rotulos = [str(p["rotulo"]) for p in pontos]
+    valores = [float(p["valor"]) for p in pontos]
+    unidade = grafico.get("unidade", "")
+    divisor, prefixo, sufixo, casas = escala(valores, unidade)
+    textos = [f"{prefixo}{_numero_br(v / divisor, casas)}{sufixo}" for v in valores]
+    deitado = grafico.get("tipo") != "linha" and any(len(r) > 12 for r in rotulos)
+    if grafico.get("tipo") == "linha":
+        traco = go.Scatter(x=rotulos, y=valores, mode="lines+markers+text", text=textos, textposition="top center",
+                           line={"color": cor, "width": 2.5}, marker={"size": 7}, cliponaxis=False)
+    elif deitado:
+        # Nomes de companhias são longos: barras deitadas, a maior em cima.
+        curtos = [r if len(r) <= 34 else r[:33] + "…" for r in rotulos]
+        traco = go.Bar(y=curtos[::-1], x=valores[::-1], text=textos[::-1], orientation="h", marker_color=cor,
+                       textposition="outside", cliponaxis=False)
+    else:
+        traco = go.Bar(x=rotulos, y=valores, text=textos, marker_color=cor, textposition="outside", cliponaxis=False)
+    fig = go.Figure(traco)
+    fig.update_traces(hovertemplate="%{text}<extra></extra>", textfont={"size": 12, "color": TINTA})
+    fig.update_layout(
+        title={"text": grafico.get("titulo", ""), "font": {"family": "Archivo, sans-serif", "size": 16, "color": TINTA}},
+        height=max(300, 34 * len(rotulos) + 110) if deitado else 300,
+        margin={"l": 10, "r": 56 if deitado else 20, "t": 48, "b": 10}, paper_bgcolor="#ffffff", plot_bgcolor="#ffffff",
+        font={"family": "IBM Plex Sans, sans-serif", "color": TINTA_SUAVE, "size": 12}, showlegend=False,
+    )
+    eixo_de_valores = {"showgrid": False, "showticklabels": False, "zeroline": True, "zerolinecolor": "#c3ccd9"}
+    eixo_de_rotulos = {"type": "category", "showgrid": False, "linecolor": "#c3ccd9"}
+    if deitado:
+        fig.update_layout(xaxis=eixo_de_valores, yaxis={**eixo_de_rotulos, "automargin": True})
+    else:
+        fig.update_layout(xaxis=eixo_de_rotulos, yaxis=eixo_de_valores)
+    return fig
+
+
+def tabela(dados: dict) -> str:
+    """Espaço 4: tabela com rolagem lateral em telas estreitas."""
+    colunas, linhas = dados.get("colunas", []), dados.get("linhas", [])
+    # Ranking e comparação têm um nome na segunda coluna; ele fica alinhado à esquerda.
+    texto = len(colunas) > 1 and colunas[1].lower() in ("companhia", "empresa")
+    cabecalho = "".join(f"<th>{escape(str(c))}</th>" for c in colunas)
+    corpo = "".join("<tr>" + "".join(f"<td>{escape(str(c))}</td>" for c in linha) + "</tr>" for linha in linhas)
+    return (f'<div class="emp-tabela-caixa"><table class="emp-tabela{" texto" if texto else ""}">'
+            f'<caption>{escape(dados.get("titulo", ""))}</caption>'
+            f"<thead><tr>{cabecalho}</tr></thead><tbody>{corpo}</tbody></table></div>")
+
+
+def analise(texto: str, alertas: list[str]) -> str:
+    """Espaço 5: o texto da análise, com as citações em destaque, e os pontos de atenção."""
+    paragrafos = []
+    for paragrafo in re.split(r"\n\s*\n", (texto or "").strip()):
+        seguro = escape(" ".join(paragrafo.split()))
+        seguro = re.sub(r"\[([FD]\d+)\]", r'<span class="emp-cit">\1</span>', seguro)
+        if seguro:
+            paragrafos.append(f"<p>{seguro}</p>")
+    avisos = "".join(f'<div class="emp-atencao">{escape(a)}</div>' for a in alertas)
+    return f'<div class="emp-cartao emp-analise">{"".join(paragrafos)}{avisos}</div>'
+
+
+def _link_seguro(link: str | None) -> str | None:
+    return link if link and link.startswith(("https://", "http://")) else None
+
+
+def fontes(lista: list[dict]) -> str:
+    """Espaço 6: cada fonte com data, página, link e, nos documentos, o trecho usado."""
+    itens = []
+    for f in lista:
+        detalhes = [d for d in (data_br(f.get("data")), f"página {f['pagina']}" if f.get("pagina") else "") if d]
+        linha = f'<span class="emp-cit">{escape(f["id"])}</span> {escape(f.get("descricao") or "")}'
+        if detalhes:
+            linha += f' <span style="color:#55627a">({escape(", ".join(detalhes))})</span>'
+        link = _link_seguro(f.get("link"))
+        if link:
+            linha += f' <a href="{escape(link, quote=True)}" target="_blank" rel="noopener noreferrer">Abrir a fonte</a>'
+        if f.get("trecho"):
+            trecho = " ".join(f["trecho"].split())
+            linha += f'<span class="trecho">“{escape(trecho[:420])}{"…" if len(trecho) > 420 else ""}”</span>'
+        itens.append(f"<li>{linha}</li>")
+    return f'<div class="emp-cartao"><ul class="emp-fontes">{"".join(itens)}</ul></div>'
+
+
+def conferencia(resposta: dict) -> str:
+    """Selo com o resultado da auditoria automática e o consumo da pergunta."""
+    auditoria, uso = resposta.get("auditoria"), resposta.get("uso") or {}
+    partes = []
+    if resposta.get("bloqueada"):
+        partes.append('<span class="emp-selo aviso">Pergunta recusada pelas proteções</span>')
+    elif auditoria:
+        if auditoria.get("aprovada"):
+            partes.append('<span class="emp-selo ok">Conferência automática: números e citações aprovados</span>')
+        else:
+            partes.append('<span class="emp-selo aviso">Conferência automática: há itens não confirmados</span>')
+    if uso.get("chamadas"):
+        segundos = _numero_br(float(uso.get("segundos", 0)), 1)
+        partes.append(f'<span class="emp-selo">{escape(str(uso.get("modelo", "")))} · {segundos} s</span>')
+    return f'<div class="emp-selos" style="margin-bottom:14px">{"".join(partes)}</div>' if partes else ""
