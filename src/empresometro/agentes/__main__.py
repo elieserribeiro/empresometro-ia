@@ -71,8 +71,9 @@ def main(argv: list[str] | None = None) -> int:
         print("\nFontes:")
         for f in resposta.fontes:
             pagina = f", página {f.pagina}" if f.pagina else ""
-            data = "/".join(reversed(f.data.split("-"))) if f.data else "sem data"
-            print(f"  [{f.id}] {f.descricao[:110]} ({data}{pagina})")
+            data = "/".join(reversed(f.data.split("-"))) if f.data else ""
+            detalhe = (data + pagina).lstrip(", ")
+            print(f"  [{f.id}] {f.descricao[:120]}" + (f" ({detalhe})" if detalhe else ""))
     if resposta.auditoria:
         situacao = "aprovada" if resposta.auditoria.aprovada else "com ressalvas"
         print(f"\nConferência automática: {situacao}, em {resposta.auditoria.tentativas} tentativa(s).")

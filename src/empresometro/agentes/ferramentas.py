@@ -169,11 +169,16 @@ def trechos_dos_documentos(conn: psycopg.Connection, companhia: dict, consulta: 
     vetor = codificar(consulta) if codificar is not None else None
     achados = busca.buscar(conn, consulta, vetor=vetor, filtros=busca.Filtros(companhias=[companhia["id"]]),
                            limite=limite)
-    return [
-        Fonte(
-            id=f"D{numero}", tipo="documento", descricao=f"{r.categoria or r.fonte}: {r.titulo}",
-            data=r.dt_referencia.isoformat() if r.dt_referencia else None, pagina=r.pagina, link=r.link,
+    fontes = []
+    for numero, r in enumerate(achados, start=1):
+        descricao, data = f"{r.categoria or r.fonte}: {r.titulo}", r.dt_referencia
+        if r.fonte == "FRE" and data is not None:
+            # A data de referência do formulário é o último dia do ano a que ele se refere, que pode
+            # estar no futuro; mostra-se o ano do formulário, e não uma data.
+            descricao, data = f"Formulário de Referência de {data.year}: {r.titulo}", None
+        fontes.append(Fonte(
+            id=f"D{numero}", tipo="documento", descricao=descricao,
+            data=data.isoformat() if data else None, pagina=r.pagina, link=r.link,
             trecho=" ".join(r.texto.split())[:caracteres],
-        )
-        for numero, r in enumerate(achados, start=1)
-    ]
+        ))
+    return fontes

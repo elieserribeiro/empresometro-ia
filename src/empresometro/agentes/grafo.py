@@ -100,7 +100,7 @@ def _texto_dos_fatos(companhia: dict, dados: dict, documentos: list[Fonte]) -> s
     for alerta in dados.get("alertas", []):
         linhas.append(f"\nALERTA DE QUALIDADE DOS DADOS [F1]: {alerta}")
     for d in documentos:
-        linhas.append(f"\nTRECHO [{d.id}] — {d.descricao} ({_data(d.data) or 'sem data'}):\n{d.trecho}")
+        linhas.append(f"\nTRECHO [{d.id}] — {d.descricao}{f" ({_data(d.data)})" if d.data else ""}:\n{d.trecho}")
     return "\n".join(linhas)
 
 
