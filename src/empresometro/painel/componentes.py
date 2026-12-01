@@ -203,6 +203,11 @@ def figura(grafico: dict, cor: str = AZUL) -> go.Figure:
     eixo_de_valores = {"showgrid": False, "showticklabels": False, "zeroline": True, "zerolinecolor": "#c3ccd9"}
     eixo_de_rotulos = {"type": "category", "showgrid": False, "linecolor": "#c3ccd9"}
     if deitado:
+        # Folga dos dois lados: o valor escrito fora da barra não pode cair sobre o nome da companhia
+        # (barras negativas) nem ser cortado (barras positivas).
+        menor, maior = min(valores + [0]), max(valores + [0])
+        folga = (maior - menor or 1) * 0.14
+        eixo_de_valores["range"] = [menor - (folga if menor < 0 else 0), maior + folga]
         fig.update_layout(xaxis=eixo_de_valores, yaxis={**eixo_de_rotulos, "automargin": True})
     else:
         fig.update_layout(xaxis=eixo_de_rotulos, yaxis=eixo_de_valores)

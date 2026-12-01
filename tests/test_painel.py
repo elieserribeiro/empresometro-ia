@@ -120,6 +120,11 @@ def test_graficos():
     ranking = componentes.figura({"tipo": "barras", "titulo": "ROE", "unidade": "%", "pontos": [
         {"rotulo": "CIA PIRATININGA DE FORÇA E LUZ", "valor": 85.0}, {"rotulo": "ELEKTRO REDES S.A.", "valor": 47.3}]})
     assert ranking.data[0].orientation == "h" and ranking.data[0].y[-1] == "CIA PIRATININGA DE FORÇA E LUZ"
+    # Com valores negativos, o eixo ganha folga à esquerda para o número não cair sobre o nome.
+    misto = componentes.figura({"tipo": "barras", "titulo": "ROE", "unidade": "%", "pontos": [
+        {"rotulo": "ALUBAR METAIS E CABOS S.A.", "valor": 35.1}, {"rotulo": "TUPY SA", "valor": -21.8}]})
+    assert misto.layout.xaxis.range[0] < -21.8 - 5 and misto.layout.xaxis.range[1] > 35.1 + 5
+    assert ranking.layout.xaxis.range[0] == 0
 
 
 def test_tela_completa(monkeypatch):
