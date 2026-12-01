@@ -308,7 +308,7 @@ def ranking(conn: psycopg.Connection, setor_base: str, codigo: str | None = None
                       pontos=[{"rotulo": cia, "valor": float(valor)} for cia, valor in primeiros])
     fonte = _fonte_dos_indicadores(
         f"Indicadores calculados pelo Empresômetro IA a partir das demonstrações (DFP) enviadas à CVM pelas "
-        f"companhias ativas do setor {setor_base}.", data)
+        f"companhias do setor {setor_base}.", data)
     return {"indicadores": [], "graficos": [grafico], "tabelas": [tabela], "fontes": [fonte], "alertas": alertas,
             "periodo": f"Exercício de {data.year}", "indicador": nome, "companhias_no_ranking": len(linhas),
             "mediana": formatar(mediana, unidade), "companhias_no_setor": total_setor,
