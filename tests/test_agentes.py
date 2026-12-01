@@ -178,7 +178,7 @@ def test_fluxo_completo_e_api():
         resposta = responder(conn, modelo, "Quais empresas de energia elétrica têm o maior ROE?")
         assert resposta.titulo == "Ranking: Energia Elétrica" and resposta.auditoria.aprovada
         assert resposta.tabelas[0].linhas[0] == ["1º", "ELETRO 5 S.A.", "17,8%"] and len(resposta.tabelas[0].linhas) == 6
-        assert "mediana do setor é 15,3%" in modelo.recebido[0] and "6 companhias ativas" in modelo.recebido[0]
+        assert "mediana do setor inteiro é 15,3%" in modelo.recebido[0] and "6 companhias ativas" in modelo.recebido[0]
         menores = Interpretacao(intencao="ranking", setor="energia", ordem="menor")
         modelo = ModeloSimulado(menores, ["O menor ROE é o da ALFA, de 12,8% [F1]."])
         resposta = responder(conn, modelo, "Quais as piores empresas de energia?")
@@ -201,7 +201,7 @@ def test_fluxo_completo_e_api():
                     "INSERT INTO indicador_valor (companhia_id, codigo, periodo, dt_referencia, valor, escopo, plano) "
                     "VALUES (%s, %s, 'ANUAL', '2025-12-31', %s, 'CON', 'COMUM')", (cid, codigo, valor))
         dados = ferramentas.ranking(conn, "Saneamento", "ROE")
-        assert dados["tabelas"][0].linhas[0] == ["1º", "GRANDE 9 S.A.", "19,0%"] and dados["companhias_no_setor"] == 5
+        assert dados["tabelas"][0].linhas[0] == ["1º", "GRANDE 9 S.A.", "19,0%"] and dados["companhias_no_ranking"] == 5 and dados["companhias_no_setor"] == 10
         assert "5 menores ficaram de fora" in dados["alertas"][0] and "R$ 5,00 bilhões" in dados["alertas"][0]
         # Ranking de valores em reais não é filtrado.
         assert ferramentas.ranking(conn, "Saneamento", "RECEITA_LIQUIDA")["companhias_no_setor"] == 10

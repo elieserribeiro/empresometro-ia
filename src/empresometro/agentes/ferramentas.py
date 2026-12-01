@@ -276,6 +276,7 @@ def ranking(conn: psycopg.Connection, setor_base: str, codigo: str | None = None
         f"{base} AND v.dt_referencia = %s ORDER BY v.valor {sentido}, c.denominacao",
         (setor_base, codigo, data)).fetchall()
     alertas = []
+    mediana_setor, total_setor = _mediana([float(v) for _, v, _ in linhas]), len(linhas)
     if unidade != "R$":
         # Índices de companhias muito pequenas distorcem o ranking (um patrimônio mínimo gera um ROE
         # enorme). Entram só as companhias com receita igual ou acima da mediana do setor.
@@ -289,9 +290,7 @@ def ranking(conn: psycopg.Connection, setor_base: str, codigo: str | None = None
                 "porque índices de companhias muito pequenas costumam ser distorcidos.")
             linhas = maiores
     linhas = [(cia, valor) for cia, valor, _ in linhas]
-    ordenados = sorted(float(v) for _, v in linhas)
-    meio = len(ordenados) // 2
-    mediana = ordenados[meio] if len(ordenados) % 2 else (ordenados[meio - 1] + ordenados[meio]) / 2
+    mediana = _mediana([float(v) for _, v in linhas])
     primeiros = linhas[:limite]
     tabela = Tabela(
         titulo=f"{nome}: {'maiores' if ordem == 'maior' else 'menores'} valores em {setor_base} ({data.year})",
@@ -304,8 +303,15 @@ def ranking(conn: psycopg.Connection, setor_base: str, codigo: str | None = None
         f"Indicadores calculados pelo Empresômetro IA a partir das demonstrações (DFP) enviadas à CVM pelas "
         f"companhias ativas do setor {setor_base}.", data)
     return {"indicadores": [], "graficos": [grafico], "tabelas": [tabela], "fontes": [fonte], "alertas": alertas,
-            "periodo": f"Exercício de {data.year}", "indicador": nome, "companhias_no_setor": len(linhas),
-            "mediana": formatar(mediana, unidade)}
+            "periodo": f"Exercício de {data.year}", "indicador": nome, "companhias_no_ranking": len(linhas),
+            "mediana": formatar(mediana, unidade), "companhias_no_setor": total_setor,
+            "mediana_setor": formatar(mediana_setor, unidade)}
+
+
+def _mediana(valores: list[float]) -> float:
+    ordenados = sorted(valores)
+    meio = len(ordenados) // 2
+    return ordenados[meio] if len(ordenados) % 2 else (ordenados[meio - 1] + ordenados[meio]) / 2
 
 
 def _macro_formatado(valor: float, unidade: str) -> str:
