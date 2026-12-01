@@ -117,7 +117,7 @@ def test_medidas_da_avaliacao(tmp_path):
     assert resumo["Híbrida"]["recall@3"] == 0.5 and resumo["Híbrida"]["por_tipo"]["evento"] == (0.0, 1)
     assert resumo["Por palavras"]["segundos"] == pytest.approx(0.2)
     nomes = [c.nome for c in avaliacao.grade_de_configuracoes()]
-    assert len(nomes) == 10 and "Híbrida (20 candidatos, constante 10, significado ×2)" in nomes
+    assert len(nomes) == 6 and "Híbrida (20 candidatos, constante 60, significado ×2, título ×0.5)" in nomes
 
     destino = tmp_path / "relatorio.md"
     avaliacao.gerar_relatorio(respostas, 0.85, {"candidatos por lista": 60}, destino, tmp_path / "relatorio.csv")
@@ -195,6 +195,14 @@ def test_busca_no_banco():
         assert achados[0].dt_referencia == dt.date(2024, 12, 31)
         assert achados[0].semelhantes_omitidos == 1
         assert achados[0].posicao_textual == 1 and achados[0].posicao_vetorial is None
+
+        # Pelo título: "ameaças" não está em nenhum texto, mas "fatores" está no título das seções de risco.
+        assert busca.buscar_textual(conn, "principais fatores e ameaças") == []
+        pelo_titulo = busca.buscar_por_titulo(conn, "principais fatores e ameaças")
+        assert {r.titulo for r in pelo_titulo} == {"4. Fatores de risco"} and pelo_titulo[0].posicao_titulo == 1
+        achados = busca.buscar(conn, "principais fatores e ameaças")
+        assert achados[0].titulo == "4. Fatores de risco" and achados[0].origem == ["titulo"]
+        assert busca.buscar(conn, "principais fatores e ameaças", com_titulo=False) == []
 
         # Quando nenhum trecho tem todas as palavras, vale ter ao menos uma.
         achados = busca.buscar(conn, "debêntures conversíveis em ações preferenciais")
@@ -278,10 +286,14 @@ def test_busca_no_banco():
             # Avaliação com um codificador simulado: o significado acha o fato da BETA pela pergunta da ALFA.
             respostas = avaliacao.avaliar(conn, [perguntas[0]], codificar=lambda texto: pergunta)
             assert {r.modo: r.posicao for r in respostas} == {
-                "Por palavras": 1, "Por significado": 1, "Híbrida (20 candidatos, constante 60, significado ×2)": 1}
+                "Por palavras": 1, "Por significado": 1, "Híbrida (20 candidatos, constante 60, significado ×2)": 1,
+                "Híbrida (20 candidatos, constante 60, significado ×2, título ×1)": 1}
+            # Pelo título, com vetor: os trechos das seções de risco, do mais próximo da pergunta para o menos.
+            pelo_titulo = busca.buscar_por_titulo(conn, "fatores de risco", pergunta, Filtros(companhias=[alfa]))
+            assert {r.titulo for r in pelo_titulo} == {"4. Fatores de risco"} and len(pelo_titulo) == 2
             respostas = avaliacao.avaliar(conn, [perguntas[0]], codificar=lambda texto: pergunta, filtrar_companhia=False,
                                           configuracoes=avaliacao.grade_de_configuracoes())
-            assert len(respostas) == 10 and {r.modo: r.posicao for r in respostas}["Por significado"] == 1
+            assert len(respostas) == 6 and {r.modo: r.posicao for r in respostas}["Por significado"] == 1
 
             # Somente significado: as palavras da pergunta não entram.
             so_significado = busca.buscar(conn, "emissão de debêntures", vetor=pergunta, limite=1, por_palavras=False)

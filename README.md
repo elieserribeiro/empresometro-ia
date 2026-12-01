@@ -126,7 +126,8 @@ O módulo `busca.py` procura trechos de duas formas e combina os resultados:
 
 - **Por palavras:** índice de texto em português do PostgreSQL. Exige todas as palavras da pergunta e, se vierem poucos trechos, completa com os que têm ao menos uma.
 - **Por significado:** distância de cosseno entre o vetor da pergunta e os vetores dos trechos. Com filtro de companhia a comparação é exata; sem ele, usa o índice HNSW.
-- **Híbrida:** as duas listas são fundidas pela posição de cada trecho (Reciprocal Rank Fusion).
+- **Pelo título:** trechos de documentos cujo título ou seção contém palavras da pergunta, ordenados pela proximidade com ela. Serve para seções como "Fatores de risco", em que o trecho nem sempre repete o assunto.
+- **Híbrida:** as listas são fundidas pela posição de cada trecho (Reciprocal Rank Fusion).
 
 Depois da fusão, trechos quase iguais da mesma companhia viram um só (fica o do documento mais recente), porque o Formulário de Referência repete textos de um ano para o outro. Há também um limite de trechos por documento.
 
@@ -157,7 +158,7 @@ A avaliação mede Recall@1, 3, 5 e 10 e MRR@10 para a busca por palavras, por s
 
 A pergunta em linguagem natural passa por um fluxo do LangGraph (`src/empresometro/agentes/grafo.py`):
 
-1. **Interpretar:** o modelo de linguagem extrai a companhia e o assunto. Não responde nada nesta etapa.
+1. **Interpretar:** o modelo de linguagem extrai a companhia, o assunto e o tipo da pergunta (financeira, documental ou as duas). Não responde nada nesta etapa.
 2. **Localizar e coletar:** ferramentas determinísticas identificam a companhia no cadastro, leem os indicadores com consultas prontas e buscam trechos nos documentos. O modelo não escreve SQL nem calcula números.
 3. **Redigir:** o modelo escreve a análise somente com os fatos entregues, citando as fontes (`[F1]` para indicadores, `[D1]`, `[D2]`... para documentos).
 4. **Auditar:** uma conferência sem modelo verifica se cada número do texto existe nos fatos e se cada citação aponta para uma fonte entregue. Se reprovar, a redação é refeita uma vez; se reprovar de novo, a resposta sai com o aviso.

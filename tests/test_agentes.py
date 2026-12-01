@@ -136,6 +136,25 @@ def test_fluxo_completo_e_api():
         assert [f.id for f in resposta.fontes] == ["F1"] and resposta.alertas == []
         assert "exercício encerrado em 31/12/2025" in modelo.recebido[0]
 
+        # Pergunta documental: o redator recebe só os trechos, e citar [F1] é reprovado.
+        documental = Interpretacao(companhia="Alfa Energia", tipo="documental", consulta_documental="recuperação judicial")
+        modelo = ModeloSimulado(documental, [
+            "O ROE foi de 14,1% [F1].",
+            "A companhia ajuizou pedido de recuperação judicial em 12 de maio de 2025 [D1].",
+        ])
+        resposta = responder(conn, modelo, "O que houve com a Alfa Energia?")
+        assert "INDICADORES" not in modelo.recebido[0] and "TRECHO [D1]" in modelo.recebido[0]
+        assert resposta.auditoria.aprovada and resposta.auditoria.tentativas == 2
+        assert resposta.titulo == "ALFA ENERGIA S.A.: o que dizem os documentos"
+        assert resposta.tipo == "documental" and resposta.consulta_documental == "recuperação judicial"
+        assert resposta.indicadores                      # os cartões do painel continuam disponíveis
+
+        # Pergunta financeira: não procura documentos, mesmo que o supervisor sugira uma consulta.
+        financeira = Interpretacao(companhia="Alfa Energia", tipo="financeira", consulta_documental="qualquer")
+        modelo = ModeloSimulado(financeira, ["O ROE foi de 14,1% [F1]."])
+        resposta = responder(conn, modelo, "Qual o ROE da Alfa Energia?")
+        assert "TRECHO" not in modelo.recebido[0] and resposta.consulta_documental is None
+
         # Duas reprovações: a resposta sai com o aviso da conferência.
         modelo = ModeloSimulado(interpretacao, ["Lucro de 77,7% [F1].", "Lucro de 88,8% [F1]."])
         resposta = responder(conn, modelo, "Como está a Alfa Energia?")

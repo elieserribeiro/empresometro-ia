@@ -20,6 +20,7 @@ import psycopg
 CONSTANTE_RRF = 60          # valor usual da fusão por posição
 CANDIDATOS = 20             # quantos trechos cada busca traz antes da fusão
 PESOS = (1.0, 2.0)          # importância da lista por palavras e da lista por significado na fusão
+PESO_TITULO = 1.0           # importância da lista de trechos cujo documento tem o assunto no título
 # Regulagem escolhida na avaliação de 29/11/2026 (docs/avaliacao): entre oito combinações,
 # 20 candidatos e peso dobrado no significado ficaram entre as melhores, e a constante quase
 # não fez diferença, por isso ficou o valor usual.
@@ -84,6 +85,7 @@ class Resultado:
     pontuacao: float = 0.0
     posicao_textual: int | None = None
     posicao_vetorial: int | None = None
+    posicao_titulo: int | None = None
     semelhantes_omitidos: int = 0
     origem: list[str] = field(default_factory=list)
 
@@ -192,18 +194,57 @@ def buscar_vetorial(conn: psycopg.Connection, vetor, filtros: Filtros | None = N
 
 
 # --------------------------------------------------------------------------
+# Busca pelo título do documento
+# --------------------------------------------------------------------------
+
+def buscar_por_titulo(conn: psycopg.Connection, consulta: str, vetor=None, filtros: Filtros | None = None,
+                      limite: int = CANDIDATOS) -> list[Resultado]:
+    """Trechos de documentos cujo título (ou seção) contém alguma palavra da pergunta.
+
+    O texto de um trecho nem sempre repete o assunto da seção a que pertence: um trecho da
+    seção "Fatores de risco" pode não conter a palavra "risco". Esta lista traz os trechos
+    dessas seções, do mais próximo da pergunta para o menos (pelo significado, quando há
+    vetor; senão, pelas palavras).
+    """
+    termos = " ".join(termos_da_consulta(consulta))
+    if not termos.strip():
+        return []
+    condicoes, valores = (filtros or Filtros()).sql()
+    consulta_sql = "(SELECT replace(plainto_tsquery('portuguese', %s)::text, ' & ', ' | ')::tsquery AS q) x"
+    if vetor is not None:
+        # O "+ 0" faz a distância ser calculada só para os trechos já filtrados pelo título.
+        juncao, ordem, extras = ("JOIN trecho_embedding e ON e.trecho_id = t.id",
+                                 "(e.embedding <=> %s::vector) + 0, t.id", [vetor_para_sql(vetor)])
+    else:
+        juncao, ordem, extras = "", "ts_rank(t.busca, x.q, 1) DESC, ts_rank(d.busca_titulo, x.q) DESC, t.id", []
+    linhas = conn.execute(
+        f"SELECT {_COLUNAS} {_JUNCOES} {juncao} CROSS JOIN {consulta_sql} "
+        f"WHERE x.q::text <> '' AND d.busca_titulo @@ x.q AND {condicoes} ORDER BY {ordem} LIMIT %s",
+        (termos, *valores, *extras, limite),
+    ).fetchall()
+    resultados = [_montar(linha) for linha in linhas]
+    for posicao, r in enumerate(resultados, start=1):
+        r.posicao_titulo = posicao
+        r.origem = ["titulo"]
+    return resultados
+
+
+# --------------------------------------------------------------------------
 # Fusão e redução de repetições
 # --------------------------------------------------------------------------
 
 def fundir(textual: list[Resultado], vetorial: list[Resultado], constante: int = CONSTANTE_RRF,
-           pesos: tuple[float, float] = PESOS) -> list[Resultado]:
-    """Junta as duas listas: cada trecho soma peso / (constante + posição) em cada lista em que aparece.
+           pesos: tuple[float, float] = PESOS, por_titulo: list[Resultado] | None = None,
+           peso_titulo: float = PESO_TITULO) -> list[Resultado]:
+    """Junta as listas: cada trecho soma peso / (constante + posição) em cada lista em que aparece.
 
-    `pesos` dá a importância da lista por palavras e da lista por significado, nessa ordem.
+    `pesos` dá a importância da lista por palavras e da lista por significado, nessa ordem;
+    `por_titulo` é a lista opcional dos trechos cujo documento tem o assunto no título.
     """
     por_id: dict[int, Resultado] = {}
     for lista, campo, nome, peso in ((textual, "posicao_textual", "textual", pesos[0]),
-                                     (vetorial, "posicao_vetorial", "vetorial", pesos[1])):
+                                     (vetorial, "posicao_vetorial", "vetorial", pesos[1]),
+                                     (por_titulo or [], "posicao_titulo", "titulo", peso_titulo)):
         for posicao, r in enumerate(lista, start=1):
             atual = por_id.setdefault(r.trecho_id, r)
             setattr(atual, campo, posicao)
@@ -264,7 +305,7 @@ def reduzir_repeticoes(resultados: list[Resultado], limite: int,
             outro = r
         mantido = grupos[chave]
         # O grupo fica com a melhor posição que qualquer um dos seus trechos teve em cada lista.
-        for campo in ("posicao_textual", "posicao_vetorial"):
+        for campo in ("posicao_textual", "posicao_vetorial", "posicao_titulo"):
             posicoes = [p for p in (getattr(mantido, campo), getattr(outro, campo)) if p]
             setattr(mantido, campo, min(posicoes) if posicoes else None)
         mantido.semelhantes_omitidos = omitidos
@@ -288,14 +329,17 @@ def reduzir_repeticoes(resultados: list[Resultado], limite: int,
 
 def buscar(conn: psycopg.Connection, consulta: str, vetor=None, filtros: Filtros | None = None,
            limite: int = 8, candidatos: int = CANDIDATOS, por_palavras: bool = True,
-           constante: int = CONSTANTE_RRF, pesos: tuple[float, float] = PESOS) -> list[Resultado]:
+           constante: int = CONSTANTE_RRF, pesos: tuple[float, float] = PESOS,
+           com_titulo: bool = True) -> list[Resultado]:
     """Busca híbrida quando o vetor da pergunta é informado; sem ele, somente textual.
 
     Com `por_palavras=False` e um vetor, devolve somente a lista da busca por significado.
     """
     textual = buscar_textual(conn, consulta, filtros, candidatos) if por_palavras else []
     vetorial = buscar_vetorial(conn, vetor, filtros, candidatos) if vetor is not None else []
-    return reduzir_repeticoes(fundir(textual, vetorial, constante, pesos), limite, anos=anos_da_consulta(consulta))
+    titulo = buscar_por_titulo(conn, consulta, vetor, filtros, candidatos) if por_palavras and com_titulo else []
+    fundidos = fundir(textual, vetorial, constante, pesos, titulo)
+    return reduzir_repeticoes(fundidos, limite, anos=anos_da_consulta(consulta))
 
 
 def identificar_companhias(conn: psycopg.Connection, termos: list[str]) -> list[tuple[int, str]]:

@@ -88,7 +88,7 @@ def _executar_avaliacao(conn, args) -> int:
               f"MRR@10 {medidas['mrr@10']:.2f}  {medidas['segundos']:.2f} s por pergunta")
     print(f"\nRelatório gravado em {saida} e detalhes em {saida.with_suffix('.csv')}")
     if args.revisao:
-        hibrida = next(c.nome for c in configuracoes_padrao(args.candidatos, args.constante) if c.modo == "hibrida")
+        hibrida = [c.nome for c in configuracoes_padrao(args.candidatos, args.constante) if c.modo == "hibrida"][-1]
         if hibrida in resumo:
             destino = saida.with_name(saida.stem + "_revisao.md")
             quantidade = gerar_revisao(respostas, hibrida, destino)
@@ -142,6 +142,8 @@ def _executar_busca(conn, args) -> int:
             posicoes.append(f"palavras #{r.posicao_textual}")
         if r.posicao_vetorial:
             posicoes.append(f"significado #{r.posicao_vetorial}")
+        if r.posicao_titulo:
+            posicoes.append(f"título #{r.posicao_titulo}")
         data = r.dt_referencia.isoformat() if r.dt_referencia else "sem data"
         pagina = f", página {r.pagina}" if r.pagina else ""
         print(f"{numero}. {r.companhia} | {r.categoria or r.fonte} | {data}{pagina}")

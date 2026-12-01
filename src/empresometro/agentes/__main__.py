@@ -52,9 +52,12 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(resposta.model_dump(), ensure_ascii=False, indent=2))
         return 0
     print(f"\n{resposta.titulo}")
-    if resposta.periodo:
+    if resposta.tipo:
+        busca = f"; busca nos documentos: “{resposta.consulta_documental}”" if resposta.consulta_documental else ""
+        print(f"Tipo de pergunta: {resposta.tipo}{busca}")
+    if resposta.periodo and resposta.tipo != "documental":
         print(resposta.periodo)
-    if resposta.indicadores:
+    if resposta.indicadores and resposta.tipo != "documental":
         print("\nIndicadores:")
         for i in resposta.indicadores:
             mediana = f"  (mediana do setor: {i.texto_mediana})" if i.texto_mediana else ""
@@ -68,7 +71,8 @@ def main(argv: list[str] | None = None) -> int:
         print("\nFontes:")
         for f in resposta.fontes:
             pagina = f", página {f.pagina}" if f.pagina else ""
-            print(f"  [{f.id}] {f.descricao[:110]} ({f.data or 'sem data'}{pagina})")
+            data = "/".join(reversed(f.data.split("-"))) if f.data else "sem data"
+            print(f"  [{f.id}] {f.descricao[:110]} ({data}{pagina})")
     if resposta.auditoria:
         situacao = "aprovada" if resposta.auditoria.aprovada else "com ressalvas"
         print(f"\nConferência automática: {situacao}, em {resposta.auditoria.tentativas} tentativa(s).")

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -9,6 +11,9 @@ class Interpretacao(BaseModel):
     """O que o modelo de linguagem entendeu da pergunta. Não contém resposta, só o roteiro."""
 
     companhia: str | None = Field(None, description="Nome da companhia citada na pergunta, como o usuário escreveu.")
+    tipo: Literal["financeira", "documental", "ambas"] = Field(
+        "ambas", description="financeira: pede números e indicadores; documental: pede o que a companhia declarou "
+                             "em documentos (riscos, eventos, pareceres, estratégia); ambas: visão geral da companhia.")
     consulta_documental: str | None = Field(
         None, description="Frase curta para procurar nos documentos da companhia; vazio se a pergunta só pede números.")
     pede_recomendacao: bool = Field(
@@ -67,6 +72,8 @@ class Resposta(BaseModel):
     titulo: str
     companhia: dict | None = None
     periodo: str | None = None
+    tipo: str | None = None                  # como a pergunta foi classificada: financeira, documental ou ambas
+    consulta_documental: str | None = None   # a frase usada para procurar nos documentos
     indicadores: list[IndicadorPainel] = []
     graficos: list[Grafico] = []
     tabelas: list[Tabela] = []

@@ -28,8 +28,8 @@ from typing import Callable
 import psycopg
 
 from .busca import (
-    CANDIDATOS, CONSTANTE_RRF, PESOS, Filtros, Resultado, anos_da_consulta, buscar_textual, buscar_vetorial, fundir,
-    reduzir_repeticoes,
+    CANDIDATOS, CONSTANTE_RRF, PESO_TITULO, PESOS, Filtros, Resultado, anos_da_consulta, buscar_por_titulo,
+    buscar_textual, buscar_vetorial, fundir, reduzir_repeticoes,
 )
 
 CORTES = (1, 3, 5, 10)
@@ -44,6 +44,7 @@ class Configuracao:
     candidatos: int = CANDIDATOS
     constante: int = CONSTANTE_RRF
     peso_vetorial: float = PESOS[1]
+    peso_titulo: float = 0.0          # 0 desliga a lista de trechos encontrados pelo título do documento
 
     @property
     def nome(self) -> str:
@@ -52,21 +53,25 @@ class Configuracao:
         if self.modo == "vetorial":
             return "Por significado"
         peso = f", significado ×{self.peso_vetorial:g}" if self.peso_vetorial != 1 else ""
-        return f"Híbrida ({self.candidatos} candidatos, constante {self.constante}{peso})"
+        titulo = f", título ×{self.peso_titulo:g}" if self.peso_titulo else ""
+        return f"Híbrida ({self.candidatos} candidatos, constante {self.constante}{peso}{titulo})"
 
 
 def configuracoes_padrao(candidatos: int = CANDIDATOS, constante: int = CONSTANTE_RRF) -> list[Configuracao]:
     return [Configuracao("textual", candidatos), Configuracao("vetorial", candidatos),
-            Configuracao("hibrida", candidatos, constante, PESOS[1])]
+            Configuracao("hibrida", candidatos, constante, PESOS[1]),
+            Configuracao("hibrida", candidatos, constante, PESOS[1], PESO_TITULO)]
 
 
 def grade_de_configuracoes() -> list[Configuracao]:
-    """Regulagens da busca híbrida comparadas na mesma rodada, além das duas buscas isoladas."""
+    """Regulagens comparadas na mesma rodada: as duas buscas isoladas e a híbrida com pesos do título.
+
+    A grade anterior (candidatos, constante e peso do significado) foi medida em 29/11/2026
+    e resultou nos valores atuais de CANDIDATOS, CONSTANTE_RRF e PESOS.
+    """
     grade = [Configuracao("textual", CANDIDATOS), Configuracao("vetorial", CANDIDATOS)]
-    for candidatos in (20, 60):
-        for constante in (10, 60):
-            for peso in (1.0, 2.0):
-                grade.append(Configuracao("hibrida", candidatos, constante, peso))
+    for peso_titulo in (0.0, 0.5, 1.0, 2.0):
+        grade.append(Configuracao("hibrida", CANDIDATOS, CONSTANTE_RRF, PESOS[1], peso_titulo))
     return grade
 
 
@@ -145,16 +150,23 @@ def avaliar(conn: psycopg.Connection, perguntas: list[Pergunta], codificar: Call
             inicio = time.monotonic()
             vetorial = buscar_vetorial(conn, codificar(p.pergunta), filtros, maximo)
             tempo_vetorial = time.monotonic() - inicio
+        por_titulo = []
+        if any(c.peso_titulo for c in configuracoes):
+            inicio = time.monotonic()
+            por_titulo = buscar_por_titulo(conn, p.pergunta, codificar(p.pergunta) if codificar else None, filtros, maximo)
+            tempo_titulo = time.monotonic() - inicio
         anos = anos_da_consulta(p.pergunta)
 
         for c in configuracoes:
             por_palavras = textual[: c.candidatos] if c.modo in ("textual", "hibrida") else []
             por_significado = vetorial[: c.candidatos] if c.modo in ("vetorial", "hibrida") else []
             # Cópias: a fusão anota posições e pontuação nos próprios resultados.
+            titulos = por_titulo[: c.candidatos] if c.modo == "hibrida" and c.peso_titulo else []
             fundidos = fundir(copy.deepcopy(por_palavras), copy.deepcopy(por_significado), c.constante,
-                              (1.0, c.peso_vetorial))
+                              (1.0, c.peso_vetorial), copy.deepcopy(titulos), c.peso_titulo)
             primeiros = reduzir_repeticoes(fundidos, PROFUNDIDADE, anos=anos)
-            segundos = (tempo_textual if por_palavras else 0.0) + (tempo_vetorial if por_significado else 0.0)
+            segundos = ((tempo_textual if por_palavras else 0.0) + (tempo_vetorial if por_significado else 0.0)
+                        + (tempo_titulo if titulos else 0.0))
             respostas.append(Resposta(p, c.nome, posicao_do_primeiro_relevante(primeiros, p.relevantes),
                                       segundos, primeiros,
                                       posicao_do_primeiro_relevante(primeiros, p.originais or p.relevantes)))
@@ -269,7 +281,7 @@ def gerar_relatorio(respostas: list[Resposta], meta: float, parametros: dict, sa
 
     # Erros da melhor configuração, com o que veio no lugar.
     erros = [r for r in respostas if r.modo == melhor and not r.acertou(5)]
-    principais = [m for m in modos if m in (melhor, "Por palavras", "Por significado")]
+    principais = [m for m in modos if m in (melhor, "Por palavras", "Por significado")] if len(modos) > 4 else modos
     linhas += ["", f"## Perguntas em que a melhor configuração errou ({len(erros)})", ""]
     por_pergunta = {(r.pergunta.id, r.modo): r for r in respostas}
     for r in erros:

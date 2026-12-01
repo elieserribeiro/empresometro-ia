@@ -395,8 +395,12 @@ class DocumentoTexto(Base):
     situacao: Mapped[str] = mapped_column(String(12))
     erro: Mapped[str | None] = mapped_column(Text)
     coletado_em: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    busca_titulo: Mapped[str] = mapped_column(
+        TSVECTOR, Computed("to_tsvector('portuguese', titulo)", persisted=True)
+    )
 
     __table_args__ = (
+        Index("ix_documento_texto_busca_titulo", "busca_titulo", postgresql_using="gin"),
         UniqueConstraint("fonte", "chave_origem", name="uq_documento_texto_origem"),
         CheckConstraint("fonte IN ('IPE', 'FRE', 'PARECER')", name="ck_documento_texto_fonte"),
         CheckConstraint("situacao IN ('OK', 'SEM_TEXTO', 'ERRO')", name="ck_documento_texto_situacao"),
