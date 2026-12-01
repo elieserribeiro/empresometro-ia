@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
             pagina = f", página {f.pagina}" if f.pagina else ""
             data = "/".join(reversed(f.data.split("-"))) if f.data else ""
             detalhe = (data + pagina).lstrip(", ")
-            print(f"  [{f.id}] {f.descricao[:120]}" + (f" ({detalhe})" if detalhe else ""))
+            print(f"  [{f.id}] {f.descricao[:160]}" + (f" ({detalhe})" if detalhe else ""))
     if resposta.auditoria:
         situacao = "aprovada" if resposta.auditoria.aprovada else "com ressalvas"
         print(f"\nConferência automática: {situacao}, em {resposta.auditoria.tentativas} tentativa(s).")

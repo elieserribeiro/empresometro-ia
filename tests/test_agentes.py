@@ -187,6 +187,57 @@ def test_fluxo_completo_e_api():
         resposta = responder(conn, ModeloSimulado(sem_setor, []), "Maiores mineradoras?")
         assert resposta.titulo == "Setor não identificado" and "Energia Elétrica" in resposta.analise
 
+        # Ranking com filtro por porte: as pequenas, de ROE distorcido, ficam de fora e a resposta avisa.
+        saneamento = conn.execute(
+            "INSERT INTO setor (nome_cvm, setor_base) VALUES ('Saneamento', 'Saneamento') RETURNING id").fetchone()[0]
+        for n in range(10):
+            pequena = n < 5
+            cid = conn.execute(
+                "INSERT INTO companhia (cnpj, cd_cvm, denominacao, setor_id, ativa) VALUES (%s, %s, %s, %s, true) "
+                "RETURNING id", (f"{n + 50:014d}", 2000 + n, f"{'PEQUENA' if pequena else 'GRANDE'} {n} S.A.", saneamento)
+            ).fetchone()[0]
+            for codigo, valor in (("ROE", 300 + n if pequena else 10 + n), ("RECEITA_LIQUIDA", 1e6 if pequena else 5e9)):
+                conn.execute(
+                    "INSERT INTO indicador_valor (companhia_id, codigo, periodo, dt_referencia, valor, escopo, plano) "
+                    "VALUES (%s, %s, 'ANUAL', '2025-12-31', %s, 'CON', 'COMUM')", (cid, codigo, valor))
+        dados = ferramentas.ranking(conn, "Saneamento", "ROE")
+        assert dados["tabelas"][0].linhas[0] == ["1º", "GRANDE 9 S.A.", "19,0%"] and dados["companhias_no_setor"] == 5
+        assert "5 menores ficaram de fora" in dados["alertas"][0] and "R$ 5,00 bilhões" in dados["alertas"][0]
+        # Ranking de valores em reais não é filtrado.
+        assert ferramentas.ranking(conn, "Saneamento", "RECEITA_LIQUIDA")["companhias_no_setor"] == 10
+
+        # Macroeconomia: séries resumidas por ano, ano corrente marcado como parcial, ao lado da mediana do setor.
+        for codigo, nome, pontos in (
+            ("432", "Taxa Selic: meta definida pelo Copom", [("2024-12-31", 12.25), ("2025-06-30", 15), ("2025-12-31", 15), ("2026-10-30", 14.5)]),
+            ("3698", "Dólar comercial (venda), média mensal", [("2024-06-01", 5.0), ("2024-12-01", 6.0), ("2025-12-01", 5.5)]),
+        ):
+            serie = conn.execute(
+                "INSERT INTO serie_macro (fonte, codigo, nome, unidade, periodicidade) VALUES ('BCB SGS', %s, %s, '%%', 'mensal') "
+                "RETURNING id", (codigo, nome)).fetchone()[0]
+            for data, valor in pontos:
+                conn.execute("INSERT INTO serie_macro_valor (serie_id, data, valor) VALUES (%s, %s, %s)", (serie, data, valor))
+        dados = ferramentas.macro(conn, ["SELIC", "DOLAR", "PIB"], setor_base="Energia Elétrica", codigos=["ROE"])
+        macro_tabela, setor_tabela = dados["tabelas"]
+        assert macro_tabela.colunas == ["Série", "2024", "2025", "2026 (até 10/2026)"]
+        assert macro_tabela.linhas[0] == ["Taxa Selic (meta, fim do ano)", "12,25% a.a.", "15,00% a.a.", "14,50% a.a."]
+        assert macro_tabela.linhas[1][1:] == ["R$ 5,50 por dólar", "R$ 5,50 por dólar", "não disponível"]
+        assert len(macro_tabela.linhas) == 2                      # o PIB não está carregado neste teste
+        assert setor_tabela.linhas == [["ROE (retorno sobre o patrimônio)", "12,5%", "15,3%"]]
+        assert [f.id for f in dados["fontes"]] == ["F1", "F2"] and "não prova" in dados["alertas"][0]
+
+        pedido = Interpretacao(intencao="macro", series=["SELIC"], setor="energia elétrica", indicadores=["ROE"])
+        modelo = ModeloSimulado(pedido, [
+            "A Selic passou de 12,25% a.a. em 2024 para 15,00% a.a. em 2025 [F2]; no mesmo período, a mediana do ROE "
+            "do setor foi de 12,5% para 15,3% [F1].",
+        ])
+        resposta = responder(conn, modelo, "Como a Selic afetou as empresas de energia elétrica?")
+        assert resposta.titulo == "Macroeconomia e Energia Elétrica" and resposta.auditoria.aprovada
+        assert resposta.tipo == "macro" and [f.id for f in resposta.fontes] == ["F1", "F2"]
+        assert any("não prova" in a for a in resposta.alertas) and "[F2]" in modelo.recebido[0]
+        so_macro = Interpretacao(intencao="macro", series=["SELIC"])
+        resposta = responder(conn, ModeloSimulado(so_macro, ["A Selic fechou 2025 em 15,00% a.a. [F2]."]), "Como evoluiu a Selic?")
+        assert resposta.titulo == "Macroeconomia" and len(resposta.tabelas) == 1 and resposta.auditoria.aprovada
+
         # Duas reprovações: a resposta sai com o aviso da conferência.
         modelo = ModeloSimulado(interpretacao, ["Lucro de 77,7% [F1].", "Lucro de 88,8% [F1]."])
         resposta = responder(conn, modelo, "Como está a Alfa Energia?")
@@ -201,7 +252,7 @@ def test_fluxo_completo_e_api():
         modelo = ModeloSimulado(interpretacao, ["O ROE foi de 14,1% [F1]."])
         with TestClient(criar_app(modelo=modelo, carregar_codificador=False)) as cliente:
             saude = cliente.get("/health").json()
-            assert saude == {"situacao": "ok", "companhias": 6, "busca_por_significado": False}
+            assert saude == {"situacao": "ok", "companhias": 16, "busca_por_significado": False}
             assert cliente.get("/v1/companies", params={"busca": "alfa"}).json()[0]["cd_cvm"] == 1000
             indicadores = cliente.get("/v1/companies/1000/indicators").json()
             assert indicadores["companhia"]["denominacao"] == "ALFA ENERGIA S.A." and len(indicadores["indicadores"]) == 2

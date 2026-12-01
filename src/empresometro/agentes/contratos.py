@@ -10,9 +10,13 @@ from pydantic import BaseModel, Field
 class Interpretacao(BaseModel):
     """O que o modelo de linguagem entendeu da pergunta. Não contém resposta, só o roteiro."""
 
-    intencao: Literal["empresa", "comparacao", "ranking"] = Field(
+    intencao: Literal["empresa", "comparacao", "ranking", "macro"] = Field(
         "empresa", description="empresa: pergunta sobre uma companhia; comparacao: compara duas ou mais companhias "
-                               "citadas pelo nome; ranking: pede as maiores, menores ou melhores companhias de um setor.")
+                               "citadas pelo nome; ranking: pede as maiores, menores ou melhores companhias de um setor; "
+                               "macro: envolve juros, inflação, câmbio, PIB, desemprego ou crédito.")
+    series: list[Literal["SELIC", "IPCA", "DOLAR", "PIB", "DESEMPREGO", "JUROS_CREDITO", "INADIMPLENCIA", "VAREJO",
+                         "INDUSTRIA"]] = Field(
+        default_factory=list, description="Séries macroeconômicas citadas na pergunta; usado quando a intenção é macro.")
     companhia: str | None = Field(None, description="Nome da companhia citada (a primeira, se houver várias).")
     companhias: list[str] = Field(
         default_factory=list, description="Todas as companhias citadas, como o usuário escreveu; usado na comparação.")

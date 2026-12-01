@@ -6,6 +6,7 @@ e qual assunto; as consultas abaixo são fixas e os valores já saem formatados.
 
 from __future__ import annotations
 
+import datetime as dt
 import re
 import unicodedata
 
@@ -26,6 +27,23 @@ INDICADORES_DO_RAIO_X = {
 }
 EXERCICIOS_NO_HISTORICO = 5
 MINIMO_PARA_MEDIANA = 5       # companhias do setor necessárias para mostrar a mediana
+MINIMO_NO_RANKING = 5         # o filtro por porte só vale se sobrarem ao menos estas companhias
+
+# Séries macroeconômicas que os agentes podem consultar: chave -> (fonte, código, nome curto, unidade, resumo anual).
+# Resumo anual: "fim" usa o último valor do ano; "media" usa a média dos valores do ano.
+SERIES_MACRO = {
+    "SELIC": ("BCB SGS", "432", "Taxa Selic (meta, fim do ano)", "% a.a.", "fim"),
+    "IPCA": ("BCB SGS", "13522", "IPCA acumulado em 12 meses (fim do ano)", "%", "fim"),
+    "DOLAR": ("BCB SGS", "3698", "Dólar comercial (média do ano)", "R$/US$", "media"),
+    "PIB": ("IBGE SIDRA", "5932/6561/90707", "PIB: variação real contra um ano antes (média dos trimestres)", "%", "media"),
+    "DESEMPREGO": ("BCB SGS", "24369", "Taxa de desocupação (média do ano)", "%", "media"),
+    "JUROS_CREDITO": ("BCB SGS", "20714", "Taxa média de juros do crédito (média do ano)", "% a.a.", "media"),
+    "INADIMPLENCIA": ("BCB SGS", "21082", "Inadimplência da carteira de crédito (fim do ano)", "%", "fim"),
+    "VAREJO": ("BCB SGS", "1455", "Volume de vendas no varejo (índice, média do ano)", "índice", "media"),
+    "INDUSTRIA": ("BCB SGS", "21859", "Produção industrial (índice, média do ano)", "índice", "media"),
+}
+INDICADORES_COM_MACRO = ["MARGEM_LIQUIDA", "ROE", "DIVIDA_LIQUIDA_EBITDA"]
+PRIMEIRO_ANO_MACRO = 2021
 PALAVRAS_SOCIETARIAS = {"sa", "s", "a", "cia", "companhia", "holding", "participacoes", "do", "da", "de", "e",
                         "em", "recuperacao", "judicial", "brasil", "banco", "grupo"}
 
@@ -252,8 +270,25 @@ def ranking(conn: psycopg.Connection, setor_base: str, codigo: str | None = None
     data = data[0]
     sentido = "DESC" if ordem == "maior" else "ASC"
     linhas = conn.execute(
-        f"SELECT c.denominacao, v.valor {base} AND v.dt_referencia = %s ORDER BY v.valor {sentido}, c.denominacao",
+        f"SELECT c.denominacao, v.valor, "
+        f"(SELECT r.valor FROM indicador_valor r WHERE r.companhia_id = c.id AND r.codigo = 'RECEITA_LIQUIDA' "
+        f"  AND r.periodo = 'ANUAL' AND r.dt_referencia = v.dt_referencia) AS receita "
+        f"{base} AND v.dt_referencia = %s ORDER BY v.valor {sentido}, c.denominacao",
         (setor_base, codigo, data)).fetchall()
+    alertas = []
+    if unidade != "R$":
+        # Índices de companhias muito pequenas distorcem o ranking (um patrimônio mínimo gera um ROE
+        # enorme). Entram só as companhias com receita igual ou acima da mediana do setor.
+        receitas = sorted(float(r) for _, _, r in linhas if r is not None)
+        if len(receitas) >= 2 * MINIMO_NO_RANKING:
+            corte = receitas[len(receitas) // 2]
+            maiores = [l for l in linhas if l[2] is not None and float(l[2]) >= corte]
+            alertas.append(
+                f"O ranking considera as {len(maiores)} companhias do setor com receita líquida a partir de "
+                f"{formatar(corte, 'R$')} (a mediana do setor); {len(linhas) - len(maiores)} menores ficaram de fora, "
+                "porque índices de companhias muito pequenas costumam ser distorcidos.")
+            linhas = maiores
+    linhas = [(cia, valor) for cia, valor, _ in linhas]
     ordenados = sorted(float(v) for _, v in linhas)
     meio = len(ordenados) // 2
     mediana = ordenados[meio] if len(ordenados) % 2 else (ordenados[meio - 1] + ordenados[meio]) / 2
@@ -268,9 +303,105 @@ def ranking(conn: psycopg.Connection, setor_base: str, codigo: str | None = None
     fonte = _fonte_dos_indicadores(
         f"Indicadores calculados pelo Empresômetro IA a partir das demonstrações (DFP) enviadas à CVM pelas "
         f"companhias ativas do setor {setor_base}.", data)
-    return {"indicadores": [], "graficos": [grafico], "tabelas": [tabela], "fontes": [fonte], "alertas": [],
+    return {"indicadores": [], "graficos": [grafico], "tabelas": [tabela], "fontes": [fonte], "alertas": alertas,
             "periodo": f"Exercício de {data.year}", "indicador": nome, "companhias_no_setor": len(linhas),
             "mediana": formatar(mediana, unidade)}
+
+
+def _macro_formatado(valor: float, unidade: str) -> str:
+    numero = f"{valor:,.2f}".replace(",", "@").replace(".", ",").replace("@", ".")
+    if unidade == "R$/US$":
+        return f"R$ {numero} por dólar"
+    if unidade == "índice":
+        return numero
+    return f"{numero}{unidade if unidade.startswith('%') else ' ' + unidade}"
+
+
+def macro(conn: psycopg.Connection, chaves: list[str], setor_base: str | None = None,
+          companhia: dict | None = None, codigos: list[str] | None = None) -> dict:
+    """Séries macroeconômicas por ano, ao lado dos indicadores de um setor (mediana) ou de uma companhia."""
+    chaves = [c for c in chaves if c in SERIES_MACRO] or ["SELIC", "IPCA"]
+    anos: set[int] = set()
+    series, parcial = {}, {}
+    for chave in chaves:
+        fonte, codigo, nome, unidade, resumo = SERIES_MACRO[chave]
+        linhas = conn.execute(
+            "SELECT v.data, v.valor FROM serie_macro_valor v JOIN serie_macro s ON s.id = v.serie_id "
+            "WHERE s.fonte = %s AND s.codigo = %s AND v.valor IS NOT NULL AND v.data >= %s ORDER BY v.data",
+            (fonte, codigo, dt.date(PRIMEIRO_ANO_MACRO, 1, 1))).fetchall()
+        por_ano: dict[int, list] = {}
+        for data, valor in linhas:
+            por_ano.setdefault(data.year, []).append((data, float(valor)))
+        valores = {}
+        for ano, pontos in por_ano.items():
+            valores[ano] = pontos[-1][1] if resumo == "fim" else sum(v for _, v in pontos) / len(pontos)
+            if pontos[-1][0].month < 12:
+                parcial[ano] = max(parcial.get(ano, dt.date.min), pontos[-1][0])
+        if valores:
+            series[chave] = (nome, unidade, valores)
+            anos |= set(valores)
+    vazio = {"indicadores": [], "graficos": [], "tabelas": [], "fontes": [], "periodo": None}
+    if not series:
+        return {**vazio, "alertas": ["As séries macroeconômicas pedidas não estão carregadas no banco."]}
+    anos_ordenados = sorted(anos)
+
+    def rotulo(ano: int) -> str:
+        return f"{ano} (até {parcial[ano]:%m/%Y})" if ano in parcial else str(ano)
+
+    colunas = ["Série"] + [rotulo(a) for a in anos_ordenados]
+    linhas_tabela = [[nome] + [_macro_formatado(valores[a], unidade) if a in valores else "não disponível"
+                              for a in anos_ordenados]
+                     for nome, unidade, valores in series.values()]
+    graficos = [Grafico(tipo="linha", titulo=nome, unidade=unidade, fonte_id="F2",
+                        pontos=[{"rotulo": rotulo(a), "valor": round(valores[a], 4)} for a in anos_ordenados if a in valores])
+                for nome, unidade, valores in list(series.values())[:2]]
+    tabelas = [Tabela(titulo="Indicadores macroeconômicos por ano", colunas=colunas, linhas=linhas_tabela, fonte_id="F2")]
+    fontes = [Fonte(id="F2", tipo="macroeconomia", descricao="Séries do Banco Central do Brasil (SGS) e do IBGE (SIDRA), "
+                    "resumidas por ano pelo Empresômetro IA.", link="https://dadosabertos.bcb.gov.br/")]
+    alertas = ["As séries macroeconômicas e os indicadores das companhias são mostrados lado a lado; evoluir no mesmo "
+               "período não prova que um causou o outro."]
+
+    codigos = [c for c in (codigos or []) if c][:3] or INDICADORES_COM_MACRO
+    catalogo = _nomes_dos_indicadores(conn, codigos)
+    codigos = [c for c in codigos if c in catalogo]
+    alvo = None
+    if companhia is not None:
+        alvo = companhia["denominacao"]
+        valores_cia = {(codigo, d.year): v for codigo, d, v in conn.execute(
+            "SELECT codigo, dt_referencia, valor FROM indicador_valor WHERE companhia_id = %s AND codigo = ANY(%s) "
+            "AND periodo = 'ANUAL' AND dt_referencia >= %s", (companhia["id"], codigos, dt.date(PRIMEIRO_ANO_MACRO, 1, 1))
+        ).fetchall()}
+        anos_cia = sorted({a for _, a in valores_cia})
+        if anos_cia:
+            tabelas.append(Tabela(
+                titulo=f"Indicadores de {alvo} por exercício", colunas=["Indicador"] + [str(a) for a in anos_cia],
+                linhas=[[catalogo[c][0]] + [formatar(valores_cia.get((c, a)), catalogo[c][1]) for a in anos_cia]
+                        for c in codigos]))
+    elif setor_base:
+        alvo = f"setor {setor_base}"
+        medianas = {(codigo, int(ano)): (mediana, n) for codigo, ano, mediana, n in conn.execute(
+            """
+            SELECT v.codigo, extract(year FROM v.dt_referencia), percentile_cont(0.5) WITHIN GROUP (ORDER BY v.valor),
+                   count(*)
+            FROM indicador_valor v JOIN companhia c ON c.id = v.companhia_id JOIN setor s ON s.id = c.setor_id
+            WHERE s.setor_base = %s AND v.codigo = ANY(%s) AND v.periodo = 'ANUAL' AND v.valor IS NOT NULL
+              AND v.dt_referencia >= %s
+            GROUP BY 1, 2
+            """, (setor_base, codigos, dt.date(PRIMEIRO_ANO_MACRO, 1, 1))).fetchall()}
+        anos_setor = sorted({a for (_, a), (_, n) in medianas.items() if n >= MINIMO_PARA_MEDIANA})
+        if anos_setor:
+            tabelas.append(Tabela(
+                titulo=f"Mediana das companhias do setor {setor_base} por exercício",
+                colunas=["Indicador"] + [str(a) for a in anos_setor],
+                linhas=[[catalogo[c][0]] + [
+                    formatar(medianas[(c, a)][0], catalogo[c][1])
+                    if (c, a) in medianas and medianas[(c, a)][1] >= MINIMO_PARA_MEDIANA else "não disponível"
+                    for a in anos_setor] for c in codigos]))
+    if len(tabelas) > 1:
+        fontes.insert(0, _fonte_dos_indicadores(
+            f"Indicadores calculados pelo Empresômetro IA a partir das demonstrações (DFP) enviadas à CVM ({alvo}).", None))
+    return {"indicadores": [], "graficos": graficos, "tabelas": tabelas, "fontes": fontes, "alertas": alertas,
+            "periodo": f"De {anos_ordenados[0]} a {anos_ordenados[-1]}"}
 
 
 def trechos_dos_documentos(conn: psycopg.Connection, companhia: dict, consulta: str, codificar=None,

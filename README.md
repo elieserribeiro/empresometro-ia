@@ -163,7 +163,7 @@ A pergunta em linguagem natural passa por um fluxo do LangGraph (`src/empresomet
 3. **Redigir:** o modelo escreve a análise somente com os fatos entregues, citando as fontes (`[F1]` para indicadores, `[D1]`, `[D2]`... para documentos).
 4. **Auditar:** uma conferência sem modelo verifica se cada número do texto existe nos fatos e se cada citação aponta para uma fonte entregue. Se reprovar, a redação é refeita uma vez; se reprovar de novo, a resposta sai com o aviso.
 
-O supervisor também define a intenção da pergunta, e o fluxo tem três ramos: uma companhia (raio-X ou conteúdo dos documentos), comparação entre duas a quatro companhias e ranking de um setor por um indicador. A resposta segue o contrato de `agentes/contratos.py`, com os sete espaços do painel.
+O supervisor também define a intenção da pergunta, e o fluxo tem quatro ramos: uma companhia (raio-X ou conteúdo dos documentos), comparação entre duas a quatro companhias, ranking de um setor por um indicador e macroeconomia (séries do Banco Central e do IBGE resumidas por ano, sozinhas ou ao lado dos indicadores de um setor ou de uma companhia). No ranking de índices entram só as companhias com receita a partir da mediana do setor, porque índices de companhias muito pequenas costumam ser distorcidos. A resposta segue o contrato de `agentes/contratos.py`, com os sete espaços do painel.
 
 O modelo de linguagem é configurado no arquivo `.env` (`EMPRESOMETRO_LLM_PROVEDOR`, `EMPRESOMETRO_LLM_MODELO` e a chave, em `EMPRESOMETRO_OPENAI_API_KEY` ou `EMPRESOMETRO_ANTHROPIC_API_KEY`). O padrão é o modelo pequeno da OpenAI.
 

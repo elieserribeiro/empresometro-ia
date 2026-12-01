@@ -24,7 +24,7 @@ jobs:
       - name: Carregar um ano de demonstrações e calcular os indicadores
         run: |
           ANO=$(( $(date +%Y) - 1 ))
-          docker compose run --rm etl carregar --tipos dfp --anos $ANO --sem-macro --sem-qualidade --sem-ifdata --saida docs/etl/relatorio_docker.md
+          docker compose run --rm etl carregar --tipos dfp --anos $ANO --sem-qualidade --sem-ifdata --saida docs/etl/relatorio_docker.md
       - name: Subir a API
         run: |
           docker compose --profile agentes up --build -d api
