@@ -130,6 +130,12 @@ def test_fluxo_completo_e_api():
         assert resposta.alertas[0] == "Situação da companhia na CVM: Em Recuperação Judicial."
         assert resposta.uso["chamadas"] == 3 and resposta.uso["modelo"] == "simulado/teste"
 
+        # Documento entregue e não citado fica fora das fontes; situação normal não vira alerta.
+        modelo = ModeloSimulado(Interpretacao(companhia="Eletro 1", consulta_documental=None), ["O ROE foi de 13,8% [F1]."])
+        resposta = responder(conn, modelo, "Como está a Eletro 1?")
+        assert [f.id for f in resposta.fontes] == ["F1"] and resposta.alertas == []
+        assert "exercício encerrado em 31/12/2025" in modelo.recebido[0]
+
         # Duas reprovações: a resposta sai com o aviso da conferência.
         modelo = ModeloSimulado(interpretacao, ["Lucro de 77,7% [F1].", "Lucro de 88,8% [F1]."])
         resposta = responder(conn, modelo, "Como está a Alfa Energia?")
