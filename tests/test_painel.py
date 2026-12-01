@@ -80,6 +80,10 @@ def test_graficos():
     assert barras.data[0].type == "bar" and list(barras.data[0].text) == ["12,0%", "14,1%"]
     assert barras.layout.xaxis.type == "category"       # anos não viram números contínuos
 
+    prejuizo = componentes.figura({"tipo": "barras", "titulo": "Lucro", "unidade": "R$", "pontos": [
+        {"rotulo": "2024", "valor": -8.2e9}, {"rotulo": "2025", "valor": 4.9e9}]})
+    assert list(prejuizo.data[0].text) == ["-R$ 8,2 bi", "R$ 4,9 bi"]
+
     linha = componentes.figura({"tipo": "linha", "titulo": "Selic", "unidade": "% a.a.",
                                 "pontos": [{"rotulo": "2024", "valor": 12.25}, {"rotulo": "2025", "valor": None}]})
     assert linha.data[0].type == "scatter" and list(linha.data[0].text) == ["12,25%"]

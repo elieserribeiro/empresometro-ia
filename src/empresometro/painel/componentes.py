@@ -168,7 +168,8 @@ def figura(grafico: dict, cor: str = AZUL) -> go.Figure:
     valores = [float(p["valor"]) for p in pontos]
     unidade = grafico.get("unidade", "")
     divisor, prefixo, sufixo, casas = escala(valores, unidade)
-    textos = [f"{prefixo}{_numero_br(v / divisor, casas)}{sufixo}" for v in valores]
+    # O sinal vem antes do "R$", como nos cartões: "-R$ 8,2 bi".
+    textos = [f"{'-' if v < 0 else ''}{prefixo}{_numero_br(abs(v) / divisor, casas)}{sufixo}" for v in valores]
     deitado = grafico.get("tipo") != "linha" and any(len(r) > 12 for r in rotulos)
     if grafico.get("tipo") == "linha":
         traco = go.Scatter(x=rotulos, y=valores, mode="lines+markers+text", text=textos, textposition="top center",
