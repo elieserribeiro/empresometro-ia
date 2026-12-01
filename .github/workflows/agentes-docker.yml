@@ -1,0 +1,48 @@
+name: Agentes e API pelo Docker
+
+# Confere que a imagem dos agentes é montada e que a API sobe e responde no Docker Compose.
+# Não usa chave de modelo de linguagem: a rota de perguntas deve avisar que a chave falta.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Dockerfile.api"
+      - "docker-compose.yml"
+      - "src/empresometro/agentes/**"
+      - "src/empresometro/api/**"
+      - ".github/workflows/agentes-docker.yml"
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Criar o arquivo .env
+        run: cp .env.example .env
+      - name: Carregar um ano de demonstrações e calcular os indicadores
+        run: |
+          ANO=$(( $(date +%Y) - 1 ))
+          docker compose run --rm etl carregar --tipos dfp --anos $ANO --sem-macro --sem-qualidade --sem-ifdata --saida docs/etl/relatorio_docker.md
+      - name: Subir a API
+        run: |
+          docker compose --profile agentes up --build -d api
+          for i in $(seq 1 90); do curl -sf http://127.0.0.1:8000/health && break; sleep 5; done
+          curl -sf http://127.0.0.1:8000/health
+      - name: Consultar as rotas
+        run: |
+          curl -sf "http://127.0.0.1:8000/v1/companies?busca=petrobras" | tee /tmp/cias.json | head -c 600; echo
+          CD=$(python3 -c "import json;print(json.load(open('/tmp/cias.json'))[0]['cd_cvm'])")
+          curl -sf "http://127.0.0.1:8000/v1/companies/$CD/indicators" | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)
+          print(d['companhia']['denominacao'], '|', d['periodo'])
+          for i in d['indicadores']: print(' ', i['nome'], i['texto'], '| mediana:', i['texto_mediana'])
+          assert d['indicadores'], 'sem indicadores'"
+          CODIGO=$(curl -s -o /tmp/q.json -w "%{http_code}" -X POST http://127.0.0.1:8000/v1/query -H "Content-Type: application/json" -d '{"pergunta": "Como está a Petrobras?"}')
+          cat /tmp/q.json; echo
+          test "$CODIGO" = "503"
+      - name: Registros da API
+        if: always()
+        run: docker compose --profile agentes logs api | tail -40

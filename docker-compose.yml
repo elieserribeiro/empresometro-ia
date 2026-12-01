@@ -86,6 +86,48 @@ services:
       - ./docs:/app/docs
     entrypoint: ["sh", "-c", "alembic upgrade head && exec python -m empresometro.documentos avaliar \"$$@\"", "--"]
 
+  perguntar:
+    # Uma pergunta aos agentes, pelo terminal:
+    #     docker compose run --rm --build perguntar "Como está a saúde financeira da Petrobras?"
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    profiles: ["agentes"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-empresometro}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}@db:5432/${POSTGRES_DB:-empresometro}
+      EMPRESOMETRO_LLM_PROVEDOR: ${EMPRESOMETRO_LLM_PROVEDOR:-openai}
+      EMPRESOMETRO_LLM_MODELO: ${EMPRESOMETRO_LLM_MODELO:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - modelos:/modelos
+    entrypoint: ["sh", "-c", "alembic upgrade head && exec python -m empresometro.agentes \"$$@\"", "--"]
+
+  api:
+    # API REST, em http://localhost:8000/docs
+    #     docker compose --profile agentes up --build api
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    profiles: ["agentes"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-empresometro}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}@db:5432/${POSTGRES_DB:-empresometro}
+      EMPRESOMETRO_LLM_PROVEDOR: ${EMPRESOMETRO_LLM_PROVEDOR:-openai}
+      EMPRESOMETRO_LLM_MODELO: ${EMPRESOMETRO_LLM_MODELO:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - modelos:/modelos
+    ports:
+      # Somente nesta máquina.
+      - "127.0.0.1:8000:8000"
+
 volumes:
   dados_postgres:
   modelos:

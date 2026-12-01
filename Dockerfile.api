@@ -1,0 +1,19 @@
+# Imagem dos agentes e da API do Empresômetro IA: o projeto, o modelo de embeddings da busca
+# e as bibliotecas dos agentes (LangGraph) e da API (FastAPI).
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
+    HF_HOME=/modelos TOKENIZERS_PARALLELISM=false
+WORKDIR /app
+
+# PyTorch sem suporte a GPU: bem menor, e suficiente para codificar uma pergunta por vez.
+RUN pip install torch --index-url https://download.pytorch.org/whl/cpu \
+    && pip install "sentence-transformers>=3"
+
+COPY pyproject.toml alembic.ini ./
+COPY src ./src
+COPY migrations ./migrations
+RUN pip install ".[busca,agentes]"
+
+EXPOSE 8000
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn empresometro.api.app:app --host 0.0.0.0 --port 8000"]

@@ -1,0 +1,82 @@
+"""Contratos de dados dos agentes e da API (validados com Pydantic)."""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, Field
+
+
+class Interpretacao(BaseModel):
+    """O que o modelo de linguagem entendeu da pergunta. Não contém resposta, só o roteiro."""
+
+    companhia: str | None = Field(None, description="Nome da companhia citada na pergunta, como o usuário escreveu.")
+    consulta_documental: str | None = Field(
+        None, description="Frase curta para procurar nos documentos da companhia; vazio se a pergunta só pede números.")
+    pede_recomendacao: bool = Field(
+        False, description="Verdadeiro se a pergunta pede recomendação de compra, venda ou investimento.")
+
+
+class IndicadorPainel(BaseModel):
+    codigo: str
+    nome: str
+    unidade: str
+    periodo: str                      # 'ANUAL' ou '12M'
+    data: str                         # data de referência (AAAA-MM-DD)
+    valor: float | None
+    texto: str                        # valor formatado para leitura, por exemplo "12,8%"
+    mediana_setor: float | None = None
+    texto_mediana: str | None = None
+    fonte_id: str = "F1"
+
+
+class Fonte(BaseModel):
+    id: str
+    tipo: str                         # 'indicadores' ou 'documento'
+    descricao: str
+    data: str | None = None
+    pagina: int | None = None
+    link: str | None = None
+    trecho: str | None = None
+
+
+class Grafico(BaseModel):
+    tipo: str                         # 'barras' ou 'linha'
+    titulo: str
+    unidade: str
+    pontos: list[dict]                # [{"periodo": "2024", "valor": 12.8}]
+    fonte_id: str = "F1"
+
+
+class Tabela(BaseModel):
+    titulo: str
+    colunas: list[str]
+    linhas: list[list[str]]
+    fonte_id: str = "F1"
+
+
+class Auditoria(BaseModel):
+    aprovada: bool
+    tentativas: int
+    citacoes_invalidas: list[str] = []
+    numeros_nao_conferidos: list[str] = []
+
+
+class Resposta(BaseModel):
+    """O que a API devolve e o painel desenha. Corresponde aos sete espaços do painel."""
+
+    pergunta: str
+    titulo: str
+    companhia: dict | None = None
+    periodo: str | None = None
+    indicadores: list[IndicadorPainel] = []
+    graficos: list[Grafico] = []
+    tabelas: list[Tabela] = []
+    analise: str = ""
+    alertas: list[str] = []
+    fontes: list[Fonte] = []
+    sugestoes: list[str] = []
+    auditoria: Auditoria | None = None
+    uso: dict = {}
+
+
+class Pergunta(BaseModel):
+    pergunta: str = Field(..., min_length=3, max_length=500)

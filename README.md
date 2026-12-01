@@ -153,6 +153,31 @@ docker compose run --rm --build avaliacao
 
 A avaliação mede Recall@1, 3, 5 e 10 e MRR@10 para a busca por palavras, por significado e híbrida, com os mesmos candidatos, e grava `docs/avaliacao/relatorio_piloto.md` e o detalhe por pergunta em `relatorio_piloto.csv`. Com `--grade`, compara na mesma rodada oito regulagens da busca híbrida (candidatos por lista, constante da fusão e peso da busca por significado). A meta do projeto é Recall@5 de 85%.
 
+## Agentes e API
+
+A pergunta em linguagem natural passa por um fluxo do LangGraph (`src/empresometro/agentes/grafo.py`):
+
+1. **Interpretar:** o modelo de linguagem extrai a companhia e o assunto. Não responde nada nesta etapa.
+2. **Localizar e coletar:** ferramentas determinísticas identificam a companhia no cadastro, leem os indicadores com consultas prontas e buscam trechos nos documentos. O modelo não escreve SQL nem calcula números.
+3. **Redigir:** o modelo escreve a análise somente com os fatos entregues, citando as fontes (`[F1]` para indicadores, `[D1]`, `[D2]`... para documentos).
+4. **Auditar:** uma conferência sem modelo verifica se cada número do texto existe nos fatos e se cada citação aponta para uma fonte entregue. Se reprovar, a redação é refeita uma vez; se reprovar de novo, a resposta sai com o aviso.
+
+Nesta primeira versão o fluxo responde ao raio-X de uma companhia. A resposta segue o contrato de `agentes/contratos.py`, com os sete espaços do painel.
+
+O modelo de linguagem é configurado no arquivo `.env` (`EMPRESOMETRO_LLM_PROVEDOR`, `EMPRESOMETRO_LLM_MODELO` e a chave do provedor). O padrão é o modelo pequeno da OpenAI.
+
+```bash
+docker compose run --rm --build perguntar "Como está a saúde financeira da Petrobras?"
+docker compose --profile agentes up --build api      # http://localhost:8000/docs
+```
+
+| Rota | Finalidade |
+|---|---|
+| `GET /health` | Situação do serviço e do banco |
+| `GET /v1/companies?busca=` | Companhias cujo nome combina com a busca |
+| `GET /v1/companies/{cd_cvm}/indicators` | Indicadores-chave, histórico e mediana do setor |
+| `POST /v1/query` | Pergunta em linguagem natural |
+
 ## Direitos
 
 © 2026 Eliéser Ribeiro. Todos os direitos reservados.

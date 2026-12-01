@@ -1,0 +1,168 @@
+"""Testes dos agentes e da API, com um modelo de linguagem simulado (sem rede)."""
+
+import os
+from pathlib import Path
+
+import pytest
+
+from empresometro.agentes.auditoria import auditar
+from empresometro.agentes.contratos import Interpretacao
+from empresometro.agentes.formato import formatar
+
+RAIZ = Path(__file__).resolve().parents[1]
+
+
+class ModeloSimulado:
+    """Devolve respostas preparadas e guarda o que recebeu."""
+
+    nome = "simulado/teste"
+
+    def __init__(self, interpretacao: Interpretacao, textos: list[str]):
+        self.interpretacao, self.textos, self.recebido = interpretacao, list(textos), []
+        self.uso = {"chamadas": 0, "tokens_entrada": 0, "tokens_saida": 0}
+
+    def estruturado(self, esquema, sistema, usuario):
+        self.uso["chamadas"] += 1
+        return self.interpretacao
+
+    def texto(self, sistema, usuario):
+        self.uso["chamadas"] += 1
+        self.recebido.append(usuario)
+        return self.textos.pop(0)
+
+
+def test_formatacao_em_portugues():
+    assert formatar(12.84, "%") == "12,8%"
+    assert formatar(1.737, "x") == "1,74x"
+    assert formatar(4.2e9, "R$") == "R$ 4,20 bilhões"
+    assert formatar(-1.5e9, "R$") == "-R$ 1,50 bilhão"
+    assert formatar(350e6, "R$") == "R$ 350,00 milhões"
+    assert formatar(None, "%") == "não disponível"
+
+
+def test_auditoria_confere_numeros_e_citacoes():
+    fatos = "ROE: 12,8% [F1]; receita R$ 4,20 bilhões em 2025. TRECHO [D1]: emitiu 1.500.000 debêntures"
+    boa = auditar("O ROE foi de 12,8% em 2025 [F1], com 1.500.000 debêntures emitidas [D1].", fatos, {"F1", "D1"}, 1)
+    assert boa.aprovada
+    ruim = auditar("O ROE foi de 15,2% [F1] [D3].", fatos, {"F1", "D1"}, 1)
+    assert not ruim.aprovada and ruim.citacoes_invalidas == ["D3"] and ruim.numeros_nao_conferidos == ["15,2"]
+    sem_fonte = auditar("A companhia vai bem.", fatos, {"F1"}, 2)
+    assert not sem_fonte.aprovada and sem_fonte.tentativas == 2
+
+
+@pytest.mark.skipif(not os.environ.get("DATABASE_URL"), reason="DATABASE_URL não definida")
+def test_fluxo_completo_e_api():
+    from alembic import command
+    from alembic.config import Config
+    from fastapi.testclient import TestClient
+
+    from empresometro.agentes import ferramentas
+    from empresometro.agentes.grafo import responder
+    from empresometro.api.app import criar_app
+    from empresometro.documentos.armazenamento import gravar_documento
+    from empresometro.etl.fontes import conectar
+    from empresometro.indicadores.carga import gravar_catalogo
+
+    cfg = Config(str(RAIZ / "alembic.ini"))
+    cfg.set_main_option("script_location", str(RAIZ / "migrations"))
+    command.downgrade(cfg, "base")
+    command.upgrade(cfg, "head")
+    conn = conectar()
+    conn.autocommit = True
+    try:
+        gravar_catalogo(conn)
+        setor = conn.execute(
+            "INSERT INTO setor (nome_cvm, setor_base) VALUES ('Energia Elétrica', 'Energia Elétrica') RETURNING id"
+        ).fetchone()[0]
+        ids = []
+        for n in range(6):
+            nome = "ALFA ENERGIA S.A." if n == 0 else f"ELETRO {n} S.A."
+            situacao = "Em Recuperação Judicial" if n == 0 else "Fase Operacional"
+            cid = conn.execute(
+                "INSERT INTO companhia (cnpj, cd_cvm, denominacao, setor_id, situacao_emissor, ativa) "
+                "VALUES (%s, %s, %s, %s, %s, true) RETURNING id",
+                (f"{n + 1:014d}", 1000 + n, nome, setor, situacao)).fetchone()[0]
+            ids.append(cid)
+            for ano, receita, roe in ((2024, 3.9e9, 10.0 + n), (2025, 4.2e9, 12.8 + n)):
+                for codigo, valor in (("RECEITA_LIQUIDA", receita), ("ROE", roe), ("ATIVO_TOTAL", 9e9 - n)):
+                    conn.execute(
+                        "INSERT INTO indicador_valor (companhia_id, codigo, periodo, dt_referencia, valor, escopo, plano) "
+                        "VALUES (%s, %s, 'ANUAL', %s, %s, 'CON', 'COMUM')", (cid, codigo, f"{ano}-12-31", valor))
+        alfa = ids[0]
+        conn.execute(
+            "INSERT INTO indicador_valor (companhia_id, codigo, periodo, dt_referencia, valor, escopo, plano) "
+            "VALUES (%s, 'ROE', '12M', '2026-06-30', 14.1, 'CON', 'COMUM')", (alfa,))
+        gravar_documento(conn, companhia_id=alfa, fonte="IPE", chave="A:fato", titulo="Pedido de recuperação judicial",
+                         categoria="Fato Relevante", dt_referencia="2025-05-12", link="http://cvm/doc1",
+                         paginas=["A Companhia ajuizou pedido de recuperação judicial em 12 de maio de 2025."])
+
+        # Identificação da companhia: por palavra, por começo de palavra e sem resultado.
+        assert [c["denominacao"] for c in ferramentas.identificar_companhia(conn, "Alfa Energia")] == ["ALFA ENERGIA S.A."]
+        assert ferramentas.identificar_companhia(conn, "a alfa")[0]["cd_cvm"] == 1000
+        assert len(ferramentas.identificar_companhia(conn, "eletro")) == 5
+        assert ferramentas.identificar_companhia(conn, "Inexistente") == []
+
+        # Raio-X: cartões com os 12 meses quando existem, histórico anual e mediana do setor.
+        companhia = ferramentas.identificar_companhia(conn, "alfa")[0]
+        dados = ferramentas.raio_x(conn, companhia)
+        cartoes = {i.codigo: i for i in dados["indicadores"]}
+        assert cartoes["ROE"].texto == "14,1%" and cartoes["ROE"].periodo == "12M"
+        assert cartoes["ROE"].texto_mediana == "15,3%"          # mediana de 12,8 a 17,8 no último exercício
+        assert cartoes["RECEITA_LIQUIDA"].texto == "R$ 4,20 bilhões" and cartoes["RECEITA_LIQUIDA"].texto_mediana is None
+        assert dados["tabelas"][0].colunas == ["Indicador", "2024", "2025"]
+        assert dados["periodo"] == "Exercícios de 2024 a 2025 e 12 meses até 30/06/2026"
+
+        # Fluxo: a primeira redação inventa um número e uma fonte; a auditoria reprova e a segunda passa.
+        interpretacao = Interpretacao(companhia="Alfa Energia", consulta_documental="recuperação judicial",
+                                      pede_recomendacao=True)
+        modelo = ModeloSimulado(interpretacao, [
+            "O ROE foi de 99,9% [F1] [D7].",
+            "A receita líquida foi de R$ 4,20 bilhões e o ROE de 14,1% [F1]. A companhia ajuizou pedido de "
+            "recuperação judicial em 12 de maio de 2025 [D1].",
+        ])
+        resposta = responder(conn, modelo, "Vale a pena investir na Alfa Energia?")
+        assert resposta.titulo == "Raio-X: ALFA ENERGIA S.A."
+        assert resposta.auditoria.aprovada and resposta.auditoria.tentativas == 2
+        assert "99,9" in modelo.recebido[1] and "D7" in modelo.recebido[1]   # o motivo da reprovação volta ao modelo
+        assert "TRECHO [D1]" in modelo.recebido[0] and "R$ 4,20 bilhões" in modelo.recebido[0]
+        assert [f.id for f in resposta.fontes] == ["F1", "D1"] and resposta.fontes[1].link == "http://cvm/doc1"
+        assert any("não faz recomendações" in a for a in resposta.alertas)
+        assert resposta.alertas[0] == "Situação da companhia na CVM: Em Recuperação Judicial."
+        assert resposta.uso["chamadas"] == 3 and resposta.uso["modelo"] == "simulado/teste"
+
+        # Duas reprovações: a resposta sai com o aviso da conferência.
+        modelo = ModeloSimulado(interpretacao, ["Lucro de 77,7% [F1].", "Lucro de 88,8% [F1]."])
+        resposta = responder(conn, modelo, "Como está a Alfa Energia?")
+        assert not resposta.auditoria.aprovada and any("88,8" in a for a in resposta.alertas)
+
+        # Companhia não encontrada: não chama o redator.
+        modelo = ModeloSimulado(Interpretacao(companhia="Inexistente"), [])
+        resposta = responder(conn, modelo, "Como está a Inexistente?")
+        assert resposta.titulo == "Companhia não identificada" and resposta.uso["chamadas"] == 1
+
+        # API, com o mesmo modelo simulado.
+        modelo = ModeloSimulado(interpretacao, ["O ROE foi de 14,1% [F1]."])
+        with TestClient(criar_app(modelo=modelo, carregar_codificador=False)) as cliente:
+            saude = cliente.get("/health").json()
+            assert saude == {"situacao": "ok", "companhias": 6, "busca_por_significado": False}
+            assert cliente.get("/v1/companies", params={"busca": "alfa"}).json()[0]["cd_cvm"] == 1000
+            indicadores = cliente.get("/v1/companies/1000/indicators").json()
+            assert indicadores["companhia"]["denominacao"] == "ALFA ENERGIA S.A." and len(indicadores["indicadores"]) == 2
+            assert cliente.get("/v1/companies/9999/indicators").status_code == 404
+            consulta = cliente.post("/v1/query", json={"pergunta": "Como está a Alfa Energia?"})
+            assert consulta.status_code == 200 and consulta.json()["auditoria"]["aprovada"] is True
+            assert cliente.post("/v1/query", json={"pergunta": "a"}).status_code == 422
+    finally:
+        conn.close()
+        command.downgrade(cfg, "base")
+
+
+def test_api_sem_chave_do_modelo(monkeypatch):
+    from empresometro.agentes.modelo import ModeloIndisponivel, ModeloLangChain
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("EMPRESOMETRO_LLM_PROVEDOR", raising=False)
+    with pytest.raises(ModeloIndisponivel, match="OPENAI_API_KEY"):
+        ModeloLangChain()
+    with pytest.raises(ModeloIndisponivel, match="Provedor desconhecido"):
+        ModeloLangChain(provedor="outro")

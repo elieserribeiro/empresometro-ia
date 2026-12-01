@@ -19,7 +19,17 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+# Agentes (LangGraph), modelos de linguagem e API REST.
+agentes = [
+    "langgraph>=1.0",
+    "langchain-core>=1.0",
+    "langchain-openai>=1.0",
+    "langchain-anthropic>=1.0",
+    "pydantic>=2.6",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+]
+dev = ["pytest>=8", "httpx>=0.27"]
 # Modelo que transforma a pergunta em vetor, para a busca por significado.
 busca = ["sentence-transformers>=3"]
 
