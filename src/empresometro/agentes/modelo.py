@@ -42,7 +42,7 @@ class ModeloLangChain:
             raise ModeloIndisponivel(f"Provedor desconhecido: {provedor}. Use 'openai' ou 'anthropic'.")
         if not os.environ.get(CHAVES[provedor]):
             raise ModeloIndisponivel(
-                f"Defina {CHAVES[provedor]} no arquivo .env para usar o modelo de linguagem ({provedor}).")
+                f"Defina EMPRESOMETRO_{CHAVES[provedor]} no arquivo .env para usar o modelo de linguagem ({provedor}).")
         modelo = modelo or os.environ.get("EMPRESOMETRO_LLM_MODELO") or MODELOS_PADRAO[provedor]
         try:
             if provedor == "openai":

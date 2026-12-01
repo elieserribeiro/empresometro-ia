@@ -40,6 +40,12 @@ def main(argv: list[str] | None = None) -> int:
     conn.autocommit = True
     try:
         resposta = responder(conn, modelo, args.pergunta, carregar_codificador(lambda m: print(m, flush=True)))
+    except Exception as erro:  # noqa: BLE001
+        # Erros do provedor do modelo (chave sem permissão, sem saldo, modelo inexistente) em uma linha.
+        if type(erro).__module__.split(".")[0] in ("openai", "anthropic", "langchain_openai", "langchain_anthropic"):
+            print(f"\nO provedor do modelo de linguagem ({modelo.nome}) recusou o pedido:\n  {erro}")
+            return 1
+        raise
     finally:
         conn.close()
     if args.json:

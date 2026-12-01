@@ -164,7 +164,7 @@ A pergunta em linguagem natural passa por um fluxo do LangGraph (`src/empresomet
 
 Nesta primeira versão o fluxo responde ao raio-X de uma companhia. A resposta segue o contrato de `agentes/contratos.py`, com os sete espaços do painel.
 
-O modelo de linguagem é configurado no arquivo `.env` (`EMPRESOMETRO_LLM_PROVEDOR`, `EMPRESOMETRO_LLM_MODELO` e a chave do provedor). O padrão é o modelo pequeno da OpenAI.
+O modelo de linguagem é configurado no arquivo `.env` (`EMPRESOMETRO_LLM_PROVEDOR`, `EMPRESOMETRO_LLM_MODELO` e a chave, em `EMPRESOMETRO_OPENAI_API_KEY` ou `EMPRESOMETRO_ANTHROPIC_API_KEY`). O padrão é o modelo pequeno da OpenAI.
 
 ```bash
 docker compose run --rm --build perguntar "Como está a saúde financeira da Petrobras?"
