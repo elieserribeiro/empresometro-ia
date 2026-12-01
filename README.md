@@ -163,7 +163,7 @@ A pergunta em linguagem natural passa por um fluxo do LangGraph (`src/empresomet
 3. **Redigir:** o modelo escreve a análise somente com os fatos entregues, citando as fontes (`[F1]` para indicadores, `[D1]`, `[D2]`... para documentos).
 4. **Auditar:** uma conferência sem modelo verifica se cada número do texto existe nos fatos e se cada citação aponta para uma fonte entregue. Se reprovar, a redação é refeita uma vez; se reprovar de novo, a resposta sai com o aviso.
 
-Nesta primeira versão o fluxo responde ao raio-X de uma companhia. A resposta segue o contrato de `agentes/contratos.py`, com os sete espaços do painel.
+O supervisor também define a intenção da pergunta, e o fluxo tem três ramos: uma companhia (raio-X ou conteúdo dos documentos), comparação entre duas a quatro companhias e ranking de um setor por um indicador. A resposta segue o contrato de `agentes/contratos.py`, com os sete espaços do painel.
 
 O modelo de linguagem é configurado no arquivo `.env` (`EMPRESOMETRO_LLM_PROVEDOR`, `EMPRESOMETRO_LLM_MODELO` e a chave, em `EMPRESOMETRO_OPENAI_API_KEY` ou `EMPRESOMETRO_ANTHROPIC_API_KEY`). O padrão é o modelo pequeno da OpenAI.
 
@@ -177,6 +177,8 @@ docker compose --profile agentes up --build api      # http://localhost:8000/doc
 | `GET /health` | Situação do serviço e do banco |
 | `GET /v1/companies?busca=` | Companhias cujo nome combina com a busca |
 | `GET /v1/companies/{cd_cvm}/indicators` | Indicadores-chave, histórico e mediana do setor |
+| `POST /v1/compare` | Indicadores de duas a quatro companhias lado a lado |
+| `GET /v1/rankings?setor=&indicador=` | Companhias de um setor ordenadas por um indicador |
 | `POST /v1/query` | Pergunta em linguagem natural |
 
 ## Direitos

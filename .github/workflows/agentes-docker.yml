@@ -40,6 +40,20 @@ jobs:
           print(d['companhia']['denominacao'], '|', d['periodo'])
           for i in d['indicadores']: print(' ', i['nome'], i['texto'], '| mediana:', i['texto_mediana'])
           assert d['indicadores'], 'sem indicadores'"
+          curl -sf "http://127.0.0.1:8000/v1/rankings?setor=energia%20eletrica&indicador=ROE&limite=5" | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)
+          print(d['setor'], '|', d['periodo'], '|', d['companhias_no_setor'], 'companhias | mediana', d['mediana'])
+          for l in d['tabelas'][0]['linhas']: print(' ', *l)
+          assert len(d['tabelas'][0]['linhas']) == 5"
+          OUTRA=$(curl -sf "http://127.0.0.1:8000/v1/companies?busca=vibra" | python3 -c "import json,sys;print(json.load(sys.stdin)[0]['cd_cvm'])")
+          curl -sf -X POST http://127.0.0.1:8000/v1/compare -H "Content-Type: application/json" -d "{\"companhias\": [$CD, $OUTRA]}" | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)
+          t = d['tabelas'][0]
+          print(t['titulo']); print(' ', *t['colunas'], sep=' | ')
+          for l in t['linhas']: print(' ', *l, sep=' | ')
+          assert len(t['colunas']) == 3 and t['linhas']"
           CODIGO=$(curl -s -o /tmp/q.json -w "%{http_code}" -X POST http://127.0.0.1:8000/v1/query -H "Content-Type: application/json" -d '{"pergunta": "Como está a Petrobras?"}')
           cat /tmp/q.json; echo
           test "$CODIGO" = "503"

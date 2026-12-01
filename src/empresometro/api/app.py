@@ -6,6 +6,8 @@ Rotas:
 - GET  /health                          situação do serviço e do banco
 - GET  /v1/companies?busca=nome         companhias cujo nome combina com a busca
 - GET  /v1/companies/{cd_cvm}/indicators  indicadores-chave de uma companhia
+- POST /v1/compare                      indicadores de duas a quatro companhias lado a lado
+- GET  /v1/rankings?setor=&indicador=   companhias de um setor ordenadas por um indicador
 - POST /v1/query                        pergunta em linguagem natural
 """
 
@@ -14,6 +16,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager, contextmanager
 
 from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel, Field
 
 from ..agentes import ferramentas
 from ..agentes.contratos import Pergunta, Resposta
@@ -30,6 +33,21 @@ def conexao():
         yield conn
     finally:
         conn.close()
+
+
+class Comparacao(BaseModel):
+    companhias: list[int] = Field(..., min_length=2, max_length=4, description="Códigos CVM das companhias.")
+    indicadores: list[str] = Field(default_factory=list, description="Códigos dos indicadores; vazio usa os do raio-X.")
+
+
+def _companhia_por_codigo(conn, cd_cvm: int) -> dict:
+    linha = conn.execute(
+        "SELECT c.id, c.cd_cvm, c.denominacao, c.ativa, c.situacao_emissor, s.nome_cvm, s.setor_base "
+        "FROM companhia c LEFT JOIN setor s ON s.id = c.setor_id WHERE c.cd_cvm = %s "
+        "ORDER BY c.ativa DESC LIMIT 1", (cd_cvm,)).fetchone()
+    if linha is None:
+        raise HTTPException(status_code=404, detail=f"Companhia não encontrada: {cd_cvm}.")
+    return dict(zip(("id", "cd_cvm", "denominacao", "ativa", "situacao_emissor", "setor", "setor_base"), linha))
 
 
 def criar_app(modelo=None, codificar=None, carregar_codificador: bool = True) -> FastAPI:
@@ -65,15 +83,26 @@ def criar_app(modelo=None, codificar=None, carregar_codificador: bool = True) ->
     @app.get("/v1/companies/{cd_cvm}/indicators")
     def indicadores(cd_cvm: int) -> dict:
         with conexao() as conn:
-            linha = conn.execute(
-                "SELECT c.id, c.cd_cvm, c.denominacao, c.ativa, c.situacao_emissor, s.nome_cvm, s.setor_base "
-                "FROM companhia c LEFT JOIN setor s ON s.id = c.setor_id WHERE c.cd_cvm = %s "
-                "ORDER BY c.ativa DESC LIMIT 1", (cd_cvm,)).fetchone()
-            if linha is None:
-                raise HTTPException(status_code=404, detail="Companhia não encontrada.")
-            companhia = dict(zip(("id", "cd_cvm", "denominacao", "ativa", "situacao_emissor", "setor", "setor_base"), linha))
+            companhia = _companhia_por_codigo(conn, cd_cvm)
             dados = ferramentas.raio_x(conn, companhia)
         return {"companhia": {k: v for k, v in companhia.items() if k != "id"}, **dados}
+
+    @app.post("/v1/compare")
+    def comparar(entrada: Comparacao) -> dict:
+        with conexao() as conn:
+            companhias = [_companhia_por_codigo(conn, codigo) for codigo in dict.fromkeys(entrada.companhias)]
+            if len(companhias) < 2:
+                raise HTTPException(status_code=422, detail="Informe ao menos duas companhias diferentes.")
+            return ferramentas.comparar(conn, companhias, entrada.indicadores)
+
+    @app.get("/v1/rankings")
+    def rankings(setor: str = Query(..., min_length=3, max_length=80), indicador: str = "ROE",
+                 ordem: str = Query("maior", pattern="^(maior|menor)$"), limite: int = Query(10, ge=1, le=50)) -> dict:
+        with conexao() as conn:
+            setores = ferramentas.identificar_setor(conn, setor)
+            if not setores:
+                raise HTTPException(status_code=404, detail="Setor não encontrado.")
+            return {"setor": setores[0], **ferramentas.ranking(conn, setores[0], indicador.upper(), ordem, limite)}
 
     @app.post("/v1/query", response_model=Resposta)
     def consultar(entrada: Pergunta) -> Resposta:

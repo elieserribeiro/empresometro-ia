@@ -140,7 +140,7 @@ def raio_x(conn: psycopg.Connection, companhia: dict) -> dict:
         ))
         graficos.append(Grafico(
             tipo="barras", titulo=nome, unidade=unidade,
-            pontos=[{"periodo": str(d.year), "valor": float(v) if v is not None else None} for d, v in historico],
+            pontos=[{"rotulo": str(d.year), "valor": float(v) if v is not None else None} for d, v in historico],
         ))
 
     tabela = Tabela(
@@ -161,6 +161,116 @@ def raio_x(conn: psycopg.Connection, companhia: dict) -> dict:
         f" e 12 meses até {ultimo_12m:%d/%m/%Y}" if ultimo_12m else "")
     return {"indicadores": indicadores, "graficos": graficos[:4], "tabelas": [tabela], "fontes": [fonte],
             "alertas": alertas, "periodo": periodo}
+
+
+def _fonte_dos_indicadores(descricao: str, data) -> Fonte:
+    return Fonte(id="F1", tipo="indicadores", data=data.isoformat() if data else None, descricao=descricao,
+                 link="https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp")
+
+
+def _nomes_dos_indicadores(conn: psycopg.Connection, codigos: list[str]) -> dict[str, tuple[str, str]]:
+    return {codigo: (nome, unidade) for codigo, nome, unidade in conn.execute(
+        "SELECT codigo, nome, unidade FROM indicador WHERE codigo = ANY(%s)", (codigos,)).fetchall()}
+
+
+def comparar(conn: psycopg.Connection, companhias: list[dict], codigos: list[str] | None = None) -> dict:
+    """Indicadores de várias companhias lado a lado, no último exercício anual comum a todas."""
+    ids = [c["id"] for c in companhias]
+    if not codigos:
+        plano = conn.execute(
+            "SELECT plano FROM indicador_valor WHERE companhia_id = %s AND periodo = 'ANUAL' "
+            "ORDER BY dt_referencia DESC LIMIT 1", (ids[0],)).fetchone()
+        codigos = INDICADORES_DO_RAIO_X.get(plano[0] if plano else "COMUM", INDICADORES_DO_RAIO_X["COMUM"])
+    catalogo = _nomes_dos_indicadores(conn, codigos)
+    codigos = [c for c in codigos if c in catalogo]
+    data = conn.execute(
+        "SELECT dt_referencia FROM indicador_valor WHERE companhia_id = ANY(%s) AND periodo = 'ANUAL' "
+        "AND valor IS NOT NULL GROUP BY dt_referencia HAVING count(DISTINCT companhia_id) = %s "
+        "ORDER BY dt_referencia DESC LIMIT 1", (ids, len(ids))).fetchone()
+    if data is None or not codigos:
+        return {"indicadores": [], "graficos": [], "tabelas": [], "fontes": [], "periodo": None, "alertas": [
+            "As companhias não têm um exercício anual em comum na janela de dados; não é possível comparar."]}
+    data = data[0]
+    valores = {(cid, codigo): valor for cid, codigo, valor in conn.execute(
+        "SELECT companhia_id, codigo, valor FROM indicador_valor WHERE companhia_id = ANY(%s) AND codigo = ANY(%s) "
+        "AND periodo = 'ANUAL' AND dt_referencia = %s", (ids, codigos, data)).fetchall()}
+    nomes = [c["denominacao"] for c in companhias]
+    tabela = Tabela(
+        titulo=f"Comparação no exercício de {data.year}", colunas=["Indicador"] + nomes,
+        linhas=[[catalogo[codigo][0]] + [formatar(valores.get((cid, codigo)), catalogo[codigo][1]) for cid in ids]
+                for codigo in codigos],
+    )
+    graficos = [
+        Grafico(tipo="barras", titulo=catalogo[codigo][0], unidade=catalogo[codigo][1], pontos=[
+            {"rotulo": nome, "valor": float(valores[(cid, codigo)]) if valores.get((cid, codigo)) is not None else None}
+            for cid, nome in zip(ids, nomes)])
+        for codigo in codigos[:4]
+    ]
+    fonte = _fonte_dos_indicadores(
+        "Indicadores calculados pelo Empresômetro IA a partir das demonstrações (DFP) enviadas à CVM por "
+        + ", ".join(nomes) + ".", data)
+    alertas = []
+    setores = {c.get("setor_base") for c in companhias}
+    if len(setores) > 1:
+        alertas.append("As companhias são de setores diferentes; parte das diferenças vem da natureza de cada negócio.")
+    return {"indicadores": [], "graficos": graficos, "tabelas": [tabela], "fontes": [fonte], "alertas": alertas,
+            "periodo": f"Exercício de {data.year}"}
+
+
+def identificar_setor(conn: psycopg.Connection, mencao: str) -> list[str]:
+    """Setores (setor-base) cujo nome combina com a menção, do mais provável para o menos."""
+    palavras = [p for p in _normalizar(mencao).split() if len(p) > 2 and p not in {"setor", "empresas", "companhias"}]
+    if not palavras:
+        return []
+    pontuados = []
+    for (setor,) in conn.execute("SELECT DISTINCT setor_base FROM setor ORDER BY 1").fetchall():
+        termos = _normalizar(setor).split()
+        # Palavra inteira vale 2; mesmo começo vale 1 ("eletrico" e "eletrica", "bancos" e "banco").
+        notas = [2 if p in termos else 1 if len(p) >= 4 and any(t[:5] == p[:5] for t in termos) else 0
+                 for p in palavras]
+        if any(notas):
+            pontuados.append((-sum(notas), len(termos), setor))
+    return [setor for _, _, setor in sorted(pontuados)]
+
+
+def ranking(conn: psycopg.Connection, setor_base: str, codigo: str | None = None, ordem: str = "maior",
+            limite: int = 10) -> dict:
+    """As companhias ativas de um setor ordenadas por um indicador, no último exercício com dados."""
+    codigo = codigo or "ROE"
+    catalogo = _nomes_dos_indicadores(conn, [codigo])
+    vazio = {"indicadores": [], "graficos": [], "tabelas": [], "fontes": [], "periodo": None}
+    if codigo not in catalogo:
+        return {**vazio, "alertas": [f"Indicador desconhecido: {codigo}."]}
+    nome, unidade = catalogo[codigo]
+    base = ("FROM indicador_valor v JOIN companhia c ON c.id = v.companhia_id JOIN setor s ON s.id = c.setor_id "
+            "WHERE s.setor_base = %s AND c.ativa AND v.codigo = %s AND v.periodo = 'ANUAL' AND v.valor IS NOT NULL")
+    data = conn.execute(
+        f"SELECT v.dt_referencia {base} GROUP BY 1 HAVING count(*) >= 3 ORDER BY 1 DESC LIMIT 1",
+        (setor_base, codigo)).fetchone()
+    if data is None:
+        return {**vazio, "alertas": [f"Não há companhias suficientes do setor {setor_base} com {nome} calculado."]}
+    data = data[0]
+    sentido = "DESC" if ordem == "maior" else "ASC"
+    linhas = conn.execute(
+        f"SELECT c.denominacao, v.valor {base} AND v.dt_referencia = %s ORDER BY v.valor {sentido}, c.denominacao",
+        (setor_base, codigo, data)).fetchall()
+    ordenados = sorted(float(v) for _, v in linhas)
+    meio = len(ordenados) // 2
+    mediana = ordenados[meio] if len(ordenados) % 2 else (ordenados[meio - 1] + ordenados[meio]) / 2
+    primeiros = linhas[:limite]
+    tabela = Tabela(
+        titulo=f"{nome}: {'maiores' if ordem == 'maior' else 'menores'} valores em {setor_base} ({data.year})",
+        colunas=["Posição", "Companhia", nome],
+        linhas=[[f"{n}º", cia, formatar(valor, unidade)] for n, (cia, valor) in enumerate(primeiros, start=1)],
+    )
+    grafico = Grafico(tipo="barras", titulo=tabela.titulo, unidade=unidade,
+                      pontos=[{"rotulo": cia, "valor": float(valor)} for cia, valor in primeiros])
+    fonte = _fonte_dos_indicadores(
+        f"Indicadores calculados pelo Empresômetro IA a partir das demonstrações (DFP) enviadas à CVM pelas "
+        f"companhias ativas do setor {setor_base}.", data)
+    return {"indicadores": [], "graficos": [grafico], "tabelas": [tabela], "fontes": [fonte], "alertas": [],
+            "periodo": f"Exercício de {data.year}", "indicador": nome, "companhias_no_setor": len(linhas),
+            "mediana": formatar(mediana, unidade)}
 
 
 def trechos_dos_documentos(conn: psycopg.Connection, companhia: dict, consulta: str, codificar=None,

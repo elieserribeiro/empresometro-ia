@@ -62,6 +62,12 @@ def main(argv: list[str] | None = None) -> int:
         for i in resposta.indicadores:
             mediana = f"  (mediana do setor: {i.texto_mediana})" if i.texto_mediana else ""
             print(f"  {i.nome}: {i.texto}{mediana}")
+    if not resposta.indicadores:
+        for tabela in resposta.tabelas:
+            print(f"\n{tabela.titulo}:")
+            larguras = [max(len(str(c)) for c in coluna) for coluna in zip(tabela.colunas, *tabela.linhas)]
+            for linha in [tabela.colunas] + tabela.linhas:
+                print("  " + "  ".join(str(c)[:38].ljust(min(l, 38)) for c, l in zip(linha, larguras)))
     print(f"\nAnálise:\n{resposta.analise}")
     if resposta.alertas:
         print("\nPontos de atenção:")

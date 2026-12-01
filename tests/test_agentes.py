@@ -155,6 +155,38 @@ def test_fluxo_completo_e_api():
         resposta = responder(conn, modelo, "Qual o ROE da Alfa Energia?")
         assert "TRECHO" not in modelo.recebido[0] and resposta.consulta_documental is None
 
+        # Comparação: duas companhias lado a lado, no exercício comum, só com os indicadores pedidos.
+        comparacao = Interpretacao(intencao="comparacao", companhias=["Alfa Energia", "Eletro 1", "Fantasma"],
+                                   indicadores=["ROE", "INVENTADO"])
+        modelo = ModeloSimulado(comparacao, ["Em 2025 o ROE da ALFA foi de 12,8% e o da ELETRO 1, de 13,8% [F1]."])
+        resposta = responder(conn, modelo, "Compare o ROE da Alfa Energia, da Eletro 1 e da Fantasma")
+        assert resposta.titulo == "Comparação: ALFA ENERGIA S.A. e ELETRO 1 S.A." and resposta.tipo == "comparacao"
+        assert resposta.tabelas[0].colunas == ["Indicador", "ALFA ENERGIA S.A.", "ELETRO 1 S.A."]
+        assert resposta.tabelas[0].linhas == [["ROE (retorno sobre o patrimônio)", "12,8%", "13,8%"]]
+        assert resposta.graficos[0].pontos[1] == {"rotulo": "ELETRO 1 S.A.", "valor": 13.8}
+        assert resposta.auditoria.aprovada and any("Fantasma" in a for a in resposta.alertas)
+        assert resposta.companhia is None and resposta.periodo == "Exercício de 2025"
+        uma_so = Interpretacao(intencao="comparacao", companhias=["Alfa Energia"])
+        resposta = responder(conn, ModeloSimulado(uma_so, []), "Compare a Alfa")
+        assert "ao menos duas companhias" in resposta.analise and resposta.uso["chamadas"] == 1
+
+        # Ranking: setor reconhecido por palavra parecida, maiores e menores valores, mediana do setor.
+        assert ferramentas.identificar_setor(conn, "setor elétrico") == ["Energia Elétrica"]
+        assert ferramentas.identificar_setor(conn, "mineração") == []
+        pedido = Interpretacao(intencao="ranking", setor="empresas de energia elétrica", indicadores=["ROE"])
+        modelo = ModeloSimulado(pedido, ["A ELETRO 5 lidera com ROE de 17,8%, acima da mediana de 15,3% [F1]."])
+        resposta = responder(conn, modelo, "Quais empresas de energia elétrica têm o maior ROE?")
+        assert resposta.titulo == "Ranking: Energia Elétrica" and resposta.auditoria.aprovada
+        assert resposta.tabelas[0].linhas[0] == ["1º", "ELETRO 5 S.A.", "17,8%"] and len(resposta.tabelas[0].linhas) == 6
+        assert "mediana do setor é 15,3%" in modelo.recebido[0] and "6 companhias ativas" in modelo.recebido[0]
+        menores = Interpretacao(intencao="ranking", setor="energia", ordem="menor")
+        modelo = ModeloSimulado(menores, ["O menor ROE é o da ALFA, de 12,8% [F1]."])
+        resposta = responder(conn, modelo, "Quais as piores empresas de energia?")
+        assert resposta.tabelas[0].linhas[0][1] == "ALFA ENERGIA S.A." and "usei o ROE" in " ".join(resposta.alertas)
+        sem_setor = Interpretacao(intencao="ranking", setor="mineração")
+        resposta = responder(conn, ModeloSimulado(sem_setor, []), "Maiores mineradoras?")
+        assert resposta.titulo == "Setor não identificado" and "Energia Elétrica" in resposta.analise
+
         # Duas reprovações: a resposta sai com o aviso da conferência.
         modelo = ModeloSimulado(interpretacao, ["Lucro de 77,7% [F1].", "Lucro de 88,8% [F1]."])
         resposta = responder(conn, modelo, "Como está a Alfa Energia?")
@@ -174,6 +206,13 @@ def test_fluxo_completo_e_api():
             indicadores = cliente.get("/v1/companies/1000/indicators").json()
             assert indicadores["companhia"]["denominacao"] == "ALFA ENERGIA S.A." and len(indicadores["indicadores"]) == 2
             assert cliente.get("/v1/companies/9999/indicators").status_code == 404
+            comparacao = cliente.post("/v1/compare", json={"companhias": [1000, 1001], "indicadores": ["ROE"]}).json()
+            assert comparacao["tabelas"][0]["linhas"] == [["ROE (retorno sobre o patrimônio)", "12,8%", "13,8%"]]
+            assert cliente.post("/v1/compare", json={"companhias": [1000]}).status_code == 422
+            assert cliente.post("/v1/compare", json={"companhias": [1000, 9999]}).status_code == 404
+            ranking = cliente.get("/v1/rankings", params={"setor": "energia", "ordem": "menor", "limite": 2}).json()
+            assert ranking["setor"] == "Energia Elétrica" and len(ranking["tabelas"][0]["linhas"]) == 2
+            assert cliente.get("/v1/rankings", params={"setor": "mineração"}).status_code == 404
             consulta = cliente.post("/v1/query", json={"pergunta": "Como está a Alfa Energia?"})
             assert consulta.status_code == 200 and consulta.json()["auditoria"]["aprovada"] is True
             assert cliente.post("/v1/query", json={"pergunta": "a"}).status_code == 422

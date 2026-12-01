@@ -10,7 +10,18 @@ from pydantic import BaseModel, Field
 class Interpretacao(BaseModel):
     """O que o modelo de linguagem entendeu da pergunta. Não contém resposta, só o roteiro."""
 
-    companhia: str | None = Field(None, description="Nome da companhia citada na pergunta, como o usuário escreveu.")
+    intencao: Literal["empresa", "comparacao", "ranking"] = Field(
+        "empresa", description="empresa: pergunta sobre uma companhia; comparacao: compara duas ou mais companhias "
+                               "citadas pelo nome; ranking: pede as maiores, menores ou melhores companhias de um setor.")
+    companhia: str | None = Field(None, description="Nome da companhia citada (a primeira, se houver várias).")
+    companhias: list[str] = Field(
+        default_factory=list, description="Todas as companhias citadas, como o usuário escreveu; usado na comparação.")
+    setor: str | None = Field(None, description="Setor de atividade citado na pergunta; usado no ranking.")
+    indicadores: list[str] = Field(
+        default_factory=list, description="Códigos dos indicadores pedidos, da lista fornecida; vazio se a pergunta "
+                                          "não cita nenhum.")
+    ordem: Literal["maior", "menor"] = Field(
+        "maior", description="No ranking: 'maior' para os maiores valores primeiro, 'menor' para os menores.")
     tipo: Literal["financeira", "documental", "ambas"] = Field(
         "ambas", description="financeira: pede números e indicadores; documental: pede o que a companhia declarou "
                              "em documentos (riscos, eventos, pareceres, estratégia); ambas: visão geral da companhia.")
@@ -47,7 +58,7 @@ class Grafico(BaseModel):
     tipo: str                         # 'barras' ou 'linha'
     titulo: str
     unidade: str
-    pontos: list[dict]                # [{"periodo": "2024", "valor": 12.8}]
+    pontos: list[dict]                # [{"rotulo": "2024", "valor": 12.8}]
     fonte_id: str = "F1"
 
 
