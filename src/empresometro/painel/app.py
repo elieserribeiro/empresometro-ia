@@ -32,74 +32,85 @@ def enviar(pergunta: str) -> None:
 
 
 def caixa_de_pergunta() -> None:
-    html('<span class="emp-rotulo">Tire suas dúvidas</span>')
-    with st.form("pergunta", clear_on_submit=True):
-        texto = st.text_input("Sua pergunta", max_chars=500,
-                              placeholder="Pergunte sobre uma empresa, um setor ou um indicador")
-        if st.form_submit_button("Perguntar", type="primary", width="stretch"):
+    """Caixa grande, logo abaixo do título, como nos assistentes de conversa."""
+    with st.form("pergunta", clear_on_submit=True, border=False):
+        campo, botao = st.columns([7, 1], gap="small", vertical_alignment="bottom")
+        with campo:
+            texto = st.text_input("Sua pergunta", max_chars=500, label_visibility="collapsed",
+                                  placeholder="Pergunte sobre uma empresa, um setor ou um indicador")
+        with botao:
+            enviado = st.form_submit_button("Perguntar", type="primary", width="stretch")
+        if enviado:
             enviar(texto)
-    st.caption("As respostas usam dados públicos da CVM, do Banco Central e do IBGE. "
-               "O Empresômetro IA não faz recomendações de investimento.")
+    html('<p class="emp-rodape">As respostas usam dados públicos da CVM, do Banco Central e do IBGE. '
+         'O Empresômetro IA não faz recomendações de investimento.</p>')
 
 
-def botoes(perguntas: list[str], prefixo: str) -> None:
+def botoes(perguntas: list[str], prefixo: str, colunas: int = 1) -> None:
+    grade = st.columns(colunas) if colunas > 1 else [st.container()]
     for n, pergunta in enumerate(perguntas):
-        st.button(pergunta, key=f"{prefixo}-{n}", on_click=enviar, args=(pergunta,), width="stretch")
+        with grade[n % len(grade)]:
+            st.button(pergunta, key=f"{prefixo}-{n}", on_click=enviar, args=(pergunta,), width="stretch")
 
 
 def desenhar(resposta: dict) -> None:
-    html(componentes.rotulo(1, "Pergunta e contexto") + componentes.contexto(resposta))
+    """Os espaços, numerados na ordem em que aparecem. Em pergunta sobre documentos, a análise e as
+    fontes vêm antes dos números."""
+    numero = iter(range(1, 8))
+
+    def numeros() -> None:
+        if resposta.get("indicadores"):
+            html(componentes.rotulo(next(numero), "Indicadores-chave") + componentes.indicadores(resposta["indicadores"]))
+        graficos = [g for g in resposta.get("graficos", [])
+                    if any(p.get("valor") is not None for p in g.get("pontos", []))]
+        if graficos:
+            html(componentes.rotulo(next(numero), "Gráficos"))
+            largos = [g for g in graficos if any(len(str(p["rotulo"])) > 12 for p in g["pontos"])]
+            colunas = st.columns(1 if largos or len(graficos) == 1 else 2)
+            for n, grafico in enumerate(graficos):
+                with colunas[n % len(colunas)]:
+                    st.plotly_chart(componentes.figura(grafico), width="stretch",
+                                    config={"displayModeBar": False}, key=f"grafico-{n}")
+        if resposta.get("tabelas"):
+            html(componentes.rotulo(next(numero), "Tabela analítica") + "".join(
+                f'<div class="emp-cartao">{componentes.tabela(t)}</div>' for t in resposta["tabelas"]))
+
+    def texto() -> None:
+        if resposta.get("analise") or resposta.get("alertas"):
+            html(componentes.rotulo(next(numero), "Análise e pontos de atenção")
+                 + componentes.analise(resposta.get("analise", ""), resposta.get("alertas", [])))
+        if resposta.get("fontes"):
+            html(componentes.rotulo(next(numero), "Evidências e fontes") + componentes.fontes(resposta["fontes"]))
+
+    html(componentes.rotulo(next(numero), "Pergunta e contexto") + componentes.contexto(resposta))
     html(componentes.conferencia(resposta))
-    if resposta.get("indicadores"):
-        html(componentes.rotulo(2, "Indicadores-chave") + componentes.indicadores(resposta["indicadores"]))
-    graficos = [g for g in resposta.get("graficos", []) if any(p.get("valor") is not None for p in g.get("pontos", []))]
-    if graficos:
-        html(componentes.rotulo(3, "Gráficos"))
-        largos = [g for g in graficos if any(len(str(p["rotulo"])) > 12 for p in g["pontos"])]
-        colunas = st.columns(1 if largos or len(graficos) == 1 else 2)
-        for n, grafico in enumerate(graficos):
-            with colunas[n % len(colunas)]:
-                st.plotly_chart(componentes.figura(grafico),
-                                width="stretch", config={"displayModeBar": False}, key=f"grafico-{n}")
-    if resposta.get("tabelas"):
-        html(componentes.rotulo(4, "Tabela analítica") + "".join(
-            f'<div class="emp-cartao">{componentes.tabela(t)}</div>' for t in resposta["tabelas"]))
-    if resposta.get("analise") or resposta.get("alertas"):
-        html(componentes.rotulo(5, "Análise e pontos de atenção")
-             + componentes.analise(resposta.get("analise", ""), resposta.get("alertas", [])))
-    if resposta.get("fontes"):
-        html(componentes.rotulo(6, "Evidências e fontes") + componentes.fontes(resposta["fontes"]))
+    for parte in ((texto, numeros) if resposta.get("tipo") == "documental" else (numeros, texto)):
+        parte()
     if resposta.get("sugestoes"):
-        html(componentes.rotulo(7, "Aprofundar"))
-        botoes(resposta["sugestoes"], "sugestao")
+        html(componentes.rotulo(next(numero), "Aprofundar"))
+        botoes(resposta["sugestoes"], "sugestao", colunas=min(3, len(resposta["sugestoes"])))
 
 
 def principal() -> None:
     st.set_page_config(page_title="Empresômetro IA", layout="wide", initial_sidebar_state="collapsed")
     html(componentes.ESTILO + componentes.TOPO)
-    with st.container(key="corpo"):
-        esquerda, direita = st.columns([2.4, 1], gap="medium")
-    with direita, st.container(key="caixa"):
+    with st.container(key="caixa"):
         caixa_de_pergunta()
-    with esquerda:
-        pendente = st.session_state.pop("pendente", None)
-        if pendente:
-            with st.spinner(f"Consultando os dados para: {pendente}"):
-                try:
-                    st.session_state["resposta"] = cliente.perguntar(pendente)
-                    st.session_state.pop("erro", None)
-                except cliente.ApiIndisponivel as erro:
-                    st.session_state["erro"] = str(erro)
-        if st.session_state.get("erro"):
-            st.error(st.session_state["erro"])
-        if st.session_state.get("resposta"):
-            desenhar(st.session_state["resposta"])
-        elif not st.session_state.get("erro"):
-            html('<div class="emp-cartao"><span class="titulo" role="heading" aria-level="2">Faça uma pergunta '
-                 'para montar o painel</span>'
-                 '<p class="emp-pergunta">O painel escolhe os indicadores, os gráficos, as tabelas e as fontes '
-                 'conforme a pergunta. Comece por um dos exemplos ou escreva a sua ao lado.</p></div>')
-            botoes(EXEMPLOS, "exemplo")
+    pendente = st.session_state.pop("pendente", None)
+    if pendente:
+        with st.spinner(f"Consultando os dados para: {pendente}"):
+            try:
+                st.session_state["resposta"] = cliente.perguntar(pendente)
+                st.session_state.pop("erro", None)
+            except cliente.ApiIndisponivel as erro:
+                st.session_state["erro"] = str(erro)
+    if st.session_state.get("erro"):
+        st.error(st.session_state["erro"])
+    if st.session_state.get("resposta"):
+        desenhar(st.session_state["resposta"])
+    elif not st.session_state.get("erro"):
+        html('<span class="emp-rotulo">Experimente uma destas perguntas</span>')
+        botoes(EXEMPLOS, "exemplo", colunas=2)
 
 
 principal()

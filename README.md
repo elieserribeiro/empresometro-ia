@@ -200,7 +200,7 @@ O painel (Streamlit e Plotly, em `src/empresometro/painel/`) faz a pergunta à A
 docker compose --profile agentes up --build painel      # http://localhost:8501
 ```
 
-O comando sobe também o banco e a API, e o painel só inicia depois que a API está pronta. Nesta primeira fatia o painel responde a uma pergunta por vez; o histórico da conversa vem na próxima.
+O comando sobe também o banco e a API, e o painel só inicia depois que a API está pronta. A caixa de pergunta fica logo abaixo do título. Nesta primeira fatia o painel responde a uma pergunta por vez; o histórico da conversa vem na próxima.
 
 ## Direitos
 

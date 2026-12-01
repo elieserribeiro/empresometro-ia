@@ -99,23 +99,32 @@ def test_tela_completa(monkeypatch):
         perguntas.append(pergunta)
         if "erro" in pergunta:
             raise cliente.ApiIndisponivel("Não foi possível falar com a API.")
-        return {**RESPOSTA, "pergunta": pergunta}
+        return {**RESPOSTA, "pergunta": pergunta, "tipo": "documental" if "documental" in pergunta else "ambas"}
 
     monkeypatch.setattr(cliente, "perguntar", api_simulada)
     tela = AppTest.from_file(APP, default_timeout=30).run()
     assert not tela.exception
-    assert any("Faça uma pergunta" in m.value for m in tela.markdown)
+    assert any("Experimente uma destas perguntas" in m.value for m in tela.markdown)
     assert len(tela.button) == 5                         # quatro exemplos e o botão de perguntar
 
     # Pergunta digitada: os sete espaços aparecem.
     tela.text_input[0].set_value("  Como está   a Alfa? ")
     next(b for b in tela.button if b.label == "Perguntar").click().run()
-    assert not tela.exception and perguntas == ["Como está a Alfa?"]
+    assert not tela.exception and perguntas == ["Como está a Alfa?"], tela.exception
     pagina = " ".join(m.value for m in tela.markdown)
     for espaco in ("1 · Pergunta e contexto", "2 · Indicadores-chave", "3 · Gráficos", "4 · Tabela analítica",
                    "5 · Análise e pontos de atenção", "6 · Evidências e fontes", "7 · Aprofundar"):
         assert espaco in pagina, espaco
     assert "Raio-X: ALFA ENERGIA S.A." in pagina and len(tela.get("plotly_chart")) == 1
+
+    # Pergunta sobre documentos: a análise e as fontes vêm antes dos números.
+    tela.text_input[0].set_value("documental")
+    next(b for b in tela.button if b.label == "Perguntar").click().run()
+    pagina = " ".join(m.value for m in tela.markdown)
+    assert "2 · Análise e pontos de atenção" in pagina and "3 · Evidências e fontes" in pagina
+    assert "4 · Indicadores-chave" in pagina and "7 · Aprofundar" in pagina
+    tela.text_input[0].set_value("Como está a Alfa?")
+    next(b for b in tela.button if b.label == "Perguntar").click().run()
 
     # Sugestão de aprofundamento vira a próxima pergunta.
     sugestao = next(b for b in tela.button if b.label == "Compare a Alfa com a Eletro 1")

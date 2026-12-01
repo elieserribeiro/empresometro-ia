@@ -19,7 +19,7 @@ ESTILO = """
 @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
 html, body, [class*="st-"], .stMarkdown { font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
 .stApp { background: #f3f5f8; color: #14213a; }
-.block-container { max-width: 1360px; padding-top: 1.2rem; padding-bottom: 3rem; }
+.block-container { max-width: 1180px; padding-top: 1.2rem; padding-bottom: 3rem; }
 header[data-testid="stHeader"] { background: transparent; }
 .emp-topo { background: #14213a; color: #fff; border-radius: 12px; padding: 16px 22px; margin-bottom: 14px; }
 .emp-topo .marca { font-family: Archivo, sans-serif; font-size: 22px; font-weight: 700; display: block; color: #fff; }
@@ -33,7 +33,7 @@ header[data-testid="stHeader"] { background: transparent; }
 .emp-selo.alerta { background: #fde2e2; color: #8a1c1c; font-weight: 600; }
 .emp-selo.ok { background: #dcf3e6; color: #17643f; }
 .emp-selo.aviso { background: #fdeecb; color: #6b4500; }
-.emp-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.emp-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
 .emp-indicador { background: #fff; border: 1px solid #d9dfe8; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
 .emp-indicador .nome { font-size: 13px; color: #55627a; }
 .emp-indicador .valor { font-family: Archivo, sans-serif; font-size: 26px; font-weight: 600; color: #14213a; }
@@ -56,11 +56,22 @@ header[data-testid="stHeader"] { background: transparent; }
 .emp-rodape { font-size: 12.5px; color: #55627a; margin-top: 4px; }
 div.stButton > button { min-height: 44px; border-radius: 8px; border: 1px solid #1f4e8c; color: #1f4e8c; background: #fff; }
 div.stButton > button:hover { background: #e3ecf8; color: #163a69; border-color: #163a69; }
-div[data-testid="stForm"] { background: #fff; border: 1px solid #d9dfe8; border-radius: 12px; }
-div[data-testid="stForm"] button { background: #1f4e8c; color: #fff; border-color: #1f4e8c; }
-div[data-testid="stForm"] button:hover { background: #163a69; color: #fff; }
-/* Em telas estreitas a caixa de pergunta vem antes do painel. */
-@media (max-width: 640px) { .st-key-corpo div[data-testid="stHorizontalBlock"]:has(.st-key-caixa) { flex-direction: column-reverse; } }
+/* Caixa de pergunta: grande, logo abaixo do título. */
+.st-key-caixa { background: #fff; border: 1px solid #c3ccd9; border-radius: 16px; padding: 16px 16px 14px; gap: 0.5rem;
+  box-shadow: 0 2px 10px rgba(20, 33, 58, 0.06); margin-bottom: 4px; }
+.st-key-caixa div[data-testid="stForm"] { border: 0; padding: 0; }
+.st-key-caixa div[data-testid="stTextInput"], .st-key-caixa div[data-testid="stTextInput"] > div,
+.st-key-caixa div[data-testid="stTextInputRootElement"] { height: 60px !important; min-height: 60px; }
+.st-key-caixa div[data-testid="stTextInputRootElement"] { border: 1.5px solid #8a96ab !important; border-radius: 12px !important; background: #fff !important; }
+.st-key-caixa div[data-testid="stTextInputRootElement"]:focus-within { border-color: #1f4e8c !important; }
+.st-key-caixa input { font-size: 18px !important; padding: 0 16px !important; color: #14213a !important; height: 100% !important; background: #fff !important; }
+.st-key-caixa input::placeholder { color: #6b7890 !important; opacity: 1; }
+.st-key-caixa div[data-testid="stFormSubmitButton"] button, .st-key-caixa div[data-testid="stFormSubmitButton"] button:focus {
+  min-height: 60px; border-radius: 12px; background: #1f4e8c !important; color: #fff !important;
+  border: 1px solid #1f4e8c !important; font-weight: 600; }
+.st-key-caixa div[data-testid="stFormSubmitButton"] button p { font-size: 16px; color: #fff !important; }
+.st-key-caixa div[data-testid="stFormSubmitButton"] button:hover { background: #163a69 !important; }
+.st-key-caixa p.emp-rodape { margin: 10px 2px 12px !important; font-size: 12.5px !important; line-height: 1.4; }
 </style>
 """
 
