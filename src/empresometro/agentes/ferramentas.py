@@ -276,7 +276,14 @@ def ranking(conn: psycopg.Connection, setor_base: str, codigo: str | None = None
         f"{base} AND v.dt_referencia = %s ORDER BY v.valor {sentido}, c.denominacao",
         (setor_base, codigo, data)).fetchall()
     alertas = []
-    mediana_setor, total_setor = _mediana([float(v) for _, v, _ in linhas]), len(linhas)
+    # A mediana do setor segue a mesma regra do raio-X e da macroeconomia: todas as companhias que
+    # entregaram demonstração naquele exercício, mesmo as que tiveram o registro cancelado depois.
+    do_setor = [float(v) for (v,) in conn.execute(
+        "SELECT v.valor FROM indicador_valor v JOIN companhia c ON c.id = v.companhia_id "
+        "JOIN setor s ON s.id = c.setor_id WHERE s.setor_base = %s AND v.codigo = %s AND v.periodo = 'ANUAL' "
+        "AND v.valor IS NOT NULL AND extract(year FROM v.dt_referencia) = %s",
+        (setor_base, codigo, data.year)).fetchall()]
+    mediana_setor, total_setor = _mediana(do_setor), len(do_setor)
     if unidade != "R$":
         # Índices de companhias muito pequenas distorcem o ranking (um patrimônio mínimo gera um ROE
         # enorme). Entram só as companhias com receita igual ou acima da mediana do setor.

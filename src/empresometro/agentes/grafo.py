@@ -206,11 +206,10 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
             return {"titulo": f"Ranking: {setor}", "problema": dados["alertas"][0]}
         tabela = dados["tabelas"][0]
         fatos = [f"RANKING [F1] — {tabela.titulo}.",
-                 f"O setor tem {dados['companhias_no_setor']} companhias ativas com esse indicador; "
-                 f"a mediana do setor inteiro é {dados['mediana_setor']}."
-                 + ("" if dados["companhias_no_ranking"] == dados["companhias_no_setor"] else
-                    f" O ranking considera {dados['companhias_no_ranking']} delas (as de maior receita); "
-                    f"a mediana dessas é {dados['mediana']}."),
+                 f"{dados['companhias_no_setor']} companhias do setor reportaram esse indicador no exercício; "
+                 f"a mediana do setor inteiro é {dados['mediana_setor']}. "
+                 f"O ranking considera {dados['companhias_no_ranking']} companhias com registro ativo"
+                 + (" e maior receita" if dados["alertas"] else "") + f"; a mediana dessas é {dados['mediana']}.",
                  "Colunas: " + " | ".join(tabela.colunas)] + ["- " + " | ".join(linha) for linha in tabela.linhas]
         alertas = list(estado.get("alertas", []))
         if len(setores) > 1:
