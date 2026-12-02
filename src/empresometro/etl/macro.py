@@ -54,7 +54,9 @@ def _obter_json(url: str, tentativas: int = 3, timeout: int = 90):
     ultimo_erro: Exception | None = None
     for tentativa in range(1, tentativas + 1):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+            # "no-cache": em 02/12/2026 o SGS respondeu "304 Not Modified" a um pedido sem condição alguma.
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json",
+                                                       "Cache-Control": "no-cache", "Pragma": "no-cache"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except Exception as erro:  # noqa: BLE001
