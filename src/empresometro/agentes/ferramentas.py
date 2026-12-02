@@ -13,6 +13,7 @@ import unicodedata
 import psycopg
 
 from ..documentos import busca
+from . import rastreio
 from .contratos import Fonte, Grafico, IndicadorPainel, Tabela
 from .formato import formatar
 
@@ -479,9 +480,12 @@ def trechos_dos_documentos(conn: psycopg.Connection, companhia: dict, consulta: 
 
     `primeiro` permite continuar a numeração quando há trechos de mais de uma companhia.
     """
-    vetor = codificar(consulta) if codificar is not None else None
+    vetor = None
+    if codificar is not None:
+        with rastreio.etapa("codificar a pergunta"):
+            vetor = codificar(consulta)
     achados = busca.buscar(conn, consulta, vetor=vetor, filtros=busca.Filtros(companhias=[companhia["id"]]),
-                           limite=limite)
+                           limite=limite, medir=rastreio.etapa)
     fontes = []
     for numero, r in enumerate(achados, start=primeiro):
         descricao, data = f"{r.categoria or r.fonte}: {r.titulo}", r.dt_referencia

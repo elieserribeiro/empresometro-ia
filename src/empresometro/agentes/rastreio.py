@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import logging
 import os
+from contextlib import contextmanager
 
 registrador = logging.getLogger(__name__)
 NOME_DO_RASTRO = "pergunta"
@@ -58,6 +59,29 @@ def configuracao(origem: str, sessao: str | None = None) -> dict:
     except Exception:  # noqa: BLE001
         registrador.exception("Não foi possível preparar o rastreamento desta pergunta.")
         return {}
+
+
+@contextmanager
+def etapa(nome: str):
+    """Marca uma sub-etapa dentro do nó em execução (por exemplo, "busca por significado").
+
+    Com o rastreamento desligado não faz nada. Um erro do Langfuse ao abrir a etapa não interrompe o trabalho.
+    """
+    aberta = None
+    if _cliente is not None:
+        try:
+            aberta = _cliente.start_as_current_observation(name=nome, as_type="span")
+            aberta.__enter__()
+        except Exception:  # noqa: BLE001
+            aberta = None
+    try:
+        yield
+    finally:
+        if aberta is not None:
+            try:
+                aberta.__exit__(None, None, None)
+            except Exception:  # noqa: BLE001
+                pass
 
 
 def enviar_pendentes() -> None:

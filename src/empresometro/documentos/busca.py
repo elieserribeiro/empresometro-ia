@@ -10,6 +10,7 @@ Formulário de Referência repete textos de um ano para o outro.
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 import datetime as dt
 import re
 import unicodedata
@@ -330,16 +331,27 @@ def reduzir_repeticoes(resultados: list[Resultado], limite: int,
 def buscar(conn: psycopg.Connection, consulta: str, vetor=None, filtros: Filtros | None = None,
            limite: int = 8, candidatos: int = CANDIDATOS, por_palavras: bool = True,
            constante: int = CONSTANTE_RRF, pesos: tuple[float, float] = PESOS,
-           com_titulo: bool = True) -> list[Resultado]:
+           com_titulo: bool = True, medir=None) -> list[Resultado]:
     """Busca híbrida quando o vetor da pergunta é informado; sem ele, somente textual.
 
     Com `por_palavras=False` e um vetor, devolve somente a lista da busca por significado.
+    `medir` é opcional: uma função que recebe o nome de cada lista e devolve um gerenciador de
+    contexto, usada para medir o tempo de cada uma (rastreamento).
     """
-    textual = buscar_textual(conn, consulta, filtros, candidatos) if por_palavras else []
-    vetorial = buscar_vetorial(conn, vetor, filtros, candidatos) if vetor is not None else []
-    titulo = buscar_por_titulo(conn, consulta, vetor, filtros, candidatos) if por_palavras and com_titulo else []
-    fundidos = fundir(textual, vetorial, constante, pesos, titulo)
-    return reduzir_repeticoes(fundidos, limite, anos=anos_da_consulta(consulta))
+    medir = medir or (lambda nome: nullcontext())
+    textual, vetorial, titulo = [], [], []
+    if por_palavras:
+        with medir("busca por palavras"):
+            textual = buscar_textual(conn, consulta, filtros, candidatos)
+    if vetor is not None:
+        with medir("busca por significado"):
+            vetorial = buscar_vetorial(conn, vetor, filtros, candidatos)
+    if por_palavras and com_titulo:
+        with medir("busca pelo título"):
+            titulo = buscar_por_titulo(conn, consulta, vetor, filtros, candidatos)
+    with medir("fusão e remoção de repetidos"):
+        fundidos = fundir(textual, vetorial, constante, pesos, titulo)
+        return reduzir_repeticoes(fundidos, limite, anos=anos_da_consulta(consulta))
 
 
 def identificar_companhias(conn: psycopg.Connection, termos: list[str]) -> list[tuple[int, str]]:

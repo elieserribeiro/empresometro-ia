@@ -557,6 +557,15 @@ def test_fluxo_completo_e_api(monkeypatch):
             assert raiz.parent is None and etapas["redigir"].parent is not None
             assert raiz.attributes["session.id"] == "conversa-de-teste" and "api" in raiz.attributes["langfuse.trace.tags"]
             assert len({e.context.trace_id for e in etapas.values()}) == 1 and resposta.auditoria.aprovada
+            # A coleta aparece aberta em sub-etapas, para mostrar onde o tempo é gasto.
+            assert etapas["indicadores da companhia"].parent.span_id == etapas["coletar"].context.span_id
+            memoria.clear()
+            modelo = ModeloSimulado(documental, ["A Companhia ajuizou pedido de recuperação judicial [D1]."])
+            responder(conn, modelo, "O que a Alfa Energia divulgou sobre recuperação judicial?")
+            rastreio.enviar_pendentes()
+            nomes = {e.name for e in memoria.get_finished_spans()}
+            assert {"busca por palavras", "busca pelo título", "fusão e remoção de repetidos"} <= nomes
+            assert "busca por significado" not in nomes         # nos testes não há modelo de embeddings
         finally:
             rastreio.desligar()
         assert not rastreio.ativo()

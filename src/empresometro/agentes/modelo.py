@@ -10,6 +10,7 @@ Os agentes usam só os dois métodos abaixo, o que permite trocar o provedor e t
 
 from __future__ import annotations
 
+import contextvars
 import os
 from typing import Protocol, TypeVar
 
@@ -65,12 +66,29 @@ class ModeloLangChain:
         self.uso["tokens_saida"] += medida.get("output_tokens", 0)
 
     def estruturado(self, esquema: type[T], sistema: str, usuario: str) -> T:
-        saida = self._chat.with_structured_output(esquema, include_raw=True).invoke(
-            [("system", sistema), ("human", usuario)])
+        saida = self._estruturar(self._chat.with_structured_output(esquema, include_raw=True),
+                                 [("system", sistema), ("human", usuario)])
         self._contar(saida.get("raw"))
         if saida.get("parsed") is None:
             raise ValueError(f"O modelo não devolveu a estrutura esperada: {saida.get('parsing_error')}")
         return saida["parsed"]
+
+    @staticmethod
+    def _estruturar(cadeia, mensagens) -> dict:
+        """Chama o modelo e converte a resposta na estrutura pedida.
+
+        A cadeia do LangChain faz isso em vários passos internos (RunnableSequence, RunnableParallel...),
+        e cada um apareceria como uma etapa no rastreamento. Aqui a chamada ao modelo é feita à parte,
+        e só ela é rastreada; a conversão roda fora do rastreamento. Se a biblioteca mudar de formato,
+        vale a chamada comum.
+        """
+        try:
+            chamada, conversao = cadeia.steps[0].steps__["raw"], cadeia.steps[1]
+        except (AttributeError, IndexError, KeyError, TypeError):
+            return cadeia.invoke(mensagens)
+        bruto = chamada.invoke(mensagens)
+        # Um contexto novo não herda os rastreadores da chamada em curso.
+        return contextvars.Context().run(conversao.invoke, {"raw": bruto})
 
     def texto(self, sistema: str, usuario: str) -> str:
         mensagem = self._chat.invoke([("system", sistema), ("human", usuario)])

@@ -284,7 +284,8 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
         companhia, interpretacao = estado["companhia"], estado["interpretacao"]
         # Os indicadores são sempre lidos, para os cartões do painel; o redator só os recebe
         # quando a pergunta é financeira ou geral.
-        dados = ferramentas.raio_x(conn, companhia)
+        with rastreio.etapa("indicadores da companhia"):
+            dados = ferramentas.raio_x(conn, companhia)
         consulta = interpretacao.consulta_documental if interpretacao.tipo != "financeira" else None
         documentos = []
         if consulta:
