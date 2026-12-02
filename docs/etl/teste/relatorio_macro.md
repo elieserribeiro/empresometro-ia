@@ -2,7 +2,6 @@
 
 | Fonte | Código | Série | Unidade | Periodicidade | Valores | Primeira data | Última data | Último valor |
 |---|---|---|---|---|---|---|---|---|
-| BCB SGS | 432 | Taxa Selic: meta definida pelo Copom | % a.a. | diária | 3989 | 2016-01-01 | 2026-12-02 | 13.75 |
 | BCB SGS | 4189 | Taxa Selic acumulada no mês, anualizada | % a.a. | mensal | 132 | 2016-01-01 | 2026-12-01 | 13.65 |
 | BCB SGS | 4391 | CDI acumulado no mês | % a.m. | mensal | 132 | 2016-01-01 | 2026-12-01 | 0.05 |
 | BCB SGS | 433 | IPCA: variação mensal | % a.m. | mensal | 130 | 2016-01-01 | 2026-10-01 | 0.14 |
@@ -10,9 +9,9 @@
 | BCB SGS | 188 | INPC: variação mensal | % a.m. | mensal | 130 | 2016-01-01 | 2026-10-01 | 0.22 |
 | BCB SGS | 189 | IGP-M: variação mensal | % a.m. | mensal | 131 | 2016-01-01 | 2026-11-01 | 1.24 |
 | BCB SGS | 13521 | Meta para a inflação | % a.a. | anual | 11 | 2016-01-01 | 2026-01-01 | 3 |
-| BCB SGS | 1 | Dólar comercial (venda), Ptax | R$/US$ | diária | 2738 | 2016-01-04 | 2026-12-01 | 5.5686 |
-| BCB SGS | 3698 | Dólar comercial (venda), média mensal | R$/US$ | mensal | 130 | 2016-01-01 | 2026-10-01 | 5.1294 |
-| BCB SGS | 21619 | Euro (venda), Ptax | R$/EUR | diária | 2736 | 2016-01-04 | 2026-12-01 | 6.0553 |
+| BCB SGS | 1 | Dólar comercial (venda), Ptax | R$/US$ | diária | 2739 | 2016-01-04 | 2026-12-02 | 5.5912 |
+| BCB SGS | 3698 | Dólar comercial (venda), média mensal | R$/US$ | mensal | 131 | 2016-01-01 | 2026-11-01 | 5.6645 |
+| BCB SGS | 21619 | Euro (venda), Ptax | R$/EUR | diária | 2737 | 2016-01-04 | 2026-12-02 | 6.0698 |
 | BCB SGS | 4380 | PIB mensal em valores correntes | R$ milhões | mensal | 130 | 2016-01-01 | 2026-10-01 | 1173076.4 |
 | BCB SGS | 24363 | IBC-Br: índice de atividade econômica | índice | mensal | 129 | 2016-01-01 | 2026-09-01 | 109.42914 |
 | BCB SGS | 24364 | IBC-Br com ajuste sazonal | índice | mensal | 129 | 2016-01-01 | 2026-09-01 | 109.77734 |
@@ -31,6 +30,12 @@
 
 | Mês | Média mensal publicada (série 3698) | Média calculada da série diária (série 1) |
 |---|---|---|
+| 2026-11 | 5.6645 | 5.6645 |
 | 2026-10 | 5.1294 | 5.1294 |
 | 2026-09 | 5.1447 | 5.1447 |
-| 2026-08 | 5.1532 | 5.1532 |
+
+## Séries não carregadas nesta execução
+
+| Fonte | Código | Série | Erro |
+|---|---|---|---|
+| BCB SGS | 432 | Taxa Selic: meta definida pelo Copom | HTTPError: HTTP Error 304: Not Modified |

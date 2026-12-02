@@ -5,7 +5,7 @@
 | Arquivo | Situação | Documentos | Linhas | Linhas órfãs | Segundos |
 |---|---|---|---|---|---|
 | cad_cia_aberta.csv | carregado | 678 | - | - | 0.1 |
-| itr_cia_aberta_2026.zip | carregado | 2003 | 3384284 | 0 | 59.5 |
+| itr_cia_aberta_2026.zip | carregado | 2003 | 3384284 | 0 | 61.3 |
 
 Linha órfã: linha de demonstração cuja companhia, data e versão não constam do índice do arquivo.
 
