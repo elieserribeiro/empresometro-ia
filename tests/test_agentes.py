@@ -347,6 +347,7 @@ def test_fluxo_completo_e_api(monkeypatch):
         assert fatos.index("TRECHO [D1]") < fatos.index("DOCUMENTOS DE ELETRO 1 S.A.") < fatos.index("TRECHO [D2]")
         assert resposta.tipo == "documental" and resposta.tabelas == [] and resposta.auditoria.aprovada
         assert [f.id for f in resposta.fontes] == ["D1", "D2"] and resposta.titulo.endswith("o que dizem os documentos")
+        assert resposta.fontes[0].descricao.startswith("Alfa: ") and resposta.fontes[1].descricao.startswith("ELETRO 1 S.A.: ")
         assert any("2 primeiras companhias" in a for a in resposta.alertas)
         # Se nenhuma das duas tem documentos sobre o assunto, volta a comparação de números.
         sem = Interpretacao(intencao="comparacao", companhias=["Eletro 2", "Eletro 3"], tipo="documental",

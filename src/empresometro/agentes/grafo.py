@@ -224,6 +224,8 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
                 if not trechos:
                     sem.append(_nome(c))
                     continue
+                for d in trechos:       # com duas companhias, cada fonte diz de qual delas é o documento
+                    d.descricao = f"{_nome(c)}: {d.descricao}"
                 blocos.append(f"DOCUMENTOS DE {_nome(c)}:\n" + "\n".join(_texto_do_documento(d) for d in trechos))
                 documentos += trechos
             if len(achadas) > len(duas):
