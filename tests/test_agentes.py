@@ -283,6 +283,80 @@ def test_fluxo_completo_e_api():
         resposta = responder(conn, modelo, "Como está a Inexistente?")
         assert resposta.titulo == "Companhia não identificada" and resposta.uso["chamadas"] == 1
 
+        # ---- Nome de tela, nome ambíguo, documentos de duas companhias e avisos ----
+        # Nome comercial na tela; o nome de registro continua nas fontes.
+        conn.execute("UPDATE companhia SET nome_comercial = 'Alfa' WHERE id = %s", (alfa,))
+        modelo = ModeloSimulado(Interpretacao(companhia="Alfa Energia", consulta_documental=None), ["O ROE foi de 14,1% [F1]."])
+        resposta = responder(conn, modelo, "Como está a Alfa?")
+        assert resposta.titulo == "Raio-X: Alfa" and resposta.companhia["nome"] == "Alfa"
+        assert resposta.companhia["denominacao"] == "ALFA ENERGIA S.A." and "ALFA ENERGIA S.A." in resposta.fontes[0].descricao
+        assert modelo.recebido[0].startswith("PERGUNTA: Como está a Alfa?\n\nFATOS:\nCOMPANHIA: Alfa;")
+        assert resposta.sugestoes[0] == "Quais são os principais fatores de risco de Alfa?"
+        ranking = ferramentas.ranking(conn, "Energia Elétrica", "ROE", "menor")
+        assert ranking["tabelas"][0].linhas[0][1] == "Alfa"
+        # O título diz quantas companhias entraram, e a resposta avisa que controladas aparecem separadas.
+        assert ranking["tabelas"][0].titulo == ("ROE (retorno sobre o patrimônio): menores valores entre 6 companhias "
+                                                "de Energia Elétrica (2025)")
+        assert any("controladas de um mesmo grupo" in a for a in ranking["alertas"])
+
+        # Nome de tela: comercial quando é utilizável; repetidos numa mesma lista voltam ao nome de registro.
+        assert ferramentas.nome_de_tela("USINAS SID DE MINAS GERAIS S.A.-USIMINAS", " USIMINAS ") == "USIMINAS"
+        assert ferramentas.nome_de_tela("GERDAU S.A.", None) == "GERDAU S.A."
+        assert ferramentas.nome_de_tela("VALE S.A.", "VALE S.A. EM LETRAS MAIORES") == "VALE S.A."
+        assert ferramentas.nomes_distintos([("CPFL PAULISTA", "CPFL"), ("CPFL PIRATININGA", "CPFL"), ("LIGHT S.A.", "Light")]) \
+            == ["CPFL PAULISTA", "CPFL PIRATININGA", "Light"]
+
+        # Nome ambíguo: a de maior receita vem primeiro; com receitas iguais, a que não é holding.
+        holdings = conn.execute("INSERT INTO setor (nome_cvm, setor_base) VALUES ('Emp. Adm. Part. - Metalurgia', "
+                                "'Metalurgia') RETURNING id").fetchone()[0]
+        metalurgia = conn.execute(
+            "INSERT INTO setor (nome_cvm, setor_base) VALUES ('Metalurgia', 'Metalurgia') RETURNING id").fetchone()[0]
+        for cnpj, cvm, nome, setor_id, receita in (
+                ("00000000000201", 3001, "METALURGICA GERDAL SA", holdings, 70.1e9),
+                ("00000000000202", 3002, "GERDAL S.A.", metalurgia, 70.0e9),
+                ("00000000000203", 3003, "GERDAL ACOS LONGOS S.A.", metalurgia, 20e9)):
+            cid = conn.execute("INSERT INTO companhia (cnpj, cd_cvm, denominacao, setor_id, ativa) "
+                               "VALUES (%s, %s, %s, %s, true) RETURNING id", (cnpj, cvm, nome, setor_id)).fetchone()[0]
+            conn.execute("INSERT INTO indicador_valor (companhia_id, codigo, periodo, dt_referencia, valor, escopo, plano) "
+                         "VALUES (%s, 'RECEITA_LIQUIDA', 'ANUAL', '2025-12-31', %s, 'CON', 'COMUM')", (cid, receita))
+        achadas = ferramentas.identificar_companhia(conn, "Gerdal")
+        assert [c["cd_cvm"] for c in achadas] == [3002, 3001, 3003] and achadas[1]["holding"] and not achadas[0]["holding"]
+        # Pedida pelo nome completo, a holding é a escolhida, e a resposta explica o que isso significa.
+        modelo = ModeloSimulado(Interpretacao(companhia="Metalúrgica Gerdal", consulta_documental=None), ["Sem dados [F1]."])
+        resposta = responder(conn, modelo, "Como está a Metalúrgica Gerdal?")
+        assert resposta.companhia["cd_cvm"] == 3001 and any("holding" in a for a in resposta.alertas)
+        conn.execute("DELETE FROM indicador_valor WHERE companhia_id IN (SELECT id FROM companhia WHERE cd_cvm >= 3001)")
+        conn.execute("DELETE FROM companhia WHERE cd_cvm >= 3001")
+        conn.execute("DELETE FROM setor WHERE id IN (%s, %s)", (holdings, metalurgia))
+
+        # Pergunta sobre documentos de duas companhias: os trechos de cada uma, com numeração contínua.
+        gravar_documento(conn, companhia_id=ids[1], fonte="IPE", chave="E1:fato", titulo="Recuperação judicial de cliente",
+                         categoria="Fato Relevante", dt_referencia="2025-08-01", link="http://cvm/doc3",
+                         paginas=["A Eletro 1 informa que um cliente relevante entrou em recuperação judicial."])
+        duas = Interpretacao(intencao="comparacao", companhias=["Alfa Energia", "Eletro 1", "Eletro 2"], tipo="documental",
+                             consulta_documental="recuperação judicial")
+        modelo = ModeloSimulado(duas, ["A Alfa ajuizou o pedido [D1]. A Eletro 1 citou um cliente [D2]."])
+        resposta = responder(conn, modelo, "E os riscos das duas?")
+        fatos = modelo.recebido[0]
+        assert "DOCUMENTOS DE Alfa:" in fatos and "DOCUMENTOS DE ELETRO 1 S.A.:" in fatos
+        assert fatos.index("TRECHO [D1]") < fatos.index("DOCUMENTOS DE ELETRO 1 S.A.") < fatos.index("TRECHO [D2]")
+        assert resposta.tipo == "documental" and resposta.tabelas == [] and resposta.auditoria.aprovada
+        assert [f.id for f in resposta.fontes] == ["D1", "D2"] and resposta.titulo.endswith("o que dizem os documentos")
+        assert any("2 primeiras companhias" in a for a in resposta.alertas)
+        # Se nenhuma das duas tem documentos sobre o assunto, volta a comparação de números.
+        sem = Interpretacao(intencao="comparacao", companhias=["Eletro 2", "Eletro 3"], tipo="documental",
+                            consulta_documental="recuperação judicial")
+        resposta = responder(conn, ModeloSimulado(sem, ["Os valores estão na tabela [F1]."]), "E os riscos das duas?")
+        assert resposta.tipo == "comparacao" and resposta.tabelas
+        assert any("Não encontrei documentos" in a and "20 companhias" in a for a in resposta.alertas)
+        conn.execute("DELETE FROM documento_texto WHERE chave_origem = 'E1:fato'")
+
+        # Companhia sem documentos carregados: a resposta avisa, em vez de parecer que não há nada a dizer.
+        documental_sem = Interpretacao(companhia="Eletro 2", tipo="documental", consulta_documental="fatores de risco")
+        resposta = responder(conn, ModeloSimulado(documental_sem, ["O ROE foi de 14,8% [F1]."]), "Riscos da Eletro 2?")
+        assert any("ainda não foram carregados" in a for a in resposta.alertas)
+        conn.execute("UPDATE companhia SET nome_comercial = NULL WHERE id = %s", (alfa,))
+
         # ---- Conversa: perguntas de continuação ----
         # O supervisor recebe as perguntas anteriores; o redator, não. Item com ataque no histórico é descartado.
         anteriores = [Anterior(pergunta="Como está a Alfa Energia?", titulo="Raio-X: ALFA ENERGIA S.A."),

@@ -201,6 +201,8 @@ O painel (Streamlit e Plotly, em `src/empresometro/painel/`) faz a pergunta à A
 docker compose --profile agentes up --build painel      # http://localhost:8501
 ```
 
+Na tela, as companhias aparecem pelo nome comercial informado à CVM (o nome de registro continua nas fontes) e os valores negativos vêm em vermelho, nos cartões, nos gráficos e nas tabelas. Quando o nome citado casa com mais de uma companhia, vale a de maior receita; entre receitas praticamente iguais, a que não é holding, e a resposta lista as outras. Pergunta sobre documentos de duas companhias é respondida com os trechos de cada uma. A resposta avisa quando a companhia não tem documentos carregados, quando é holding e, nos rankings, que controladas de um mesmo grupo aparecem separadas.
+
 O comando sobe também o banco e a API, e o painel só inicia depois que a API está pronta. A caixa de pergunta fica logo abaixo do título. A coluna da direita guarda as perguntas da sessão: clicar em uma delas traz de volta o painel da resposta, sem nova consulta. O botão "Entenda os conceitos" abre uma janela com a explicação, em linguagem simples, dos termos usados (receita líquida, lucro líquido, ROE e os demais), começando pelos que aparecem na resposta; os textos vêm de `GET /v1/glossary` e não passam pelo modelo de linguagem. As sugestões de aprofundamento se renovam: as já perguntadas saem e as seguintes da lista entram. As três últimas perguntas seguem para a API como contexto, e por isso perguntas de continuação funcionam ("e a dívida dela?"). Esse contexto é lido só pelo supervisor, passa pelas mesmas proteções da pergunta e não chega ao redator. O histórico vale para a sessão do navegador; nada é gravado no banco.
 
 ## Direitos

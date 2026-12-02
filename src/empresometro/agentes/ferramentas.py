@@ -53,10 +53,45 @@ def _normalizar(texto: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", sem_acento.lower()).strip()
 
 
+def nome_de_tela(denominacao: str, comercial: str | None) -> str:
+    """O nome mostrado no painel: o nome comercial informado à CVM, quando existe e é utilizável.
+
+    O nome de registro (denominação) continua nas fontes. O nome comercial é descartado quando está
+    vazio, é curto demais ou é só uma repetição mais longa da denominação.
+    """
+    comercial = " ".join((comercial or "").split())
+    if len(comercial) < 3 or len(comercial) >= len(denominacao):
+        return denominacao
+    return comercial
+
+
+def _e_holding(setor_cvm: str | None) -> bool:
+    """A CVM classifica as holdings em setores que começam por "Emp. Adm. Part."."""
+    return _normalizar(setor_cvm or "").startswith("emp adm part")
+
+
+def nomes_distintos(pares: list[tuple[str, str]]) -> list[str]:
+    """Nomes de tela para uma lista de (denominação, nome de tela); os repetidos voltam à denominação.
+
+    Controladas de um mesmo grupo costumam ter o mesmo nome comercial; numa tabela, isso confundiria.
+    """
+    vezes: dict[str, int] = {}
+    for _, tela in pares:
+        vezes[_normalizar(tela)] = vezes.get(_normalizar(tela), 0) + 1
+    return [denominacao if vezes[_normalizar(tela)] > 1 else tela for denominacao, tela in pares]
+
+
+def tem_documentos(conn: psycopg.Connection, companhia_id: int) -> bool:
+    return conn.execute("SELECT EXISTS (SELECT 1 FROM documento_texto WHERE companhia_id = %s)",
+                        (companhia_id,)).fetchone()[0]
+
+
 def identificar_companhia(conn: psycopg.Connection, mencao: str) -> list[dict]:
     """Companhias cujo nome combina com a menção, da mais provável para a menos.
 
-    Ordem: mais palavras da menção encontradas no nome; depois ativas; depois o maior ativo total.
+    Ordem: mais palavras da menção encontradas no nome; depois ativas; depois a maior receita líquida.
+    Holding e controlada publicam a mesma receita consolidada ("Metalúrgica Gerdau" e "Gerdau S.A.");
+    quando as receitas são praticamente iguais, a que não é holding vem primeiro.
     """
     alvo = _normalizar(mencao)
     palavras = [p for p in alvo.split() if p not in PALAVRAS_SOCIETARIAS] or alvo.split()
@@ -67,13 +102,14 @@ def identificar_companhia(conn: psycopg.Connection, mencao: str) -> list[dict]:
         SELECT c.id, c.cd_cvm, c.denominacao, c.nome_comercial, c.ativa, c.situacao_emissor,
                s.nome_cvm, s.setor_base,
                (SELECT v.valor FROM indicador_valor v
-                 WHERE v.companhia_id = c.id AND v.codigo = 'ATIVO_TOTAL' AND v.periodo = 'ANUAL'
-                 ORDER BY v.dt_referencia DESC LIMIT 1) AS ativo_total
+                 WHERE v.companhia_id = c.id AND v.codigo = 'RECEITA_LIQUIDA' AND v.periodo = 'ANUAL'
+                   AND v.valor IS NOT NULL
+                 ORDER BY v.dt_referencia DESC LIMIT 1) AS receita
         FROM companhia c LEFT JOIN setor s ON s.id = c.setor_id
         """
     ).fetchall()
     candidatas = []
-    for (cid, cd_cvm, denominacao, comercial, ativa, situacao, setor, setor_base, ativo) in linhas:
+    for (cid, cd_cvm, denominacao, comercial, ativa, situacao, setor, setor_base, receita) in linhas:
         nome = _normalizar(f"{denominacao} {comercial or ''}")
         termos = set(nome.split())
         # Palavra inteira vale 2; começo de palavra vale 1 ("petro" em "petrobras").
@@ -82,13 +118,21 @@ def identificar_companhia(conn: psycopg.Connection, mencao: str) -> list[dict]:
         pontos = sum(notas)
         if all(notas):
             candidatas.append({
-                "id": cid, "cd_cvm": cd_cvm, "denominacao": denominacao, "ativa": ativa,
+                "id": cid, "cd_cvm": cd_cvm, "denominacao": denominacao,
+                "nome": nome_de_tela(denominacao, comercial), "ativa": ativa,
                 "situacao_emissor": situacao, "setor": setor, "setor_base": setor_base,
-                "_ordem": (-pontos, not ativa, -(float(ativo) if ativo is not None else 0.0), denominacao),
+                "holding": _e_holding(setor),
+                "_grupo": (-pontos, not ativa), "_receita": float(receita) if receita is not None else 0.0,
             })
-    candidatas.sort(key=lambda c: c["_ordem"])
+    candidatas.sort(key=lambda c: (c["_grupo"], -c["_receita"], c["denominacao"]))
+    # Receitas praticamente iguais (até 5% de diferença): a que não é holding passa à frente.
+    for i in range(len(candidatas) - 1):
+        a, b = candidatas[i], candidatas[i + 1]
+        if (a["_grupo"] == b["_grupo"] and a["holding"] and not b["holding"]
+                and b["_receita"] > 0 and b["_receita"] >= 0.95 * a["_receita"]):
+            candidatas[i], candidatas[i + 1] = b, a
     for c in candidatas:
-        del c["_ordem"]
+        del c["_grupo"], c["_receita"]
     return candidatas
 
 
@@ -212,7 +256,7 @@ def comparar(conn: psycopg.Connection, companhias: list[dict], codigos: list[str
     valores = {(cid, codigo): valor for cid, codigo, valor in conn.execute(
         "SELECT companhia_id, codigo, valor FROM indicador_valor WHERE companhia_id = ANY(%s) AND codigo = ANY(%s) "
         "AND periodo = 'ANUAL' AND dt_referencia = %s", (ids, codigos, data)).fetchall()}
-    nomes = [c["denominacao"] for c in companhias]
+    nomes = nomes_distintos([(c["denominacao"], c.get("nome") or c["denominacao"]) for c in companhias])
     tabela = Tabela(
         titulo=f"Comparação no exercício de {data.year}", colunas=["Indicador"] + nomes,
         linhas=[[catalogo[codigo][0]] + [formatar(valores.get((cid, codigo)), catalogo[codigo][1]) for cid in ids]
@@ -226,7 +270,7 @@ def comparar(conn: psycopg.Connection, companhias: list[dict], codigos: list[str
     ]
     fonte = _fonte_dos_indicadores(
         "Indicadores calculados pelo Empresômetro IA a partir das demonstrações (DFP) enviadas à CVM por "
-        + ", ".join(nomes) + ".", data)
+        + ", ".join(c["denominacao"] for c in companhias) + ".", data)
     alertas = []
     setores = {c.get("setor_base") for c in companhias}
     if len(setores) > 1:
@@ -270,7 +314,7 @@ def ranking(conn: psycopg.Connection, setor_base: str, codigo: str | None = None
     data = data[0]
     sentido = "DESC" if ordem == "maior" else "ASC"
     linhas = conn.execute(
-        f"SELECT c.denominacao, v.valor, "
+        f"SELECT c.denominacao, c.nome_comercial, v.valor, "
         f"(SELECT r.valor FROM indicador_valor r WHERE r.companhia_id = c.id AND r.codigo = 'RECEITA_LIQUIDA' "
         f"  AND r.periodo = 'ANUAL' AND r.dt_referencia = v.dt_referencia) AS receita "
         f"{base} AND v.dt_referencia = %s ORDER BY v.valor {sentido}, c.denominacao",
@@ -287,20 +331,22 @@ def ranking(conn: psycopg.Connection, setor_base: str, codigo: str | None = None
     if unidade != "R$":
         # Índices de companhias muito pequenas distorcem o ranking (um patrimônio mínimo gera um ROE
         # enorme). Entram só as companhias com receita igual ou acima da mediana do setor.
-        receitas = sorted(float(r) for _, _, r in linhas if r is not None)
+        receitas = sorted(float(l[3]) for l in linhas if l[3] is not None)
         if len(receitas) >= 2 * MINIMO_NO_RANKING:
             corte = receitas[len(receitas) // 2]
-            maiores = [l for l in linhas if l[2] is not None and float(l[2]) >= corte]
+            maiores = [l for l in linhas if l[3] is not None and float(l[3]) >= corte]
             alertas.append(
                 f"O ranking considera as {len(maiores)} companhias do setor com receita líquida a partir de "
                 f"{formatar(corte, 'R$')} (a mediana do setor); {len(linhas) - len(maiores)} menores ficaram de fora, "
                 "porque índices de companhias muito pequenas costumam ser distorcidos.")
             linhas = maiores
-    linhas = [(cia, valor) for cia, valor, _ in linhas]
-    mediana = _mediana([float(v) for _, v in linhas])
-    primeiros = linhas[:limite]
+    mediana = _mediana([float(l[2]) for l in linhas])
+    telas = nomes_distintos([(d, nome_de_tela(d, comercial)) for d, comercial, _, _ in linhas[:limite]])
+    primeiros = [(tela, l[2]) for tela, l in zip(telas, linhas)]
+    # O título diz quantas companhias foram consideradas: com poucas, os "maiores valores" podem ser negativos.
     tabela = Tabela(
-        titulo=f"{nome}: {'maiores' if ordem == 'maior' else 'menores'} valores em {setor_base} ({data.year})",
+        titulo=(f"{nome}: {'maiores' if ordem == 'maior' else 'menores'} valores entre {len(linhas)} companhias "
+                f"de {setor_base} ({data.year})"),
         colunas=["Posição", "Companhia", nome],
         linhas=[[f"{n}º", cia, formatar(valor, unidade)] for n, (cia, valor) in enumerate(primeiros, start=1)],
     )
@@ -309,6 +355,9 @@ def ranking(conn: psycopg.Connection, setor_base: str, codigo: str | None = None
     fonte = _fonte_dos_indicadores(
         f"Indicadores calculados pelo Empresômetro IA a partir das demonstrações (DFP) enviadas à CVM pelas "
         f"companhias do setor {setor_base}.", data)
+    if len(linhas) > 3:
+        alertas.append("Cada companhia registrada na CVM aparece separada; controladas de um mesmo grupo "
+                       "(por exemplo, distribuidoras de uma mesma holding) não são somadas.")
     return {"indicadores": [], "graficos": [grafico], "tabelas": [tabela], "fontes": [fonte], "alertas": alertas,
             "periodo": f"Exercício de {data.year}", "indicador": nome, "companhias_no_ranking": len(linhas),
             "mediana": formatar(mediana, unidade), "companhias_no_setor": total_setor,
@@ -418,13 +467,16 @@ def macro(conn: psycopg.Connection, chaves: list[str], setor_base: str | None = 
 
 
 def trechos_dos_documentos(conn: psycopg.Connection, companhia: dict, consulta: str, codificar=None,
-                           limite: int = 5, caracteres: int = 1200) -> list[Fonte]:
-    """Trechos dos documentos da companhia mais próximos da consulta, numerados D1, D2..."""
+                           limite: int = 5, caracteres: int = 1200, primeiro: int = 1) -> list[Fonte]:
+    """Trechos dos documentos da companhia mais próximos da consulta, numerados D1, D2...
+
+    `primeiro` permite continuar a numeração quando há trechos de mais de uma companhia.
+    """
     vetor = codificar(consulta) if codificar is not None else None
     achados = busca.buscar(conn, consulta, vetor=vetor, filtros=busca.Filtros(companhias=[companhia["id"]]),
                            limite=limite)
     fontes = []
-    for numero, r in enumerate(achados, start=1):
+    for numero, r in enumerate(achados, start=primeiro):
         descricao, data = f"{r.categoria or r.fonte}: {r.titulo}", r.dt_referencia
         if r.fonte == "FRE" and data is not None:
             # A data de referência do formulário é o último dia do ano a que ele se refere, que pode

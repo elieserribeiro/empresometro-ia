@@ -56,6 +56,13 @@ def test_pecas_do_painel():
     assert "R$ 4,20 bi<" in cartoes and "12 meses até 30/09/2026" in cartoes
     assert "Exercício de 2025" in cartoes and "Mediana do setor: 12,0%" in cartoes
 
+    # Negativos em vermelho nos cartões e nas tabelas; texto comum com hífen não é número negativo.
+    prejuizo = componentes.indicadores([{**RESPOSTA["indicadores"][1], "valor": -22.3, "texto": "-22,3%"}])
+    assert 'class="valor neg">-22,3%' in prejuizo and 'class="valor neg"' not in cartoes
+    linhas = componentes.tabela({"titulo": "t", "colunas": ["Indicador", "2024", "2025"], "linhas": [
+        ["Lucro líquido", "-R$ 8,20 bilhões", "R$ 4,90 bilhões"], ["Margem", "-17,7%", "- sem dado"]]})
+    assert linhas.count('class="neg"') == 2 and '<td class="neg">-R$ 8,20 bilhões</td>' in linhas
+
     # Situação fora do normal vira selo de alerta; "Fase Operacional" não aparece.
     assert 'emp-selo alerta">Em Recuperação Judicial' in componentes.contexto(RESPOSTA)
     normal = {**RESPOSTA, "companhia": {**RESPOSTA["companhia"], "situacao_emissor": "Fase Operacional"}}
@@ -111,6 +118,9 @@ def test_graficos():
     prejuizo = componentes.figura({"tipo": "barras", "titulo": "Lucro", "unidade": "R$", "pontos": [
         {"rotulo": "2024", "valor": -8.2e9}, {"rotulo": "2025", "valor": 4.9e9}]})
     assert list(prejuizo.data[0].text) == ["-R$ 8,2 bi", "R$ 4,9 bi"]
+    # Negativos em vermelho, na barra e no número; os demais continuam em azul.
+    assert list(prejuizo.data[0].marker.color) == [componentes.VERMELHO, componentes.AZUL]
+    assert list(prejuizo.data[0].textfont.color) == [componentes.VERMELHO, componentes.TINTA]
 
     linha = componentes.figura({"tipo": "linha", "titulo": "Selic", "unidade": "% a.a.",
                                 "pontos": [{"rotulo": "2024", "valor": 12.25}, {"rotulo": "2025", "valor": None}]})

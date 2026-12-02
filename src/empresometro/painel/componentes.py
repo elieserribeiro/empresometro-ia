@@ -13,6 +13,7 @@ from html import escape
 import plotly.graph_objects as go
 
 AZUL, LARANJA, TINTA, TINTA_SUAVE, LINHA = "#1f4e8c", "#b45309", "#14213a", "#55627a", "#d9dfe8"
+VERMELHO = "#b42318"   # valores negativos, em cartões, gráficos e tabelas
 
 ESTILO = """
 <style>
@@ -39,6 +40,7 @@ header[data-testid="stHeader"] { background: transparent; }
 .emp-indicador { background: #fff; border: 1px solid #d9dfe8; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
 .emp-indicador .nome { font-size: 13px; color: #55627a; }
 .emp-indicador .valor { font-family: Archivo, sans-serif; font-size: 26px; font-weight: 600; color: #14213a; }
+.emp-indicador .valor.neg, .emp-tabela td.neg { color: #b42318; }
 .emp-indicador .nota { font-size: 12.5px; color: #55627a; }
 .emp-tabela-caixa { overflow-x: auto; }
 .emp-tabela { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -117,7 +119,7 @@ def contexto(resposta: dict) -> str:
     if situacao and situacao.strip().lower() not in ("fase operacional", ""):
         selos.append(f'<span class="emp-selo alerta">{escape(situacao)}</span>')
     if companhia.get("setor"):
-        selos.append(f'<span class="emp-selo">Setor: {escape(str(companhia["setor"]))}</span>')
+        selos.append(f'<span class="emp-selo">Setor na CVM: {escape(str(companhia["setor"]))}</span>')
     if resposta.get("periodo"):
         selos.append(f'<span class="emp-selo">{escape(resposta["periodo"])}</span>')
     nomes = {"financeira": "Pergunta sobre números", "documental": "Pergunta sobre documentos",
@@ -139,7 +141,7 @@ def indicadores(lista: list[dict]) -> str:
             notas.append(f"Mediana do setor: {i['texto_mediana']}")
         cartoes.append(
             f'<div class="emp-indicador"><span class="nome">{escape(i["nome"])}</span>'
-            f'<span class="valor">{escape(_curto(i["texto"]))}</span>'
+            f'<span class="valor{" neg" if (i.get("valor") or 0) < 0 else ""}">{escape(_curto(i["texto"]))}</span>'
             + "".join(f'<span class="nota">{escape(n)}</span>' for n in notas) + "</div>")
     return f'<div class="emp-grade">{"".join(cartoes)}</div>'
 
@@ -182,18 +184,24 @@ def figura(grafico: dict, cor: str = AZUL) -> go.Figure:
     # O sinal vem antes do "R$", como nos cartões: "-R$ 8,2 bi".
     textos = [f"{'-' if v < 0 else ''}{prefixo}{_numero_br(abs(v) / divisor, casas)}{sufixo}" for v in valores]
     deitado = grafico.get("tipo") != "linha" and any(len(r) > 12 for r in rotulos)
+    # Valores negativos em vermelho: na barra (ou no ponto) e no número escrito.
+    cores = [VERMELHO if v < 0 else cor for v in valores]
+    cores_do_texto = [VERMELHO if v < 0 else TINTA for v in valores]
     if grafico.get("tipo") == "linha":
         traco = go.Scatter(x=rotulos, y=valores, mode="lines+markers+text", text=textos, textposition="top center",
-                           line={"color": cor, "width": 2.5}, marker={"size": 7}, cliponaxis=False)
+                           line={"color": cor, "width": 2.5}, marker={"size": 7, "color": cores},
+                           textfont={"size": 12, "color": cores_do_texto}, cliponaxis=False)
     elif deitado:
         # Nomes de companhias são longos: barras deitadas, a maior em cima.
         curtos = [r if len(r) <= 34 else r[:33] + "…" for r in rotulos]
-        traco = go.Bar(y=curtos[::-1], x=valores[::-1], text=textos[::-1], orientation="h", marker_color=cor,
+        traco = go.Bar(y=curtos[::-1], x=valores[::-1], text=textos[::-1], orientation="h",
+                       marker_color=cores[::-1], textfont={"size": 12, "color": cores_do_texto[::-1]},
                        textposition="outside", cliponaxis=False)
     else:
-        traco = go.Bar(x=rotulos, y=valores, text=textos, marker_color=cor, textposition="outside", cliponaxis=False)
+        traco = go.Bar(x=rotulos, y=valores, text=textos, marker_color=cores, textposition="outside",
+                       textfont={"size": 12, "color": cores_do_texto}, cliponaxis=False)
     fig = go.Figure(traco)
-    fig.update_traces(hovertemplate="%{text}<extra></extra>", textfont={"size": 12, "color": TINTA})
+    fig.update_traces(hovertemplate="%{text}<extra></extra>")
     fig.update_layout(
         title={"text": grafico.get("titulo", ""), "font": {"family": "Archivo, sans-serif", "size": 16, "color": TINTA}},
         height=max(300, 34 * len(rotulos) + 110) if deitado else 300,
@@ -214,13 +222,19 @@ def figura(grafico: dict, cor: str = AZUL) -> go.Figure:
     return fig
 
 
+# Célula com valor negativo: "-17,7%", "-R$ 7,20 bilhões", "-0,45x".
+_NEGATIVO = re.compile(r"^\s*[-−]\s*(R\$\s*)?\d")
+
+
 def tabela(dados: dict) -> str:
     """Espaço 4: tabela com rolagem lateral em telas estreitas."""
     colunas, linhas = dados.get("colunas", []), dados.get("linhas", [])
     # Ranking e comparação têm um nome na segunda coluna; ele fica alinhado à esquerda.
     texto = len(colunas) > 1 and colunas[1].lower() in ("companhia", "empresa")
     cabecalho = "".join(f"<th>{escape(str(c))}</th>" for c in colunas)
-    corpo = "".join("<tr>" + "".join(f"<td>{escape(str(c))}</td>" for c in linha) + "</tr>" for linha in linhas)
+    corpo = "".join("<tr>" + "".join(
+        f'<td{" class=\"neg\"" if _NEGATIVO.match(str(c)) else ""}>{escape(str(c))}</td>' for c in linha) + "</tr>"
+        for linha in linhas)
     return (f'<div class="emp-tabela-caixa"><table class="emp-tabela{" texto" if texto else ""}">'
             f'<caption>{escape(dados.get("titulo", ""))}</caption>'
             f"<thead><tr>{cabecalho}</tr></thead><tbody>{corpo}</tbody></table></div>")

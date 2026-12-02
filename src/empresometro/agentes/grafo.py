@@ -94,6 +94,9 @@ Regras obrigatórias:
 SUGESTOES_INICIAIS = ["Como está a saúde financeira da Petrobras?",
                       "Compare a rentabilidade da Gerdau e da Embraer",
                       "Quais empresas de energia elétrica têm o maior ROE?"]
+AVISO_SEM_DOCUMENTOS = "Nesta fase, há documentos carregados de 20 companhias."
+MAXIMO_NOS_DOCUMENTOS = 2    # companhias em uma pergunta sobre documentos
+TRECHOS_POR_COMPANHIA = 4
 AVISO_RECOMENDACAO = ("O Empresômetro IA não faz recomendações de investimento. A resposta descreve os dados "
                       "públicos da companhia.")
 
@@ -102,6 +105,7 @@ class Estado(TypedDict, total=False):
     pergunta: str
     contexto: str            # perguntas anteriores da conversa, já filtradas pelas proteções
     titulo: str
+    tem_documentos: bool     # a companhia tem documentos carregados (piloto)
     bloqueada: bool          # a pergunta foi recusada pelas proteções
     problema: str            # preenchido quando o fluxo não consegue seguir (companhia ou setor não encontrados)
     sugestoes: list[str]
@@ -125,8 +129,13 @@ def _data(iso: str | None) -> str | None:
     return f"{dia}/{mes}/{ano}"
 
 
+def _nome(companhia: dict) -> str:
+    """O nome mostrado ao usuário: o comercial, quando existe; senão, o de registro."""
+    return companhia.get("nome") or companhia["denominacao"]
+
+
 def _texto_dos_fatos(companhia: dict, dados: dict, documentos: list[Fonte]) -> str:
-    linhas = [f"COMPANHIA: {companhia['denominacao']}; setor: {companhia.get('setor') or 'não informado'}; "
+    linhas = [f"COMPANHIA: {_nome(companhia)}; setor: {companhia.get('setor') or 'não informado'}; "
               f"situação: {companhia.get('situacao_emissor') or 'não informada'}."]
     if dados.get("indicadores"):
         linhas.append(f"\nINDICADORES [F1] ({dados['periodo']}):")
@@ -139,9 +148,12 @@ def _texto_dos_fatos(companhia: dict, dados: dict, documentos: list[Fonte]) -> s
             linhas += ["- " + " | ".join(linha) for linha in tabela.linhas]
     for alerta in dados.get("alertas", []):
         linhas.append(f"\nALERTA DE QUALIDADE DOS DADOS [F1]: {alerta}")
-    for d in documentos:
-        linhas.append(f"\nTRECHO [{d.id}] — {d.descricao}{f" ({_data(d.data)})" if d.data else ""}:\n{d.trecho}")
+    linhas += ["\n" + _texto_do_documento(d) for d in documentos]
     return "\n".join(linhas)
+
+
+def _texto_do_documento(d: Fonte) -> str:
+    return f"TRECHO [{d.id}] — {d.descricao}{f' ({_data(d.data)})' if d.data else ''}:\n{d.trecho}"
 
 
 def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str], list[float]] | None = None):
@@ -173,7 +185,7 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
                     "problema": f"{motivo} Cite uma companhia aberta pelo nome, compare companhias ou peça o "
                                 "ranking de um setor.",
                     "sugestoes": SUGESTOES_INICIAIS}
-        return {"companhia": candidatas[0], "outras_companhias": [c["denominacao"] for c in candidatas[1:4]]}
+        return {"companhia": candidatas[0], "outras_companhias": [c["denominacao"] for c in candidatas[1:4]]}  # nome de registro: é o que distingue
 
     def comparar(estado: Estado) -> Estado:
         interpretacao = estado["interpretacao"]
@@ -193,22 +205,46 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
             return {"titulo": "Comparação entre companhias", "alertas": alertas,
                     "problema": "Para comparar, preciso identificar ao menos duas companhias abertas na pergunta.",
                     "sugestoes": ["Compare a rentabilidade da Gerdau e da Embraer"]}
+        nomes = " e ".join(_nome(c) for c in achadas)
+        sugestoes = ([f"Como está a saúde financeira de {_nome(c)}?" for c in achadas[:3]]
+                     + [f"Quais são os principais fatores de risco de {_nome(c)}?" for c in achadas[:3]]
+                     + [f"Quais empresas de {c.get('setor_base') or c['setor']} têm o maior ROE?"
+                        for c in achadas[:2] if c.get("setor")])
+        if interpretacao.tipo == "documental" and interpretacao.consulta_documental:
+            # Pergunta sobre documentos de mais de uma companhia: os trechos de cada uma, lado a lado.
+            duas, documentos, blocos, sem = achadas[:MAXIMO_NOS_DOCUMENTOS], [], [], []
+            for c in duas:
+                trechos = ferramentas.trechos_dos_documentos(
+                    conn, c, interpretacao.consulta_documental, codificar, limite=TRECHOS_POR_COMPANHIA,
+                    primeiro=len(documentos) + 1)
+                trechos = [d for d in trechos if not protecao.trecho_suspeito(d.trecho or "")]
+                if not trechos:
+                    sem.append(_nome(c))
+                    continue
+                blocos.append(f"DOCUMENTOS DE {_nome(c)}:\n" + "\n".join(_texto_do_documento(d) for d in trechos))
+                documentos += trechos
+            if len(achadas) > len(duas):
+                alertas.append(f"A resposta sobre documentos considera as {len(duas)} primeiras companhias citadas.")
+            if sem:
+                alertas.append("Não encontrei documentos sobre o assunto para: " + ", ".join(sem) + ". "
+                               + AVISO_SEM_DOCUMENTOS)
+            if documentos:
+                fatos = ("Trate uma companhia de cada vez, na ordem em que aparecem, e não atribua a uma o que "
+                         "está nos documentos da outra.\n\n" + "\n\n".join(blocos))
+                vazio = {"indicadores": [], "graficos": [], "tabelas": [], "fontes": [], "alertas": [], "periodo": None}
+                return {"titulo": f"{nomes}: o que dizem os documentos", "dados": vazio, "documentos": documentos,
+                        "fatos": fatos, "alertas": alertas, "sugestoes": sugestoes}
         codigos = [c for c in interpretacao.indicadores if c in CODIGOS_VALIDOS]
         dados = ferramentas.comparar(conn, achadas, codigos)
-        nomes = " e ".join(c["denominacao"] for c in achadas)
         if not dados["tabelas"]:
             return {"titulo": f"Comparação: {nomes}", "alertas": alertas, "problema": dados["alertas"][0]}
         tabela = dados["tabelas"][0]
         fatos = [f"COMPARAÇÃO [F1] ({dados['periodo']}), valores de cada companhia:",
                  "Colunas: " + " | ".join(tabela.colunas)] + ["- " + " | ".join(linha) for linha in tabela.linhas]
-        fatos += [f"SETOR de {c['denominacao']}: {c.get('setor') or 'não informado'}" for c in achadas]
+        fatos += [f"SETOR de {_nome(c)}: {c.get('setor') or 'não informado'}" for c in achadas]
         fatos += [f"OBSERVAÇÃO [F1]: {a}" for a in dados["alertas"]]
         return {"titulo": f"Comparação: {nomes}", "dados": dados, "documentos": [], "fatos": "\n".join(fatos),
-                "alertas": alertas,
-                "sugestoes": [f"Como está a saúde financeira de {c['denominacao']}?" for c in achadas[:3]]
-                + [f"Quais são os principais fatores de risco de {c['denominacao']}?" for c in achadas[:3]]
-                + [f"Quais empresas de {c.get('setor_base') or c['setor']} têm o maior ROE?"
-                   for c in achadas[:2] if c.get("setor")]}
+                "alertas": alertas, "sugestoes": sugestoes}
 
     def ranquear(estado: Estado) -> Estado:
         interpretacao = estado["interpretacao"]
@@ -264,7 +300,8 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
         # Pergunta documental sem nenhum trecho encontrado: os indicadores voltam, para não redigir no vazio.
         com_indicadores = interpretacao.tipo != "documental" or not documentos
         fatos = _texto_dos_fatos(companhia, dados if com_indicadores else {}, documentos)
-        return {"dados": dados, "documentos": documentos, "fatos": fatos, "alertas": alertas}
+        return {"dados": dados, "documentos": documentos, "fatos": fatos, "alertas": alertas,
+                "tem_documentos": bool(documentos) or ferramentas.tem_documentos(conn, companhia["id"])}
 
     def redigir(estado: Estado) -> Estado:
         usuario = f"PERGUNTA: {estado['pergunta']}\n\nFATOS:\n{estado['fatos']}"
@@ -307,7 +344,7 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
             fatos += [f"\n{tabela.titulo.upper()} [{tabela.fonte_id}]:", "Colunas: " + " | ".join(tabela.colunas)]
             fatos += ["- " + " | ".join(linha) for linha in tabela.linhas]
         fatos += [f"\nOBSERVAÇÃO: {a}" for a in dados["alertas"]]
-        alvo = companhia["denominacao"] if companhia else (setores[0] if setores else None)
+        alvo = _nome(companhia) if companhia else (setores[0] if setores else None)
         return {"titulo": "Macroeconomia" + (f" e {alvo}" if alvo else ""), "dados": dados, "documentos": [],
                 "fatos": "\n".join(fatos).strip(), "alertas": alertas,
                 "sugestoes": ([f"Como está a saúde financeira de {alvo}?",
@@ -386,7 +423,14 @@ def responder(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
     companhia = estado.get("companhia") if interpretacao.intencao == "empresa" else None
     titulo, sugestoes = estado.get("titulo"), estado.get("sugestoes", [])
     if companhia is not None:
-        nome = companhia["denominacao"]
+        nome = _nome(companhia)
+        buscou = interpretacao.tipo != "financeira" and bool(interpretacao.consulta_documental)
+        if buscou and not estado.get("tem_documentos", True):
+            alertas.append("Os documentos desta companhia ainda não foram carregados; a resposta usa só os "
+                           "indicadores. " + AVISO_SEM_DOCUMENTOS)
+        if companhia.get("holding"):
+            alertas.append("A CVM classifica esta companhia como holding (empresa de participações); os números "
+                           "são os consolidados do grupo, e a mediana do setor inclui as empresas operacionais.")
         # "Fase Operacional" e "Fase Pré-Operacional" são situações normais; as demais ganham destaque.
         if companhia.get("situacao_emissor") and not companhia["situacao_emissor"].upper().startswith("FASE"):
             alertas.insert(0, f"Situação da companhia na CVM: {companhia['situacao_emissor']}.")
@@ -422,10 +466,12 @@ def responder(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
     com_documentos = companhia is not None and interpretacao.tipo != "financeira"
     return Resposta(
         pergunta=pergunta, titulo=titulo,
-        tipo=interpretacao.tipo if companhia is not None else interpretacao.intencao,
+        # Comparação respondida só com documentos (sem tabela) é mostrada como pergunta documental.
+        tipo=(interpretacao.tipo if companhia is not None else
+              "documental" if documentos and not dados["tabelas"] else interpretacao.intencao),
         consulta_documental=interpretacao.consulta_documental if com_documentos else None,
-        companhia=({k: companhia.get(k) for k in ("cd_cvm", "denominacao", "setor", "situacao_emissor", "ativa")}
-                   if companhia is not None else None),
+        companhia=({**{k: companhia.get(k) for k in ("cd_cvm", "denominacao", "setor", "situacao_emissor", "ativa")},
+                    "nome": nome} if companhia is not None else None),
         periodo=dados.get("periodo"), indicadores=dados["indicadores"], graficos=dados["graficos"],
         tabelas=dados["tabelas"], analise=analise, alertas=alertas,
         # Só entram na lista os documentos que a análise citou.
