@@ -429,7 +429,8 @@ def test_fluxo_completo_e_api(monkeypatch):
         modelo = ModeloSimulado(interpretacao, ["O ROE foi de 14,1% [F1]."] * 2)
         with TestClient(criar_app(modelo=modelo, carregar_codificador=False)) as cliente:
             saude = cliente.get("/health").json()
-            assert saude == {"situacao": "ok", "companhias": 16, "busca_por_significado": False}
+            assert saude == {"situacao": "ok", "companhias": 16, "busca_por_significado": False,
+                                                       "rastreamento_externo": False}
             assert cliente.get("/v1/companies", params={"busca": "alfa"}).json()[0]["cd_cvm"] == 1000
             # Glossário: todo indicador do catálogo tem explicação em linguagem simples e a forma de cálculo.
             conceitos = cliente.get("/v1/glossary").json()
@@ -536,6 +537,38 @@ def test_fluxo_completo_e_api(monkeypatch):
         registro.gravar(conn, None, origem="api", pergunta="Com prazo", erro="x")
         assert conn.execute("SELECT count(*) FROM consulta_registro").fetchone()[0] == 7      # entrou uma, saiu uma
         assert conn.execute("SELECT count(*) FROM consulta_registro WHERE pergunta = 'Pergunta com falha'").fetchone()[0] == 0
+
+        # ---- Rastreamento no Langfuse (sem rede: os rastros ficam em memória) ----
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+        from empresometro.agentes import rastreio
+
+        assert not rastreio.ativo() and rastreio.configuracao("api") == {}        # sem chaves, nada é enviado
+        memoria = InMemorySpanExporter()
+        rastreio.iniciar(public_key="pk-lf-teste", secret_key="sk-lf-teste", span_exporter=memoria)
+        try:
+            modelo = ModeloSimulado(interpretacao, ["O ROE foi de 14,1% [F1]."])
+            resposta = responder(conn, modelo, "Como está a Alfa Energia?", origem="api", sessao="conversa-de-teste")
+            rastreio.enviar_pendentes()
+            etapas = {e.name: e for e in memoria.get_finished_spans()}
+            # Um rastro por pergunta, com uma etapa por nó do fluxo.
+            assert {"pergunta", "proteger", "interpretar", "localizar", "coletar", "redigir", "auditar"} <= set(etapas)
+            raiz = etapas["pergunta"]
+            assert raiz.parent is None and etapas["redigir"].parent is not None
+            assert raiz.attributes["session.id"] == "conversa-de-teste" and "api" in raiz.attributes["langfuse.trace.tags"]
+            assert len({e.context.trace_id for e in etapas.values()}) == 1 and resposta.auditoria.aprovada
+        finally:
+            rastreio.desligar()
+        assert not rastreio.ativo()
+        # Configuração inválida do Langfuse: o rastreamento fica desligado e a resposta sai normalmente.
+        monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-lf-teste")
+        monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-lf-teste")
+        assert rastreio.iniciar(opcao_que_nao_existe=True) is None and rastreio.configuracao("api") == {}
+        modelo = ModeloSimulado(interpretacao, ["O ROE foi de 14,1% [F1]."])
+        assert responder(conn, modelo, "Como está a Alfa Energia?").auditoria.aprovada
+        monkeypatch.delenv("LANGFUSE_PUBLIC_KEY")
+        monkeypatch.delenv("LANGFUSE_SECRET_KEY")
+        rastreio.desligar()
 
         # Falha na gravação não vira erro para quem perguntou.
         fechada = conectar()

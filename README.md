@@ -202,6 +202,18 @@ docker compose run --rm perguntar --registro        # resumo de 30 dias e as 20 
 docker compose run --rm perguntar --registro 50     # as 50 mais recentes
 ```
 
+### Rastreamento passo a passo (Langfuse)
+
+Com as chaves do [Langfuse](https://langfuse.com) no arquivo `.env`, cada pergunta vira um rastro: uma etapa por nó do fluxo (proteger, interpretar, localizar, coletar, redigir, auditar) e, dentro delas, cada chamada ao modelo de linguagem com o texto enviado, o texto recebido, os tokens e o tempo. As perguntas de uma mesma conversa do painel ficam agrupadas em uma sessão. O projeto usa o Langfuse na nuvem; a instalação local pede vários serviços e mais memória do que a máquina de desenvolvimento tem.
+
+```
+EMPRESOMETRO_LANGFUSE_PUBLIC_KEY=pk-lf-...
+EMPRESOMETRO_LANGFUSE_SECRET_KEY=sk-lf-...
+EMPRESOMETRO_LANGFUSE_BASE_URL=https://cloud.langfuse.com
+```
+
+Sem as chaves, nada é enviado e tudo funciona igual; uma falha do Langfuse nunca derruba a resposta. Com o rastreamento ligado, saem da máquina a pergunta, as perguntas anteriores da conversa, os fatos entregues ao redator (indicadores e trechos de documentos públicos) e a análise, e o painel avisa disso junto à caixa de pergunta. O registro no banco (`consulta_registro`) continua existindo, com guarda de 90 dias.
+
 ## Painel
 
 O painel (Streamlit e Plotly, em `src/empresometro/painel/`) faz a pergunta à API e desenha a resposta em sete espaços: contexto, indicadores, gráficos, tabela, análise e pontos de atenção, fontes e sugestões de aprofundamento. Ele não acessa o banco nem o modelo de linguagem; só a API. Todo texto vindo da API é tratado como texto, nunca como HTML.

@@ -106,6 +106,10 @@ services:
       # gravada nas variáveis de ambiente do computador.
       OPENAI_API_KEY: ${EMPRESOMETRO_OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${EMPRESOMETRO_ANTHROPIC_API_KEY:-}
+      # Rastreamento no Langfuse (opcional): sem as duas chaves, nada é enviado.
+      LANGFUSE_PUBLIC_KEY: ${EMPRESOMETRO_LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${EMPRESOMETRO_LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${EMPRESOMETRO_LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
     volumes:
       - modelos:/modelos
     entrypoint: ["sh", "-c", "alembic upgrade head && exec python -m empresometro.agentes \"$$@\"", "--"]
@@ -130,6 +134,10 @@ services:
       # gravada nas variáveis de ambiente do computador.
       OPENAI_API_KEY: ${EMPRESOMETRO_OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${EMPRESOMETRO_ANTHROPIC_API_KEY:-}
+      # Rastreamento no Langfuse (opcional): sem as duas chaves, nada é enviado.
+      LANGFUSE_PUBLIC_KEY: ${EMPRESOMETRO_LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${EMPRESOMETRO_LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${EMPRESOMETRO_LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
     volumes:
       - modelos:/modelos
     ports:

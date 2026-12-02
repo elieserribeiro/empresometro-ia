@@ -10,7 +10,7 @@ import json
 import sys
 
 from ..etl.fontes import conectar
-from . import registro
+from . import rastreio, registro
 from .grafo import responder
 from .modelo import ModeloIndisponivel, ModeloLangChain
 
@@ -79,7 +79,8 @@ def main(argv: list[str] | None = None) -> int:
     conn = conectar()
     conn.autocommit = True
     try:
-        resposta = responder(conn, modelo, args.pergunta, carregar_codificador(lambda m: print(m, flush=True)))
+        resposta = responder(conn, modelo, args.pergunta, carregar_codificador(lambda m: print(m, flush=True)),
+                             origem="terminal")
         registro.gravar(conn, resposta, origem="terminal", pergunta=args.pergunta)
     except Exception as erro:  # noqa: BLE001
         registro.gravar(conn, None, origem="terminal", pergunta=args.pergunta,
@@ -91,6 +92,7 @@ def main(argv: list[str] | None = None) -> int:
         raise
     finally:
         conn.close()
+        rastreio.enviar_pendentes()     # programa curto: envia o rastro antes de sair
     if args.json:
         print(json.dumps(resposta.model_dump(), ensure_ascii=False, indent=2))
         return 0
@@ -127,6 +129,8 @@ def main(argv: list[str] | None = None) -> int:
         situacao = "aprovada" if resposta.auditoria.aprovada else "com ressalvas"
         print(f"\nConferência automática: {situacao}, em {resposta.auditoria.tentativas} tentativa(s).")
     u = resposta.uso
+    if rastreio.ativo():
+        print("Rastro enviado ao Langfuse.")
     print(f"Modelo: {u.get('modelo')}; {u.get('chamadas')} chamadas; {u.get('tokens_entrada')} tokens de entrada "
           f"e {u.get('tokens_saida')} de saída; {u.get('segundos')} s.")
     return 0

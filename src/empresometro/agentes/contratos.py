@@ -114,3 +114,5 @@ class Pergunta(BaseModel):
     # As últimas perguntas da conversa, da mais antiga para a mais recente. Servem só para o supervisor
     # entender perguntas de continuação ("e a dívida dela?"); não chegam ao redator.
     anteriores: list[Anterior] = Field(default_factory=list, max_length=5)
+    # Identificador da conversa, criado pelo painel; agrupa as perguntas de uma conversa no rastreamento.
+    sessao: str | None = Field(None, min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")

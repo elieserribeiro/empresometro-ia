@@ -25,7 +25,7 @@ from typing import Callable, TypedDict
 import psycopg
 from langgraph.graph import END, START, StateGraph
 
-from . import ferramentas, protecao
+from . import ferramentas, protecao, rastreio
 from .auditoria import auditar
 from ..indicadores.catalogo import CATALOGO
 from .contratos import Anterior, Auditoria, Fonte, Interpretacao, Resposta
@@ -404,11 +404,15 @@ def contexto_da_conversa(anteriores: list[Anterior], maximo: int = 3) -> str:
 
 def responder(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
               codificar: Callable[[str], list[float]] | None = None,
-              anteriores: list[Anterior] | None = None) -> Resposta:
-    """Executa o fluxo e devolve a resposta no formato do painel."""
+              anteriores: list[Anterior] | None = None, origem: str = "api",
+              sessao: str | None = None) -> Resposta:
+    """Executa o fluxo e devolve a resposta no formato do painel.
+
+    `origem` e `sessao` servem ao rastreamento (Langfuse): de onde veio a pergunta e a que conversa pertence.
+    """
     inicio, antes = time.monotonic(), dict(modelo.uso)
     entrada = {"pergunta": pergunta.strip(), "contexto": contexto_da_conversa(anteriores or [])}
-    estado = construir(conn, modelo, codificar).invoke(entrada)
+    estado = construir(conn, modelo, codificar).invoke(entrada, config=rastreio.configuracao(origem, sessao))
     # Na API o modelo é reaproveitado entre as perguntas; o uso informado é só o desta pergunta.
     uso = {**{k: v - antes.get(k, 0) for k, v in modelo.uso.items()}, "modelo": modelo.nome,
            "segundos": round(time.monotonic() - inicio, 2)}

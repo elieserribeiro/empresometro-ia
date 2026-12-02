@@ -9,6 +9,8 @@ perguntas anteriores seguem para a API, para que perguntas de continuação ("e 
 
 from __future__ import annotations
 
+import uuid
+
 import streamlit as st
 
 from empresometro.painel import cliente, componentes
@@ -33,6 +35,12 @@ def enviar(pergunta: str) -> None:
         st.session_state["pendente"] = pergunta
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def rastreamento_externo() -> bool:
+    """A API informa se as perguntas também são enviadas ao Langfuse; o aviso do painel muda conforme isso."""
+    return bool((cliente.situacao() or {}).get("rastreamento_externo"))
+
+
 def caixa_de_pergunta() -> None:
     """Caixa grande, logo abaixo do título, como nos assistentes de conversa."""
     with st.form("pergunta", clear_on_submit=True, border=False):
@@ -46,7 +54,9 @@ def caixa_de_pergunta() -> None:
             enviar(texto)
     html('<p class="emp-rodape">As respostas usam dados públicos da CVM, do Banco Central e do IBGE. '
          'O Empresômetro IA não faz recomendações de investimento. As perguntas e as respostas são registradas '
-         'para avaliar e melhorar o serviço.</p>')
+         'para avaliar e melhorar o serviço'
+         + (", inclusive em um serviço externo de observabilidade (Langfuse)" if rastreamento_externo() else "")
+         + ".</p>")
 
 
 def botoes(perguntas: list[str], prefixo: str, colunas: int = 1) -> None:
@@ -137,7 +147,7 @@ def coluna_lateral(resposta: dict | None) -> None:
                   on_click=lambda i=n: st.session_state.update(atual=i, erro=None),
                   help=item["resposta"].get("titulo"))
     if st.button("Nova conversa", key="nova", width="stretch"):
-        for chave in ("historico", "atual", "erro", "pendente"):
+        for chave in ("historico", "atual", "erro", "pendente", "sessao"):
             st.session_state.pop(chave, None)
         st.rerun()
     st.caption("O histórico vale para esta sessão do navegador e some ao fechar a página.")
@@ -148,8 +158,10 @@ def consultar(pergunta: str) -> None:
     # Só respostas úteis servem de contexto: as recusadas e as sem título não ajudam o supervisor.
     anteriores = [{"pergunta": h["pergunta"], "titulo": h["resposta"].get("titulo", "")}
                   for h in historico if not h["resposta"].get("bloqueada")]
+    # Um identificador por conversa: "Nova conversa" apaga este e a próxima pergunta cria outro.
+    sessao = st.session_state.setdefault("sessao", uuid.uuid4().hex)
     try:
-        resposta = cliente.perguntar(pergunta, anteriores[-cliente.MAXIMO_DE_ANTERIORES:])
+        resposta = cliente.perguntar(pergunta, anteriores[-cliente.MAXIMO_DE_ANTERIORES:], sessao=sessao)
     except cliente.ApiIndisponivel as erro:
         st.session_state["erro"] = str(erro)
         return

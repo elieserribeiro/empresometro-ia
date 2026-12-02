@@ -142,8 +142,11 @@ def test_tela_completa(monkeypatch):
 
     perguntas, contextos = [], []
 
-    def api_simulada(pergunta, anteriores=None, url=None):
+    sessoes = []
+
+    def api_simulada(pergunta, anteriores=None, url=None, sessao=None):
         perguntas.append(pergunta)
+        sessoes.append(sessao)
         contextos.append(anteriores or [])
         if "ignore" in pergunta:
             return {"pergunta": pergunta, "titulo": "Pergunta não atendida", "analise": "Recusada.", "bloqueada": True}
@@ -153,9 +156,12 @@ def test_tela_completa(monkeypatch):
 
     monkeypatch.setattr(cliente, "perguntar", api_simulada)
     monkeypatch.setattr(cliente, "conceitos", lambda url=None: CONCEITOS)
+    monkeypatch.setattr(cliente, "situacao", lambda url=None: {"situacao": "ok", "rastreamento_externo": True})
     tela = AppTest.from_file(APP, default_timeout=30).run()
     assert not tela.exception
     assert any("Experimente uma destas perguntas" in m.value for m in tela.markdown)
+    # Com o rastreamento ligado na API, o aviso diz que as perguntas vão também a um serviço externo.
+    assert any("serviço externo de observabilidade (Langfuse)" in m.value for m in tela.markdown)
     assert len(tela.button) == 6                         # quatro exemplos, perguntar e conceitos
     assert not any(b.label == "Nova conversa" for b in tela.button)      # só aparece quando há conversa
 
@@ -235,6 +241,8 @@ def test_tela_completa(monkeypatch):
     tela.text_input[0].set_value("Como está a Alfa?")
     next(b for b in tela.button if b.label == "Perguntar").click().run()
     assert contextos[-1] == []
+    # Cada conversa tem um identificador próprio, que muda em "Nova conversa".
+    assert len(sessoes[0]) == 32 and len(set(sessoes[:-1])) == 1 and sessoes[-1] != sessoes[0]
 
 
 def test_cliente_da_api(monkeypatch):
@@ -250,7 +258,9 @@ def test_cliente_da_api(monkeypatch):
         200, json={}, request=httpx.Request("POST", url)))
     cliente.perguntar("abc", [{"pergunta": "p" * 600, "titulo": None}] * 7)
     assert len(enviados[0]["anteriores"]) == 5 and len(enviados[0]["anteriores"][0]["pergunta"]) == 500
-    assert enviados[0]["anteriores"][0]["titulo"] == ""
+    assert enviados[0]["anteriores"][0]["titulo"] == "" and "sessao" not in enviados[0]
+    cliente.perguntar("abc", sessao="a1b2c3d4e5f6")
+    assert enviados[1]["sessao"] == "a1b2c3d4e5f6"
     monkeypatch.setattr(httpx, "post", resposta(503, {"detail": "Modelo de linguagem indisponível."}))
     with pytest.raises(cliente.ApiIndisponivel, match="Modelo de linguagem indisponível"):
         cliente.perguntar("abc")

@@ -19,13 +19,16 @@ def url_da_api() -> str:
     return os.environ.get("EMPRESOMETRO_API_URL", URL_PADRAO).rstrip("/")
 
 
-def perguntar(pergunta: str, anteriores: list[dict] | None = None, url: str | None = None) -> dict:
+def perguntar(pergunta: str, anteriores: list[dict] | None = None, url: str | None = None,
+              sessao: str | None = None) -> dict:
     """Envia a pergunta para POST /v1/query e devolve a resposta (o contrato `Resposta`) como dicionário.
 
     `anteriores` são as últimas perguntas da conversa ({"pergunta", "titulo"}), para perguntas de continuação.
     """
     corpo = {"pergunta": pergunta, "anteriores": [
         {"pergunta": a["pergunta"][:500], "titulo": (a.get("titulo") or "")[:200]} for a in (anteriores or [])[-5:]]}
+    if sessao:
+        corpo["sessao"] = sessao
     try:
         resposta = httpx.post(f"{url or url_da_api()}/v1/query", json=corpo, timeout=TEMPO_MAXIMO)
     except httpx.TimeoutException as erro:

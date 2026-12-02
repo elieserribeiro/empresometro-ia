@@ -22,7 +22,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from ..agentes import ferramentas, glossario, protecao, registro
+from ..agentes import ferramentas, glossario, protecao, rastreio, registro
 from ..agentes.contratos import Pergunta, Resposta
 from ..agentes.grafo import SUGESTOES_INICIAIS, responder
 from ..agentes.modelo import ModeloIndisponivel, ModeloLangChain
@@ -108,7 +108,9 @@ def criar_app(modelo=None, codificar=None, carregar_codificador: bool = True) ->
         try:
             with conexao() as conn:
                 companhias = conn.execute("SELECT count(*) FROM companhia").fetchone()[0]
-            return {"situacao": "ok", "companhias": companhias, "busca_por_significado": recursos["codificar"] is not None}
+            return {"situacao": "ok", "companhias": companhias, "busca_por_significado": recursos["codificar"] is not None,
+                    # Verdadeiro quando as perguntas também são enviadas ao Langfuse (serviço externo).
+                    "rastreamento_externo": rastreio.ativo()}
         except Exception as erro:  # noqa: BLE001
             raise HTTPException(status_code=503, detail=f"Banco de dados indisponível: {type(erro).__name__}") from erro
 
@@ -190,7 +192,7 @@ def criar_app(modelo=None, codificar=None, carregar_codificador: bool = True) ->
                     raise HTTPException(status_code=503, detail=str(erro)) from erro
             try:
                 resposta = responder(conn, recursos["modelo"], entrada.pergunta, recursos["codificar"],
-                                     anteriores=entrada.anteriores)
+                                     anteriores=entrada.anteriores, origem="api", sessao=entrada.sessao)
             except Exception as erro:  # noqa: BLE001 - registra a falha e deixa o erro seguir
                 registrar(conn, None, erro=f"{type(erro).__name__}: {erro}"[:500])
                 raise
