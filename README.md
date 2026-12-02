@@ -212,6 +212,8 @@ EMPRESOMETRO_LANGFUSE_SECRET_KEY=sk-lf-...
 EMPRESOMETRO_LANGFUSE_BASE_URL=https://cloud.langfuse.com
 ```
 
+Dentro da etapa de coleta, o rastro mostra as sub-etapas (indicadores da companhia, codificação da pergunta, busca por palavras, por significado e pelo título). Foi assim que se viu que a primeira pergunta depois de subir a API gastava 11 s na coleta, contra menos de 1 s nas seguintes; por isso a API faz um aquecimento na subida (codifica uma frase e lê os vetores em segundo plano).
+
 Sem as chaves, nada é enviado e tudo funciona igual; uma falha do Langfuse nunca derruba a resposta. Com o rastreamento ligado, saem da máquina a pergunta, as perguntas anteriores da conversa, os fatos entregues ao redator (indicadores e trechos de documentos públicos) e a análise, e o painel avisa disso junto à caixa de pergunta. O registro no banco (`consulta_registro`) continua existindo, com guarda de 90 dias.
 
 ## Painel

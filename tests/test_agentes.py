@@ -538,6 +538,15 @@ def test_fluxo_completo_e_api(monkeypatch):
         assert conn.execute("SELECT count(*) FROM consulta_registro").fetchone()[0] == 7      # entrou uma, saiu uma
         assert conn.execute("SELECT count(*) FROM consulta_registro WHERE pergunta = 'Pergunta com falha'").fetchone()[0] == 0
 
+        # Aquecimento na subida: codifica uma frase e lê os vetores em segundo plano; falhas não impedem a subida.
+        from empresometro.api import app as modulo_da_api
+
+        frases = []
+        modulo_da_api.aquecer(None)
+        modulo_da_api.aquecer(lambda texto: frases.append(texto) or [0.0])
+        modulo_da_api.aquecer(lambda texto: 1 / 0)
+        assert frases == ["aquecimento do modelo de busca"]
+
         # ---- Rastreamento no Langfuse (sem rede: os rastros ficam em memória) ----
         from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 

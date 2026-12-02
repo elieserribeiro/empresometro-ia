@@ -16,6 +16,9 @@ Rotas:
 from __future__ import annotations
 
 import datetime as dt
+import logging
+import threading
+import time
 from contextlib import asynccontextmanager, contextmanager
 from typing import Literal
 
@@ -28,6 +31,37 @@ from ..agentes.grafo import SUGESTOES_INICIAIS, responder
 from ..agentes.modelo import ModeloIndisponivel, ModeloLangChain
 from ..documentos import busca
 from ..etl.fontes import conectar
+
+
+registrador = logging.getLogger(__name__)
+
+
+def aquecer(codificar) -> None:
+    """Paga, na subida, os custos da primeira pergunta sobre documentos.
+
+    Medido no Langfuse em 02/12/2026: na primeira pergunta depois de subir, codificar a pergunta levou
+    5 s (contra 0,2 s nas seguintes) e a busca por significado, 6 s (contra 0,2 a 0,5 s), porque os
+    vetores ainda não estavam na memória. Aqui a codificação é feita uma vez, antes de a API ficar
+    pronta, e a leitura dos vetores roda em segundo plano. Uma falha no aquecimento não impede a subida.
+    """
+    if codificar is None:
+        return
+    try:
+        codificar("aquecimento do modelo de busca")
+    except Exception:  # noqa: BLE001
+        registrador.exception("Não foi possível aquecer o modelo de embeddings.")
+
+    def ler_vetores() -> None:
+        try:
+            inicio = time.monotonic()
+            with conexao() as conn:
+                # Calcular a norma obriga o banco a ler cada vetor do disco, o que os deixa na memória.
+                lidos = conn.execute("SELECT count(*) FROM trecho_embedding WHERE vector_norm(embedding) >= 0").fetchone()[0]
+            print(f"Vetores aquecidos: {lidos} em {time.monotonic() - inicio:.1f} s.", flush=True)
+        except Exception:  # noqa: BLE001
+            registrador.exception("Não foi possível aquecer os vetores dos documentos.")
+
+    threading.Thread(target=ler_vetores, name="aquecimento", daemon=True).start()
 
 
 @contextmanager
@@ -98,6 +132,7 @@ def criar_app(modelo=None, codificar=None, carregar_codificador: bool = True) ->
             from ..agentes.__main__ import carregar_codificador as carregar
 
             recursos["codificar"] = carregar()
+            aquecer(recursos["codificar"])
         yield
 
     app = FastAPI(title="Empresômetro IA", version="0.1.0", lifespan=ciclo,
