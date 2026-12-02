@@ -193,6 +193,15 @@ As proteções são determinísticas (`agentes/protecao.py`) e atuam em três po
 
 Além delas, há proteções de estrutura: as consultas ao banco são prontas e parametrizadas, a interpretação da pergunta tem formato fixo e os campos da API têm limites de tamanho. Os testes simulam os ataques (`tests/test_agentes.py`): instruções na pergunta, SQL nos campos, documento com instruções escondidas e modelo que desobedece às regras. Os padrões reconhecem ataques conhecidos, em português e inglês; uma formulação nova pode passar pela primeira barreira, e por isso existem as outras.
 
+### Registro das perguntas
+
+Cada pergunta feita pela API ou pelo terminal é gravada na tabela `consulta_registro`: a pergunta, o tipo, a companhia, a análise, as fontes citadas (sem o texto dos trechos de documentos), o resultado da conferência automática, o tempo, os tokens e o custo estimado pelo preço de tabela do modelo. Ficam registradas também as perguntas recusadas pelas proteções e as que falharam. Os registros com mais de 90 dias são apagados; o prazo é a variável `EMPRESOMETRO_REGISTRO_DIAS` (0 guarda sem prazo). Uma falha na gravação nunca derruba a resposta. O painel avisa que as perguntas são registradas.
+
+```bash
+docker compose run --rm perguntar --registro        # resumo de 30 dias e as 20 perguntas mais recentes
+docker compose run --rm perguntar --registro 50     # as 50 mais recentes
+```
+
 ## Painel
 
 O painel (Streamlit e Plotly, em `src/empresometro/painel/`) faz a pergunta à API e desenha a resposta em sete espaços: contexto, indicadores, gráficos, tabela, análise e pontos de atenção, fontes e sugestões de aprofundamento. Ele não acessa o banco nem o modelo de linguagem; só a API. Todo texto vindo da API é tratado como texto, nunca como HTML.

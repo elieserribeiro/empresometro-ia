@@ -45,7 +45,8 @@ def caixa_de_pergunta() -> None:
         if enviado:
             enviar(texto)
     html('<p class="emp-rodape">As respostas usam dados públicos da CVM, do Banco Central e do IBGE. '
-         'O Empresômetro IA não faz recomendações de investimento.</p>')
+         'O Empresômetro IA não faz recomendações de investimento. As perguntas e as respostas são registradas '
+         'para avaliar e melhorar o serviço.</p>')
 
 
 def botoes(perguntas: list[str], prefixo: str, colunas: int = 1) -> None:

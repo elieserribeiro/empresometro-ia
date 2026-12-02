@@ -100,6 +100,8 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-empresometro}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}@db:5432/${POSTGRES_DB:-empresometro}
       EMPRESOMETRO_LLM_PROVEDOR: ${EMPRESOMETRO_LLM_PROVEDOR:-openai}
       EMPRESOMETRO_LLM_MODELO: ${EMPRESOMETRO_LLM_MODELO:-}
+      # Prazo de guarda do registro das perguntas, em dias (0 guarda sem prazo).
+      EMPRESOMETRO_REGISTRO_DIAS: ${EMPRESOMETRO_REGISTRO_DIAS:-90}
       # Nomes próprios do projeto, para não pegar por engano uma chave de outro projeto
       # gravada nas variáveis de ambiente do computador.
       OPENAI_API_KEY: ${EMPRESOMETRO_OPENAI_API_KEY:-}
@@ -122,6 +124,8 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-empresometro}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}@db:5432/${POSTGRES_DB:-empresometro}
       EMPRESOMETRO_LLM_PROVEDOR: ${EMPRESOMETRO_LLM_PROVEDOR:-openai}
       EMPRESOMETRO_LLM_MODELO: ${EMPRESOMETRO_LLM_MODELO:-}
+      # Prazo de guarda do registro das perguntas, em dias (0 guarda sem prazo).
+      EMPRESOMETRO_REGISTRO_DIAS: ${EMPRESOMETRO_REGISTRO_DIAS:-90}
       # Nomes próprios do projeto, para não pegar por engano uma chave de outro projeto
       # gravada nas variáveis de ambiente do computador.
       OPENAI_API_KEY: ${EMPRESOMETRO_OPENAI_API_KEY:-}

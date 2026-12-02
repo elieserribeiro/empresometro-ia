@@ -22,7 +22,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from ..agentes import ferramentas, glossario, protecao
+from ..agentes import ferramentas, glossario, protecao, registro
 from ..agentes.contratos import Pergunta, Resposta
 from ..agentes.grafo import SUGESTOES_INICIAIS, responder
 from ..agentes.modelo import ModeloIndisponivel, ModeloLangChain
@@ -166,19 +166,36 @@ def criar_app(modelo=None, codificar=None, carregar_codificador: bool = True) ->
 
     @app.post("/v1/query", response_model=Resposta)
     def consultar(entrada: Pergunta) -> Resposta:
+        def registrar(conn, resposta, erro=None):
+            registro.gravar(conn, resposta, origem="api", pergunta=entrada.pergunta,
+                            anteriores=len(entrada.anteriores), erro=erro)
+
         if protecao.verificar_pergunta(entrada.pergunta):
             # Recusada antes de qualquer chamada ao modelo (nem exige a chave configurada).
-            return Resposta(pergunta=entrada.pergunta, titulo="Pergunta não atendida", bloqueada=True,
-                            analise=protecao.MENSAGEM_DE_RECUSA, sugestoes=SUGESTOES_INICIAIS,
-                            uso={"chamadas": 0, "tokens_entrada": 0, "tokens_saida": 0})
-        if recursos["modelo"] is None:
+            recusa = Resposta(pergunta=entrada.pergunta, titulo="Pergunta não atendida", bloqueada=True,
+                              analise=protecao.MENSAGEM_DE_RECUSA, sugestoes=SUGESTOES_INICIAIS,
+                              uso={"chamadas": 0, "tokens_entrada": 0, "tokens_saida": 0})
             try:
-                recursos["modelo"] = ModeloLangChain()
-            except ModeloIndisponivel as erro:
-                raise HTTPException(status_code=503, detail=str(erro)) from erro
+                with conexao() as conn:
+                    registrar(conn, recusa)
+            except Exception:  # noqa: BLE001 - a recusa não depende do banco
+                pass
+            return recusa
         with conexao() as conn:
-            return responder(conn, recursos["modelo"], entrada.pergunta, recursos["codificar"],
-                             anteriores=entrada.anteriores)
+            if recursos["modelo"] is None:
+                try:
+                    recursos["modelo"] = ModeloLangChain()
+                except ModeloIndisponivel as erro:
+                    registrar(conn, None, erro=str(erro)[:500])
+                    raise HTTPException(status_code=503, detail=str(erro)) from erro
+            try:
+                resposta = responder(conn, recursos["modelo"], entrada.pergunta, recursos["codificar"],
+                                     anteriores=entrada.anteriores)
+            except Exception as erro:  # noqa: BLE001 - registra a falha e deixa o erro seguir
+                registrar(conn, None, erro=f"{type(erro).__name__}: {erro}"[:500])
+                raise
+            registrar(conn, resposta)
+            return resposta
 
     return app
 

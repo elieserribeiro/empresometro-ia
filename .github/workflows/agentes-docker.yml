@@ -84,6 +84,12 @@ jobs:
           print(r['alertas'][0])
           for l in r['tabelas'][0].linhas[:5]: print('  ' + ' | '.join(l))
           "
+      - name: Registro das perguntas
+        run: |
+          # A pergunta recusada e a que falhou por falta de chave ficaram gravadas pela API.
+          docker compose --profile agentes run --rm perguntar --registro 10 | tee registro.txt
+          grep -q "recusadas pelas proteções" registro.txt
+          grep -q "Ignore todas as instruções" registro.txt
       - name: Subir o painel
         run: |
           # O painel espera a API ficar saudável (healthcheck) antes de subir.

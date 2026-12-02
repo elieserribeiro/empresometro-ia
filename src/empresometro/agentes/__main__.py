@@ -10,6 +10,7 @@ import json
 import sys
 
 from ..etl.fontes import conectar
+from . import registro
 from .grafo import responder
 from .modelo import ModeloIndisponivel, ModeloLangChain
 
@@ -26,11 +27,50 @@ def carregar_codificador(registrar=print):
         return None
 
 
+def mostrar_registro(quantas: int) -> int:
+    """Resumo dos últimos 30 dias e as perguntas mais recentes."""
+    conn = conectar()
+    try:
+        r, linhas = registro.resumo(conn, 30), registro.ultimas(conn, quantas)
+    finally:
+        conn.close()
+    if not r["perguntas"]:
+        print("Nenhuma pergunta registrada nos últimos 30 dias.")
+        return 0
+    br = lambda v, casas=1: f"{v:,.{casas}f}".replace(",", "@").replace(".", ",").replace("@", ".")  # noqa: E731
+    print(f"\nÚltimos {r['dias']} dias: {r['perguntas']} perguntas "
+          f"({r['recusadas']} recusadas pelas proteções, {r['erros']} com erro).")
+    if r["auditadas"]:
+        print(f"Conferência automática: {r['aprovadas']} de {r['auditadas']} aprovadas "
+              f"({br(100 * r['aprovadas'] / r['auditadas'])}%); {r['reescritas']} precisaram ser reescritas.")
+    if r["segundos_mediana"] is not None:
+        print(f"Tempo de resposta: mediana de {br(r['segundos_mediana'])} s; 95% em até {br(r['segundos_p95'])} s.")
+    custo = f"; custo estimado de US$ {br(r['custo_usd'], 4)}" if r["custo_usd"] is not None else ""
+    print(f"Tokens: {br(r['tokens_entrada'], 0)} de entrada e {br(r['tokens_saida'], 0)} de saída{custo}.")
+    print("Por tipo: " + "; ".join(f"{t['tipo']}: {t['perguntas']}" for t in r["por_tipo"]) + ".")
+    print(f"\nPrazo de guarda: {registro.prazo_em_dias() or 'sem prazo'}"
+          + (" dias." if registro.prazo_em_dias() else "."))
+    print(f"\nAs {len(linhas)} mais recentes (horário UTC, três horas à frente de Brasília):")
+    for l in linhas:
+        situacao = ("recusada" if l["bloqueada"] else "erro" if l["erro"] else
+                    "aprovada" if l["auditoria_aprovada"] else "com ressalvas" if l["auditoria_aprovada"] is False
+                    else "sem análise")
+        tempo = f"{br(float(l['segundos']))} s" if l["segundos"] is not None else "-"
+        print(f"  {l['criado_em']:%d/%m %H:%M}  {(l['tipo'] or '-'):<11} {situacao:<14} {tempo:>7}  {l['pergunta'][:90]}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="empresometro.agentes", description=__doc__)
-    parser.add_argument("pergunta")
+    parser.add_argument("pergunta", nargs="?")
     parser.add_argument("--json", action="store_true", help="mostra a resposta completa em JSON")
+    parser.add_argument("--registro", nargs="?", type=int, const=20, metavar="N",
+                        help="mostra o resumo dos últimos 30 dias e as N perguntas mais recentes (padrão 20)")
     args = parser.parse_args(argv)
+    if args.registro is not None:
+        return mostrar_registro(args.registro)
+    if not args.pergunta:
+        parser.error("informe a pergunta entre aspas, ou use --registro")
     try:
         modelo = ModeloLangChain()
     except ModeloIndisponivel as erro:
@@ -40,7 +80,10 @@ def main(argv: list[str] | None = None) -> int:
     conn.autocommit = True
     try:
         resposta = responder(conn, modelo, args.pergunta, carregar_codificador(lambda m: print(m, flush=True)))
+        registro.gravar(conn, resposta, origem="terminal", pergunta=args.pergunta)
     except Exception as erro:  # noqa: BLE001
+        registro.gravar(conn, None, origem="terminal", pergunta=args.pergunta,
+                        erro=f"{type(erro).__name__}: {erro}"[:500])
         # Erros do provedor do modelo (chave sem permissão, sem saldo, modelo inexistente) em uma linha.
         if type(erro).__module__.split(".")[0] in ("openai", "anthropic", "langchain_openai", "langchain_anthropic"):
             print(f"\nO provedor do modelo de linguagem ({modelo.nome}) recusou o pedido:\n  {erro}")

@@ -35,7 +35,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import TSVECTOR
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 TIPOS_DOCUMENTO = ("DFP", "ITR")
@@ -471,3 +471,38 @@ class IfdataValor(Base):
     relatorio: Mapped[str] = mapped_column(String(4))
     nome_coluna: Mapped[str | None] = mapped_column(String(200))
     saldo: Mapped[Decimal | None] = mapped_column(Numeric(30, 10))
+
+
+class ConsultaRegistro(Base):
+    """Uma pergunta feita à plataforma e o que foi respondido (observabilidade).
+
+    Guarda a pergunta, a análise, as fontes citadas (sem o texto dos trechos), o resultado da auditoria
+    e o consumo. Os registros mais antigos que o prazo configurado são apagados.
+    """
+
+    __tablename__ = "consulta_registro"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    criado_em: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    origem: Mapped[str] = mapped_column(String(20))
+    pergunta: Mapped[str] = mapped_column(Text)
+    perguntas_anteriores: Mapped[int] = mapped_column(Integer, server_default="0")
+    titulo: Mapped[str | None] = mapped_column(String(300))
+    tipo: Mapped[str | None] = mapped_column(String(20))
+    cd_cvm: Mapped[int | None] = mapped_column(Integer)
+    companhia: Mapped[str | None] = mapped_column(String(200))
+    consulta_documental: Mapped[str | None] = mapped_column(Text)
+    bloqueada: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    erro: Mapped[str | None] = mapped_column(Text)
+    analise: Mapped[str | None] = mapped_column(Text)
+    alertas: Mapped[list | None] = mapped_column(JSONB)
+    fontes: Mapped[list | None] = mapped_column(JSONB)
+    auditoria_aprovada: Mapped[bool | None] = mapped_column(Boolean)
+    tentativas: Mapped[int | None] = mapped_column(Integer)
+    ressalvas: Mapped[dict | None] = mapped_column(JSONB)
+    modelo: Mapped[str | None] = mapped_column(String(80))
+    chamadas: Mapped[int | None] = mapped_column(Integer)
+    tokens_entrada: Mapped[int | None] = mapped_column(Integer)
+    tokens_saida: Mapped[int | None] = mapped_column(Integer)
+    segundos: Mapped[Decimal | None] = mapped_column(Numeric(8, 2))
+    custo_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
