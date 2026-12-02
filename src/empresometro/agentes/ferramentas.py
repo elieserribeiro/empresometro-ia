@@ -56,11 +56,18 @@ def _normalizar(texto: str) -> str:
 def nome_de_tela(denominacao: str, comercial: str | None) -> str:
     """O nome mostrado no painel: o nome comercial informado à CVM, quando existe e é utilizável.
 
-    O nome de registro (denominação) continua nas fontes. O nome comercial é descartado quando está
-    vazio, é curto demais ou é só uma repetição mais longa da denominação.
+    O nome de registro (denominação) continua nas fontes. O nome comercial só é usado quando todas as
+    suas palavras aparecem no nome de registro ("USIMINAS" em "USINAS SID DE MINAS GERAIS S.A.-USIMINAS").
+    O cadastro da CVM guarda nomes comerciais antigos de companhias que mudaram de nome ("ENERSUL" para a
+    Energisa Mato Grosso do Sul, "BANDEIRANTE" para a EDP São Paulo); esses são descartados, assim como
+    os vazios, os curtos demais e os mais longos que a denominação.
     """
     comercial = " ".join((comercial or "").split())
     if len(comercial) < 3 or len(comercial) >= len(denominacao):
+        return denominacao
+    registro = set(_normalizar(denominacao).split())
+    palavras = [p for p in _normalizar(comercial).split() if p not in PALAVRAS_SOCIETARIAS]
+    if not palavras or any(p not in registro for p in palavras):
         return denominacao
     return comercial
 

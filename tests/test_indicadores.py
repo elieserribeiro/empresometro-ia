@@ -78,6 +78,10 @@ def test_indicadores_de_banco():
     assert _v(r, "INDICE_EFICIENCIA") == 30
     assert _v(r, "ALAVANCAGEM") == 10
     assert _v(r, "ROE") == D("12.5")
+    # Linhas de despesa presentes mas zeradas: o índice não é 0%, é dado ausente.
+    zerado = calcular("BANCO", {**fluxo, "banco_pessoal": D(0), "banco_administrativas": D(0)}, saldo,
+                      dict(ativo_total=D(46000), patrimonio_liquido=D(4600)), None)
+    assert zerado["INDICE_EFICIENCIA"][0] is None and _v(zerado, "ALAVANCAGEM") == 10
     assert _v(r, "ENDIVIDAMENTO_GERAL") == 90
     for codigo in ("EBITDA", "DIVIDA_LIQUIDA", "LIQUIDEZ_CORRENTE", "LUCRO_BRUTO"):
         assert r[codigo] == (None, NAO_SE_APLICA)

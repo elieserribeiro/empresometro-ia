@@ -302,6 +302,11 @@ def test_fluxo_completo_e_api():
         # Nome de tela: comercial quando é utilizável; repetidos numa mesma lista voltam ao nome de registro.
         assert ferramentas.nome_de_tela("USINAS SID DE MINAS GERAIS S.A.-USIMINAS", " USIMINAS ") == "USIMINAS"
         assert ferramentas.nome_de_tela("GERDAU S.A.", None) == "GERDAU S.A."
+        assert ferramentas.nome_de_tela("ITAÚ UNIBANCO HOLDING S.A.", "ITAU UNIBANCO") == "ITAU UNIBANCO"
+        # Nome comercial antigo, que não aparece no nome de registro, é descartado.
+        assert ferramentas.nome_de_tela("ENERGISA MATO GROSSO DO SUL - DIST DE ENERGIA S.A.", "ENERSUL").startswith("ENERGISA")
+        assert ferramentas.nome_de_tela("EDP SÃO PAULO DISTRIBUIÇÃO DE ENERGIA S.A.", "BANDEIRANTE").startswith("EDP")
+        assert ferramentas.nome_de_tela("CIA PIRATININGA DE FORÇA E LUZ", "CPFL - PIRATININGA") == "CIA PIRATININGA DE FORÇA E LUZ"
         assert ferramentas.nome_de_tela("VALE S.A.", "VALE S.A. EM LETRAS MAIORES") == "VALE S.A."
         assert ferramentas.nomes_distintos([("CPFL PAULISTA", "CPFL"), ("CPFL PIRATININGA", "CPFL"), ("LIGHT S.A.", "Light")]) \
             == ["CPFL PAULISTA", "CPFL PIRATININGA", "Light"]

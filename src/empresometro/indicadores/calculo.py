@@ -151,9 +151,12 @@ def calcular(
         "CONVERSAO_DE_CAIXA": _razao(fco, ebitda, CEM),
         "RESULTADO_INTERMEDIACAO": _valor(g("resultado_bruto")),
         "MARGEM_INTERMEDIACAO": _razao(g("resultado_bruto"), receita, CEM),
+        # Despesas de pessoal e administrativas zeradas não existem em um banco em operação: é o caso de
+        # arquivos em que essas linhas vieram sem valor (Itaú em 2021). O índice fica como dado ausente.
         "INDICE_EFICIENCIA": _razao(
             None
             if g("banco_pessoal") is None or g("banco_administrativas") is None
+            or abs(g("banco_pessoal")) + abs(g("banco_administrativas")) == 0
             else abs(g("banco_pessoal")) + abs(g("banco_administrativas")),
             None
             if g("resultado_bruto") is None
