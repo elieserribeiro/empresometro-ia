@@ -4,10 +4,10 @@
 
 | Período | Plano | Companhias | Datas | Valores calculados | Não se aplica | Dado ausente | Denominador inválido |
 |---|---|---|---|---|---|---|---|
-| 12M | BANCO | 54 | 24 | 13775 | 14820 | 2489 | 241 |
+| 12M | BANCO | 54 | 24 | 13761 | 14820 | 2504 | 240 |
 | 12M | COMUM | 817 | 44 | 441329 | 154552 | 14729 | 23332 |
 | 12M | SEGURADORA | 2 | 15 | 430 | 621 | 0 | 56 |
-| ANUAL | BANCO | 48 | 7 | 3318 | 3320 | 446 | 73 |
+| ANUAL | BANCO | 48 | 7 | 3314 | 3320 | 450 | 73 |
 | ANUAL | COMUM | 813 | 23 | 101117 | 34359 | 290 | 5961 |
 | ANUAL | SEGURADORA | 2 | 3 | 95 | 138 | 0 | 15 |
 
