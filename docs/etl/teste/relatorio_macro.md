@@ -2,17 +2,17 @@
 
 | Fonte | Código | Série | Unidade | Periodicidade | Valores | Primeira data | Última data | Último valor |
 |---|---|---|---|---|---|---|---|---|
-| BCB SGS | 432 | Taxa Selic: meta definida pelo Copom | % a.a. | diária | 3988 | 2016-01-01 | 2026-12-01 | 13.75 |
-| BCB SGS | 4189 | Taxa Selic acumulada no mês, anualizada | % a.a. | mensal | 131 | 2016-01-01 | 2026-11-01 | 13.65 |
-| BCB SGS | 4391 | CDI acumulado no mês | % a.m. | mensal | 131 | 2016-01-01 | 2026-11-01 | 0.92 |
+| BCB SGS | 432 | Taxa Selic: meta definida pelo Copom | % a.a. | diária | 3989 | 2016-01-01 | 2026-12-02 | 13.75 |
+| BCB SGS | 4189 | Taxa Selic acumulada no mês, anualizada | % a.a. | mensal | 132 | 2016-01-01 | 2026-12-01 | 13.65 |
+| BCB SGS | 4391 | CDI acumulado no mês | % a.m. | mensal | 132 | 2016-01-01 | 2026-12-01 | 0.05 |
 | BCB SGS | 433 | IPCA: variação mensal | % a.m. | mensal | 130 | 2016-01-01 | 2026-10-01 | 0.14 |
 | BCB SGS | 13522 | IPCA: acumulado em 12 meses | % em 12 meses | mensal | 130 | 2016-01-01 | 2026-10-01 | 4.63 |
 | BCB SGS | 188 | INPC: variação mensal | % a.m. | mensal | 130 | 2016-01-01 | 2026-10-01 | 0.22 |
 | BCB SGS | 189 | IGP-M: variação mensal | % a.m. | mensal | 131 | 2016-01-01 | 2026-11-01 | 1.24 |
 | BCB SGS | 13521 | Meta para a inflação | % a.a. | anual | 11 | 2016-01-01 | 2026-01-01 | 3 |
-| BCB SGS | 1 | Dólar comercial (venda), Ptax | R$/US$ | diária | 2737 | 2016-01-04 | 2026-11-30 | 5.5501 |
+| BCB SGS | 1 | Dólar comercial (venda), Ptax | R$/US$ | diária | 2738 | 2016-01-04 | 2026-12-01 | 5.5686 |
 | BCB SGS | 3698 | Dólar comercial (venda), média mensal | R$/US$ | mensal | 130 | 2016-01-01 | 2026-10-01 | 5.1294 |
-| BCB SGS | 21619 | Euro (venda), Ptax | R$/EUR | diária | 2735 | 2016-01-04 | 2026-11-30 | 6.0391 |
+| BCB SGS | 21619 | Euro (venda), Ptax | R$/EUR | diária | 2736 | 2016-01-04 | 2026-12-01 | 6.0553 |
 | BCB SGS | 4380 | PIB mensal em valores correntes | R$ milhões | mensal | 130 | 2016-01-01 | 2026-10-01 | 1173076.4 |
 | BCB SGS | 24363 | IBC-Br: índice de atividade econômica | índice | mensal | 129 | 2016-01-01 | 2026-09-01 | 109.42914 |
 | BCB SGS | 24364 | IBC-Br com ajuste sazonal | índice | mensal | 129 | 2016-01-01 | 2026-09-01 | 109.77734 |
@@ -24,7 +24,7 @@
 | BCB SGS | 21082 | Inadimplência da carteira de crédito total | % | mensal | 130 | 2016-01-01 | 2026-10-01 | 5.1 |
 | BCB SGS | 21083 | Inadimplência da carteira de crédito: pessoas jurídicas | % | mensal | 130 | 2016-01-01 | 2026-10-01 | 3.32 |
 | BCB SGS | 21084 | Inadimplência da carteira de crédito: pessoas físicas | % | mensal | 130 | 2016-01-01 | 2026-10-01 | 6.13 |
-| IBGE SIDRA | 5932/6561/90707 | PIB: variação real contra o mesmo trimestre do ano anterior | % | trimestral | 42 | 2016-03-01 | 2026-06-01 | 2 |
+| IBGE SIDRA | 5932/6561/90707 | PIB: variação real contra o mesmo trimestre do ano anterior | % | trimestral | 43 | 2016-03-01 | 2026-09-01 | 1.1 |
 | IBGE SIDRA | 6381/4099 | Taxa de desocupação: trimestre móvel (IBGE) | % | mensal | 130 | 2016-01-01 | 2026-10-01 | 5.1 |
 
 ## Conferência do dólar

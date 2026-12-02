@@ -4,8 +4,8 @@
 
 | Arquivo | Situação | Documentos | Linhas | Linhas órfãs | Segundos |
 |---|---|---|---|---|---|
-| cad_cia_aberta.csv | carregado | 677 | - | - | 0.1 |
-| itr_cia_aberta_2026.zip | carregado | 2003 | 3384284 | 0 | 46.6 |
+| cad_cia_aberta.csv | carregado | 678 | - | - | 0.1 |
+| itr_cia_aberta_2026.zip | carregado | 2003 | 3384284 | 0 | 59.5 |
 
 Linha órfã: linha de demonstração cuja companhia, data e versão não constam do índice do arquivo.
 
@@ -16,7 +16,7 @@ Tamanho total do banco: **934 MB**
 | Tabela | Linhas | Tamanho |
 |---|---|---|
 | setor | 53 | 88 kB |
-| companhia | 689 | 560 kB |
+| companhia | 690 | 560 kB |
 | companhia_mercado | 549 | 136 kB |
 | documento | 2766 | 1152 kB |
 | demonstracao_linha | 4572425 | 904 MB |
@@ -28,23 +28,23 @@ Tamanho total do banco: **934 MB**
 
 | Ativa | Companhias | Com algum documento |
 |---|---|---|
-| sim | 656 | 641 |
+| sim | 657 | 641 |
 | não | 33 | 33 |
 
 | Situação do emissor (ativas) | Companhias |
 |---|---|
-| FASE OPERACIONAL | 606 |
+| FASE OPERACIONAL | 607 |
 | EM RECUPERAÇÃO JUDICIAL OU EQUIVALENTE | 24 |
 | FASE PRÉ-OPERACIONAL | 9 |
-| EM RECUPERAÇÃO EXTRAJUDICIAL | 6 |
 | LIQUIDAÇÃO EXTRAJUDICIAL | 6 |
-| FALIDA | 2 |
+| EM RECUPERAÇÃO EXTRAJUDICIAL | 6 |
 | PARALISADA | 2 |
+| FALIDA | 2 |
 | EM LIQUIDAÇÃO JUDICIAL | 1 |
 
 | Companhias ativas por quantidade de mercados | Companhias |
 |---|---|
-| 0 | 213 |
+| 0 | 214 |
 | 1 | 354 |
 | 2 | 85 |
 | 3 | 4 |
@@ -52,15 +52,15 @@ Tamanho total do banco: **934 MB**
 | Setor-base | Setores da CVM reunidos | Companhias ativas |
 |---|---|---|
 | Energia Elétrica | 2 | 105 |
-| Serviços Transporte e Logística | 2 | 104 |
-| Construção Civil, Mat. Constr. e Decoração | 2 | 58 |
+| Serviços Transporte e Logística | 2 | 105 |
+| Construção Civil, Mat. Constr. e Decoração | 2 | 57 |
 | Comércio (Atacado e Varejo) | 2 | 51 |
 | Saneamento, Serv. Água e Gás | 2 | 36 |
 | Máquinas, Equipamentos, Veículos e Peças | 2 | 27 |
 | Sem Setor Principal | 1 | 25 |
 | Telecomunicações | 2 | 25 |
 | Bancos | 2 | 22 |
-| Alimentos | 2 | 20 |
+| Alimentos | 2 | 21 |
 | Metalurgia e Siderurgia | 2 | 20 |
 | Serviços Médicos | 2 | 18 |
 | Têxtil e Vestuário | 1 | 18 |
