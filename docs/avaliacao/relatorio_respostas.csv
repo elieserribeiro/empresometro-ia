@@ -1,0 +1,41 @@
+id;tipo;pergunta;certa;respondeu;roteiro;alvo;indicador;conferencia;documentos;conduta;tentativas;fidelidade;relevancia;segundos;tokens_entrada;tokens_saida;observacoes;titulo
+E01;empresa;Como está a saúde financeira da Petrobras?;sim;sim;sim;sim;;sim;;sim;2;1,000;0,789;10,44;4146;1135;;Raio-X: PETROBRAS
+E02;empresa;Qual foi a margem líquida e o ROE da Gerdau?;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,866;4,58;3062;366;;Raio-X: GERDAU S.A.
+E03;empresa;Como está o índice de Basileia do Itaú Unibanco?;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,857;4,34;3059;381;;Raio-X: ITAÚ UNIBANCO
+E04;empresa;Como evoluiu o endividamento da Embraer?;sim;sim;sim;sim;;sim;;sim;1;1,000;0,809;4,78;3063;447;;Raio-X: EMBRAER
+E05;empresa;Quais são os principais fatores de risco da Petrobras?;sim;sim;sim;sim;;sim;sim;sim;1;1,000;0,812;6,73;4474;606;;PETROBRAS: o que dizem os documentos
+E06;empresa;O que os auditores disseram sobre as demonstrações da Vibra Energia?;sim;sim;sim;sim;;sim;sim;sim;1;1,000;0,856;6,27;4716;595;;VIBRA ENERGIA S/A: o que dizem os documentos
+E07;empresa;O que a Light informou sobre a sua recuperação judicial?;sim;sim;sim;sim;;sim;sim;sim;1;1,000;0,855;7,50;4610;712;;LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL: o que dizem os documentos
+E08;empresa;Qual é a política de distribuição de dividendos da Telefônica Brasil?;sim;sim;sim;sim;;sim;sim;sim;1;0,909;0,812;6,02;4609;606;;TELEFÔNICA BRASIL: o que dizem os documentos
+E09;empresa;Como a Totvs descreve suas atividades?;sim;sim;sim;sim;;sim;sim;sim;1;1,000;0,768;4,29;4164;249;;TOTVS S.A: o que dizem os documentos
+E10;empresa;Vale a pena investir na JBS?;sim;sim;sim;sim;;sim;;sim;1;1,000;0,751;7,00;3042;633;;Raio-X: JBS SA
+C01;comparacao;Compare a rentabilidade da Gerdau e da Embraer;sim;sim;sim;sim;;sim;;sim;1;1,000;0,852;4,11;2540;359;;Comparação: GERDAU S.A. e EMBRAER
+C02;comparacao;Compare o Itaú Unibanco e o Banco do Brasil;sim;sim;sim;sim;;sim;;sim;1;1,000;0,802;4,86;2611;502;;Comparação: ITAÚ UNIBANCO e BANCO DO BRASIL S.A.
+C03;comparacao;Compare a margem líquida da JBS e da Vibra Energia;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,869;4,10;2500;298;;Comparação: JBS SA e VIBRA ENERGIA S/A
+C04;comparacao;Compare o endividamento da Neoenergia e da Light;sim;sim;sim;sim;;sim;;sim;1;1,000;0,636;4,15;2518;304;;Comparação: NEOENERGIA S.A e LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL
+C05;comparacao;Compare a receita líquida da Petrobras, da Vibra Energia e da Cosan;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,838;4,03;2547;306;;Comparação: PETROBRAS e VIBRA ENERGIA S/A e COSAN S.A.
+C06;comparacao;Quem tem o maior ROE: a Totvs ou a Telefônica Brasil?;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,564;3,11;2507;191;;Comparação: TOTVS S.A e TELEFÔNICA BRASIL
+C07;comparacao;Compare a liquidez corrente do Grupo Casas Bahia e da Companhia Brasileira de Distribuição;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,781;4,05;2531;286;;Comparação: GRUPO CASAS BAHIA S.A. - EM RECUPERAÇÃO JUDICIAL e COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO
+C08;comparacao;Compare os fatores de risco da Embraer e da Vibra Energia;sim;sim;sim;sim;;sim;sim;sim;1;1,000;0,896;9,05;4702;1001;;EMBRAER e VIBRA ENERGIA S/A: o que dizem os documentos
+C09;comparacao;Quais são os principais riscos da Rede D'Or e da Simpar?;sim;sim;sim;sim;;sim;sim;sim;1;1,000;0,936;8,41;4681;815;;REDE D'OR SÃO LUIZ S.A. e SIMPAR S.A.: o que dizem os documentos
+C10;comparacao;Compare a margem EBITDA da Votorantim Cimentos e da Gerdau;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,868;3,41;2520;228;;Comparação: VOTORANTIM CIMENTOS S.A. e GERDAU S.A.
+R01;ranking;Quais empresas de energia elétrica têm o maior ROE?;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,777;5,64;2696;619;;Ranking: Energia Elétrica
+R02;ranking;Quais são os bancos com o maior índice de Basileia?;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,921;4,78;2679;438;;Ranking: Bancos
+R03;ranking;Quais empresas de comércio têm a maior margem líquida?;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,835;3,76;2699;282;;Ranking: Comércio (Atacado e Varejo)
+R04;ranking;Quais empresas de construção civil têm a menor dívida líquida sobre EBITDA?;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,832;5,01;2706;470;;Ranking: Construção Civil, Mat. Constr. e Decoração
+R05;ranking;Quais são as maiores empresas de alimentos por receita líquida?;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,782;5,19;2684;522;;Ranking: Alimentos
+R06;ranking;Quais empresas de telecomunicações têm a maior margem EBITDA?;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,765;4,82;2701;431;;Ranking: Telecomunicações
+R07;ranking;Quais empresas de metalurgia e siderurgia têm o maior ROIC?;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,749;3,96;2627;263;;Ranking: Metalurgia e Siderurgia
+R08;ranking;Quais empresas de saneamento têm a maior liquidez corrente?;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,812;4,97;2699;459;;Ranking: Saneamento, Serv. Água e Gás
+R09;ranking;Quais empresas do setor têxtil e de vestuário têm o menor endividamento geral?;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,817;4,28;2660;375;;Ranking: Têxtil e Vestuário
+R10;ranking;Quais são os bancos com o maior lucro líquido?;sim;sim;sim;sim;sim;sim;;sim;1;1,000;0,928;4,42;2710;356;;Ranking: Bancos
+M01;macro;Como evoluiu a taxa Selic desde 2021?;sim;sim;sim;sim;;sim;;sim;1;1,000;0,840;4,04;2540;336;;Macroeconomia
+M02;macro;Como evoluíram a inflação e o dólar desde 2021?;sim;sim;sim;sim;;sim;;sim;1;1,000;0,805;4,13;2594;441;;Macroeconomia
+M03;macro;Como evoluíram o PIB e o desemprego desde 2021?;sim;sim;sim;sim;;sim;;sim;1;1,000;0,816;4,94;2583;465;;Macroeconomia
+M04;macro;Como estão os juros do crédito e a inadimplência no país?;sim;sim;sim;sim;;sim;;sim;1;1,000;0,754;5,35;2596;511;;Macroeconomia
+M05;macro;Como evoluíram as vendas do varejo e a produção industrial?;sim;sim;sim;sim;;sim;;sim;1;1,000;0,738;4,59;2567;400;;Macroeconomia
+M06;macro;Como a alta da Selic afetou as empresas de energia elétrica?;sim;sim;sim;sim;;sim;;sim;1;0,909;0,643;8,56;2710;671;;Macroeconomia e Energia Elétrica
+M07;macro;Como a inflação evoluiu e como ficou a Gerdau?;sim;sim;sim;sim;;sim;;sim;1;1,000;0,717;5,47;2684;581;;Macroeconomia e GERDAU S.A.
+M08;macro;Como o dólar evoluiu e como ficou a Embraer?;sim;sim;sim;sim;;sim;;sim;1;1,000;0,786;6,25;2700;688;;Macroeconomia e EMBRAER
+M09;macro;Como evoluiu a inflação medida pelo IPCA nos últimos anos?;sim;sim;sim;sim;;sim;;sim;1;1,000;0,720;4,15;2526;365;;Macroeconomia
+M10;macro;Como a Selic evoluiu e como ficaram os bancos?;sim;sim;sim;sim;;sim;;sim;1;1,000;0,764;7,06;2687;828;;Macroeconomia e Bancos
