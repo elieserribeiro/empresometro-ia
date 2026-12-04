@@ -7,6 +7,7 @@ e qual assunto; as consultas abaixo são fixas e os valores já saem formatados.
 from __future__ import annotations
 
 import datetime as dt
+import difflib
 import re
 import unicodedata
 
@@ -47,6 +48,18 @@ INDICADORES_COM_MACRO = ["MARGEM_LIQUIDA", "ROE", "DIVIDA_LIQUIDA_EBITDA"]
 PRIMEIRO_ANO_MACRO = 2021
 PALAVRAS_SOCIETARIAS = {"sa", "s", "a", "cia", "companhia", "holding", "participacoes", "do", "da", "de", "e",
                         "em", "recuperacao", "judicial", "brasil", "banco", "grupo"}
+ARTIGOS = {"o", "os", "as", "dos", "das", "no", "na"}
+# Siglas e nomes populares que não constam no cadastro da CVM, e o nome pelo qual a companhia é procurada.
+# Vale só quando a menção inteira é o apelido ("BB", e não "BB Seguridade").
+APELIDOS = {
+    "bb": "banco do brasil",
+    "vivo": "telefonica brasil",
+    "gpa": "companhia brasileira de distribuicao",
+    "magalu": "magazine luiza",
+    "arezzo": "azzas 2154",
+}
+SEMELHANCA_MINIMA = 0.8       # nome com erro de digitação: "petrobraz" e "petrobras" têm 0,89
+TAMANHO_MINIMO_APROXIMADO = 5  # palavras curtas ("vale", "oi") só valem escritas certo
 
 
 def _normalizar(texto: str) -> str:
@@ -100,9 +113,16 @@ def identificar_companhia(conn: psycopg.Connection, mencao: str) -> list[dict]:
     Ordem: mais palavras da menção encontradas no nome; depois ativas; depois a maior receita líquida.
     Holding e controlada publicam a mesma receita consolidada ("Metalúrgica Gerdau" e "Gerdau S.A.");
     quando as receitas são praticamente iguais, a que não é holding vem primeiro.
+
+    Se nenhum nome combina, a busca é refeita aceitando palavras parecidas, para tolerar erro de digitação
+    ("Petrobraz", "Embrear"). Nesse caso cada companhia devolvida traz a chave "aproximada", com a menção
+    original, e a resposta avisa o usuário de que o nome foi corrigido.
     """
     alvo = _normalizar(mencao)
-    palavras = [p for p in alvo.split() if p not in PALAVRAS_SOCIETARIAS] or alvo.split()
+    # O apelido vale com ou sem o artigo e as palavras societárias em volta ("o BB", "banco BB").
+    sem_enfeite = " ".join(p for p in alvo.split() if p not in PALAVRAS_SOCIETARIAS | ARTIGOS)
+    alvo = APELIDOS.get(alvo) or APELIDOS.get(sem_enfeite) or alvo
+    palavras = [p for p in alvo.split() if p not in PALAVRAS_SOCIETARIAS | ARTIGOS] or alvo.split()
     if not palavras:
         return []
     linhas = conn.execute(
@@ -116,22 +136,30 @@ def identificar_companhia(conn: psycopg.Connection, mencao: str) -> list[dict]:
         FROM companhia c LEFT JOIN setor s ON s.id = c.setor_id
         """
     ).fetchall()
-    candidatas = []
-    for (cid, cd_cvm, denominacao, comercial, ativa, situacao, setor, setor_base, receita) in linhas:
-        nome = _normalizar(f"{denominacao} {comercial or ''}")
-        termos = set(nome.split())
-        # Palavra inteira vale 2; começo de palavra vale 1 ("petro" em "petrobras").
-        notas = [2 if p in termos else 1 if len(p) >= 4 and any(t.startswith(p) for t in termos) else 0
-                 for p in palavras]
-        pontos = sum(notas)
-        if all(notas):
-            candidatas.append({
-                "id": cid, "cd_cvm": cd_cvm, "denominacao": denominacao,
-                "nome": nome_de_tela(denominacao, comercial), "ativa": ativa,
-                "situacao_emissor": situacao, "setor": setor, "setor_base": setor_base,
-                "holding": _e_holding(setor),
-                "_grupo": (-pontos, not ativa), "_receita": float(receita) if receita is not None else 0.0,
-            })
+    def parecida(palavra: str, termos: set[str]) -> bool:
+        return len(palavra) >= TAMANHO_MINIMO_APROXIMADO and any(
+            abs(len(t) - len(palavra)) <= 2
+            and difflib.SequenceMatcher(None, palavra, t).ratio() >= SEMELHANCA_MINIMA for t in termos)
+
+    def procurar(aproximar: bool) -> list[dict]:
+        achadas = []
+        for (cid, cd_cvm, denominacao, comercial, ativa, situacao, setor, setor_base, receita) in linhas:
+            termos = set(_normalizar(f"{denominacao} {comercial or ''}").split())
+            # Palavra inteira vale 2; começo de palavra vale 1 ("petro" em "petrobras"), assim como a
+            # palavra parecida, que só entra na segunda busca.
+            notas = [2 if p in termos else 1 if len(p) >= 4 and any(t.startswith(p) for t in termos)
+                     else 1 if aproximar and parecida(p, termos) else 0 for p in palavras]
+            if all(notas):
+                achadas.append({
+                    "id": cid, "cd_cvm": cd_cvm, "denominacao": denominacao,
+                    "nome": nome_de_tela(denominacao, comercial), "ativa": ativa,
+                    "situacao_emissor": situacao, "setor": setor, "setor_base": setor_base,
+                    "holding": _e_holding(setor), **({"aproximada": mencao.strip()} if aproximar else {}),
+                    "_grupo": (-sum(notas), not ativa), "_receita": float(receita) if receita is not None else 0.0,
+                })
+        return achadas
+
+    candidatas = procurar(aproximar=False) or procurar(aproximar=True)
     candidatas.sort(key=lambda c: (c["_grupo"], -c["_receita"], c["denominacao"]))
     # Receitas praticamente iguais (até 5% de diferença): a que não é holding passa à frente.
     for i in range(len(candidatas) - 1):

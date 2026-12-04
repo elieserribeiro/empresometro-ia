@@ -139,6 +139,12 @@ def _nome(companhia: dict) -> str:
     return companhia.get("nome") or companhia["denominacao"]
 
 
+def _aviso_de_nome(companhia: dict) -> str:
+    """Aviso de que o nome digitado não existe no cadastro e foi trocado pelo mais parecido."""
+    return (f"Não encontrei “{companhia['aproximada']}” no cadastro da CVM; a resposta considera "
+            f"{companhia['denominacao']}, o nome mais parecido.")
+
+
 def _texto_dos_fatos(companhia: dict, dados: dict, documentos: list[Fonte]) -> str:
     linhas = [f"COMPANHIA: {_nome(companhia)}; setor: {companhia.get('setor') or 'não informado'}; "
               f"situação: {companhia.get('situacao_emissor') or 'não informada'}."]
@@ -210,6 +216,7 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
             return {"titulo": "Comparação entre companhias", "alertas": alertas,
                     "problema": "Para comparar, preciso identificar ao menos duas companhias abertas na pergunta.",
                     "sugestoes": ["Compare a rentabilidade da Gerdau e da Embraer"]}
+        alertas += [_aviso_de_nome(c) for c in achadas if c.get("aproximada")]
         nomes = " e ".join(_nome(c) for c in achadas)
         sugestoes = ([f"Como está a saúde financeira de {_nome(c)}?" for c in achadas[:3]]
                      + [f"Quais são os principais fatores de risco de {_nome(c)}?" for c in achadas[:3]]
@@ -341,6 +348,8 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
         setores = ferramentas.identificar_setor(conn, interpretacao.setor) if interpretacao.setor and not companhia else []
         if mencao and not companhia:
             alertas.append(f"Não encontrei a companhia “{mencao}” no cadastro da CVM.")
+        if companhia and companhia.get("aproximada"):
+            alertas.append(_aviso_de_nome(companhia))
         if interpretacao.setor and not companhia and not setores:
             alertas.append(f"Não identifiquei o setor “{interpretacao.setor}”; a resposta traz só as séries macroeconômicas.")
         codigos = [c for c in interpretacao.indicadores if c in CODIGOS_VALIDOS]
@@ -461,6 +470,8 @@ def executar(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
             alertas.insert(0, f"Situação da companhia na CVM: {companhia['situacao_emissor']}.")
         if not companhia.get("ativa"):
             alertas.insert(0, "O registro desta companhia na CVM não está ativo.")
+        if companhia.get("aproximada"):
+            alertas.insert(0, _aviso_de_nome(companhia))
         if estado.get("outras_companhias"):
             alertas.append("Outras companhias com nome parecido: " + "; ".join(estado["outras_companhias"]) + ".")
         titulo = f"{nome}: o que dizem os documentos" if interpretacao.tipo == "documental" else f"Raio-X: {nome}"
