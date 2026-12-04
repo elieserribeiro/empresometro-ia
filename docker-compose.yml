@@ -115,7 +115,7 @@ services:
     entrypoint: ["sh", "-c", "alembic upgrade head && exec python -m empresometro.agentes \"$$@\"", "--"]
 
   avaliar-respostas:
-    # Avaliação das respostas com o conjunto de perguntas de referência (de 10 a 15 minutos):
+    # Avaliação das respostas com o conjunto de perguntas de referência:
     #     docker compose run --rm --build avaliar-respostas
     # Só as conferências próprias, sem o modelo juiz:
     #     docker compose run --rm avaliar-respostas --sem-juiz

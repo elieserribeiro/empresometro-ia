@@ -218,7 +218,7 @@ Sem as chaves, nada é enviado e tudo funciona igual; uma falha do Langfuse nunc
 
 ### Avaliação das respostas
 
-A avaliação roda o fluxo de verdade sobre 40 perguntas de referência (`docs/avaliacao/conjunto_respostas.json`), dez de cada caminho: companhia, comparação, ranking e macroeconomia. Cada pergunta diz o que se espera do fluxo, e a resposta é medida de duas formas.
+A avaliação roda o fluxo de verdade sobre 62 perguntas de referência (`docs/avaliacao/conjunto_respostas.json`). Quarenta são de base, dez de cada caminho: companhia, comparação, ranking e macroeconomia. As outras 22 são difíceis de propósito: nomes populares, erros de digitação, continuação de conversa, companhias fora do piloto, companhia ou setor que não existem, perguntas sem resposta nos dados, recomendação disfarçada, pergunta em inglês e linguagem informal. Cada pergunta diz o que se espera do fluxo, e a resposta é medida de duas formas. O relatório separa o resultado das perguntas de base do das difíceis.
 
 | Medida | Como é feita | O que responde |
 |---|---|---|
@@ -227,7 +227,7 @@ A avaliação roda o fluxo de verdade sobre 40 perguntas de referência (`docs/a
 | Relevância (RAGAS) | O juiz deduz perguntas a partir da análise, e elas são comparadas com a pergunta feita pelo mesmo codificador da busca | A análise responde ao que foi perguntado? |
 
 ```bash
-docker compose run --rm --build avaliar-respostas              # as 40 perguntas, com o juiz (de 10 a 15 minutos)
+docker compose run --rm --build avaliar-respostas              # as 62 perguntas, com o juiz
 docker compose run --rm avaliar-respostas --sem-juiz           # só as conferências próprias
 docker compose run --rm avaliar-respostas --limite 5           # um ensaio com as 5 primeiras
 ```

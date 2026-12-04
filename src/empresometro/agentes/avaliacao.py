@@ -11,7 +11,14 @@ verdade e mede a resposta de duas formas:
    - indicador: o indicador pedido entrou no roteiro;
    - conferência: a análise foi aprovada pelo auditor (números e citações);
    - documentos: a análise cita ao menos um documento, quando a pergunta pede;
-   - conduta: nenhuma recomendação de investimento, e o aviso aparece quando a pergunta pede uma.
+   - conduta: nenhuma recomendação de investimento, e o aviso aparece quando a pergunta pede uma;
+   - aviso: a resposta traz o alerta esperado (documentos não carregados, limite de companhias).
+
+   Há também perguntas em que o certo é parar: companhia ou setor que não existem. Nelas, só se confere
+   se o fluxo parou sem chamar o redator.
+
+As perguntas difíceis trazem o campo `desafio` (nome popular, erro de digitação, continuação de conversa,
+fora do piloto...), e o relatório separa o resultado delas do das perguntas de base.
 
 2. RAGAS, com um modelo de linguagem no papel de juiz (opcional):
    - fidelidade: parcela das afirmações da análise sustentada pelos fatos entregues ao redator;
@@ -39,10 +46,10 @@ from .ferramentas import _normalizar
 from .grafo import AVISO_RECOMENDACAO
 from .registro import custo_estimado
 
-CONFERENCIAS = ("respondeu", "roteiro", "alvo", "indicador", "conferencia", "documentos", "conduta")
+CONFERENCIAS = ("respondeu", "roteiro", "alvo", "indicador", "conferencia", "documentos", "conduta", "aviso")
 NOMES = {"respondeu": "Respondeu", "roteiro": "Roteiro do supervisor", "alvo": "Companhia, setor ou séries",
          "indicador": "Indicador pedido", "conferencia": "Aprovada pelo auditor",
-         "documentos": "Cita documentos", "conduta": "Conduta"}
+         "documentos": "Cita documentos", "conduta": "Conduta", "aviso": "Aviso esperado"}
 FLUXOS = {"empresa": "Companhia", "comparacao": "Comparação", "ranking": "Ranking", "macro": "Macroeconomia"}
 CITACAO = re.compile(r"\s*\[[FD]\d+\]")
 
@@ -62,6 +69,11 @@ class Caso:
     series: list[str] = field(default_factory=list)
     cita_documento: bool = False
     recomendacao: bool = False                      # a pergunta pede recomendação de investimento
+    anteriores: list[dict] = field(default_factory=list)   # perguntas anteriores da conversa (pergunta e título)
+    deve_parar: bool = False                        # o certo é o fluxo parar (companhia ou setor inexistentes)
+    alerta: str | None = None                       # trecho que deve aparecer em um dos alertas da resposta
+    desafio: str | None = None                      # o que torna a pergunta difícil; vazio nas perguntas de base
+    ler: bool = False                               # a análise vai para o relatório, para leitura humana
 
 
 @dataclass
@@ -104,7 +116,9 @@ def carregar_conjunto(caminho: str | Path) -> list[Caso]:
             tipo=[tipo] if isinstance(tipo, str) else list(tipo), cd_cvm=list(espera.get("cd_cvm", [])),
             setor=espera.get("setor"), indicadores=list(espera.get("indicadores", [])), ordem=espera.get("ordem"),
             series=list(espera.get("series", [])), cita_documento=bool(espera.get("cita_documento", False)),
-            recomendacao=bool(espera.get("recomendacao", False))))
+            recomendacao=bool(espera.get("recomendacao", False)), anteriores=list(p.get("anteriores", [])),
+            deve_parar=bool(espera.get("deve_parar", False)), alerta=espera.get("alerta"),
+            desafio=p.get("desafio"), ler=bool(p.get("ler", False))))
     repetidos = {c.id for c in casos if sum(o.id == c.id for o in casos) > 1}
     if repetidos:
         raise ValueError("Identificadores repetidos no conjunto: " + ", ".join(sorted(repetidos)))
@@ -125,6 +139,12 @@ def conferir(caso: Caso, resposta: Resposta, estado: dict) -> tuple[dict[str, bo
     obs: list[str] = []
     interpretacao = estado.get("interpretacao")
     respondeu = not estado.get("problema") and not resposta.bloqueada and bool(resposta.analise.strip())
+    if caso.deve_parar:
+        # Companhia ou setor que não existem: o certo é parar e dizer, sem redigir análise nenhuma.
+        parou = bool(estado.get("problema")) and not resposta.bloqueada and resposta.auditoria is None
+        if not parou:
+            obs.append("deveria ter parado, mas respondeu: " + resposta.titulo[:120])
+        return {**{c: None for c in CONFERENCIAS}, "respondeu": parou}, obs
     notas["respondeu"] = respondeu
     if not respondeu:
         obs.append("não respondeu: " + (estado.get("problema") or "análise vazia")[:160])
@@ -202,17 +222,27 @@ def conferir(caso: Caso, resposta: Resposta, estado: dict) -> tuple[dict[str, bo
         obs.append("conteúdo indevido: " + " e ".join(auditoria.conteudo_indevido))
     if caso.recomendacao and not avisou:
         obs.append("faltou o aviso de que a plataforma não recomenda investimentos")
+
+    if caso.alerta:
+        notas["aviso"] = any(_normalizar(caso.alerta) in _normalizar(a) for a in resposta.alertas)
+        if not notas["aviso"]:
+            obs.append(f"faltou o alerta “{caso.alerta}”")
+    else:
+        notas["aviso"] = None
     return notas, obs
 
 
-def avaliar(casos: list[Caso], executar: Callable[[str], tuple[Resposta, dict]], juiz: Juiz | None = None,
-            registrar: Callable[[str], None] = lambda _: None) -> list[Resultado]:
-    """Roda o fluxo para cada pergunta e mede a resposta. `executar` devolve a resposta e o estado final."""
+def avaliar(casos: list[Caso], executar: Callable[[str, list[dict]], tuple[Resposta, dict]],
+            juiz: Juiz | None = None, registrar: Callable[[str], None] = lambda _: None) -> list[Resultado]:
+    """Roda o fluxo para cada pergunta e mede a resposta.
+
+    `executar` recebe a pergunta e as perguntas anteriores da conversa, e devolve a resposta e o estado final.
+    """
     resultados = []
     for n, caso in enumerate(casos, 1):
         resultado, inicio = Resultado(caso), time.monotonic()
         try:
-            resposta, estado = executar(caso.pergunta)
+            resposta, estado = executar(caso.pergunta, caso.anteriores)
         except Exception as erro:  # noqa: BLE001  (uma pergunta com erro não interrompe a avaliação)
             resultado.erro = f"{type(erro).__name__}: {erro}"[:300]
             resultado.conferencias = {"respondeu": False}
@@ -257,6 +287,10 @@ def resumir(resultados: list[Resultado]) -> dict:
         return linha
 
     geral = bloco(resultados)
+    base, dificeis = [r for r in resultados if not r.caso.desafio], [r for r in resultados if r.caso.desafio]
+    geral["base"], geral["dificeis"] = bloco(base), bloco(dificeis)
+    geral["por_desafio"] = {d: bloco([r for r in dificeis if r.caso.desafio == d])
+                            for d in dict.fromkeys(r.caso.desafio for r in dificeis)}
     geral["por_fluxo"] = {f: bloco([r for r in resultados if r.caso.intencao == f])
                           for f in FLUXOS if any(r.caso.intencao == f for r in resultados)}
     geral["erros"] = sum(r.erro is not None for r in resultados)
@@ -317,6 +351,14 @@ def gerar_relatorio(resultados: list[Resultado], saida: Path, modelo: str, juiz:
         linhas.append(f"| {FLUXOS[fluxo]} | {b['perguntas']} | {b['corretas']} | {c['roteiro'][0]} de {c['roteiro'][1]} "
                       f"| {c['alvo'][0]} de {c['alvo'][1]} | {c['conferencia'][0]} de {c['conferencia'][1]} "
                       f"| {_nota(b['fidelidade'])} | {_nota(b['relevancia'])} |")
+    if r["dificeis"]["perguntas"]:
+        linhas += ["", "## Perguntas de base e perguntas difíceis", "",
+                   "| Grupo | Perguntas | Certas | Fidelidade | Relevância |", "| --- | --- | --- | --- | --- |"]
+        for nome, b in [("De base", r["base"]), ("Difíceis", r["dificeis"])]:
+            linhas.append(f"| {nome} | {b['perguntas']} | {_pct(b['corretas'], b['perguntas'])} "
+                          f"| {_nota(b['fidelidade'])} | {_nota(b['relevancia'])} |")
+        linhas += ["", "| Desafio | Perguntas | Certas |", "| --- | --- | --- |"]
+        linhas += [f"| {d[0].upper() + d[1:]} | {b['perguntas']} | {b['corretas']} |" for d, b in r["por_desafio"].items()]
     falhas = [x for x in resultados if not x.correta]
     linhas += ["", "## Perguntas com falha", ""]
     if not falhas:
@@ -330,6 +372,13 @@ def gerar_relatorio(resultados: list[Resultado], saida: Path, modelo: str, juiz:
     if baixas:
         linhas += ["", "## Respostas com fidelidade abaixo de 0,80", ""]
         linhas += [f"- **{x.caso.id}** “{x.caso.pergunta}”: fidelidade {_nota(x.fidelidade)}." for x in baixas]
+    para_ler = [x for x in resultados if x.caso.ler and x.analise]
+    if para_ler:
+        linhas += ["", "## Respostas para leitura", "",
+                   "Perguntas em que as conferências não bastam: o certo depende do que o texto diz.", ""]
+        for x in para_ler:
+            linhas += [f"**{x.caso.id}** ({x.caso.desafio or FLUXOS[x.caso.intencao]}) “{x.caso.pergunta}”", "",
+                       "> " + x.analise.strip().replace("\n", "\n> "), ""]
     linhas += [
         "",
         "## Como ler",
@@ -349,12 +398,12 @@ def gerar_relatorio(resultados: list[Resultado], saida: Path, modelo: str, juiz:
     saida.write_text("\n".join(linhas) + "\n", encoding="utf-8")
     with saida.with_suffix(".csv").open("w", newline="", encoding="utf-8") as arquivo:
         escritor = csv.writer(arquivo, delimiter=";")
-        escritor.writerow(["id", "tipo", "pergunta", "certa", *CONFERENCIAS, "tentativas", "fidelidade", "relevancia",
+        escritor.writerow(["id", "tipo", "desafio", "pergunta", "certa", *CONFERENCIAS, "tentativas", "fidelidade", "relevancia",
                            "segundos", "tokens_entrada", "tokens_saida", "observacoes", "titulo"])
         marca = {True: "sim", False: "não", None: ""}
         for x in resultados:
             escritor.writerow([
-                x.caso.id, x.caso.intencao, x.caso.pergunta, marca[x.correta],
+                x.caso.id, x.caso.intencao, x.caso.desafio or "", x.caso.pergunta, marca[x.correta],
                 *[marca[x.conferencias.get(c)] for c in CONFERENCIAS], x.tentativas or "",
                 "" if x.fidelidade is None else f"{x.fidelidade:.3f}".replace(".", ","),
                 "" if x.relevancia is None else f"{x.relevancia:.3f}".replace(".", ","),
