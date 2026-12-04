@@ -6,17 +6,17 @@ Plataforma de inteligência empresarial com IA generativa, agentes e RAG sobre d
 
 ## Situação do projeto
 
-Em construção. Etapa atual: **Fase 3 — Indicadores**.
+Em construção. Etapa atual: **Fase 7 — Governança e testes**.
 
 | Fase | Entrega | Situação |
 |---|---|---|
 | 1 | Data Discovery: inventário de fontes, cobertura e chaves de integração | Concluída |
 | 2 | Fundação de dados: cadastro, ETL e PostgreSQL | Concluída |
-| 3 | Indicadores financeiros | Em andamento |
-| 4 | RAG piloto | A fazer |
-| 5 | Agentes e API | A fazer |
-| 6 | Generative BI | A fazer |
-| 7 | Governança e testes | A fazer |
+| 3 | Indicadores financeiros | Concluída |
+| 4 | RAG piloto | Concluída |
+| 5 | Agentes e API | Concluída |
+| 6 | Generative BI | Entregue |
+| 7 | Governança e testes | Em andamento |
 | 8 | Expansão documental | A fazer |
 | 9 | Publicação | A fazer |
 
@@ -215,6 +215,24 @@ EMPRESOMETRO_LANGFUSE_BASE_URL=https://cloud.langfuse.com
 Dentro da etapa de coleta, o rastro mostra as sub-etapas (indicadores da companhia, codificação da pergunta, busca por palavras, por significado e pelo título). Foi assim que se viu que a primeira pergunta depois de subir a API gastava 11 s na coleta, contra menos de 1 s nas seguintes; por isso a API faz um aquecimento na subida (codifica uma frase e lê os vetores em segundo plano).
 
 Sem as chaves, nada é enviado e tudo funciona igual; uma falha do Langfuse nunca derruba a resposta. Com o rastreamento ligado, saem da máquina a pergunta, as perguntas anteriores da conversa, os fatos entregues ao redator (indicadores e trechos de documentos públicos) e a análise, e o painel avisa disso junto à caixa de pergunta. O registro no banco (`consulta_registro`) continua existindo, com guarda de 90 dias.
+
+### Avaliação das respostas
+
+A avaliação roda o fluxo de verdade sobre 40 perguntas de referência (`docs/avaliacao/conjunto_respostas.json`), dez de cada caminho: companhia, comparação, ranking e macroeconomia. Cada pergunta diz o que se espera do fluxo, e a resposta é medida de duas formas.
+
+| Medida | Como é feita | O que responde |
+|---|---|---|
+| Conferências próprias | Código, sem modelo de linguagem | O supervisor escolheu o caminho certo? A companhia, o setor, o indicador e as séries são os pedidos? O auditor aprovou? A análise cita documentos quando deve? Houve recomendação de investimento? |
+| Fidelidade (RAGAS) | Um modelo juiz separa as afirmações da análise e confere cada uma contra os fatos entregues ao redator | A análise diz só o que os fatos sustentam? |
+| Relevância (RAGAS) | O juiz deduz perguntas a partir da análise, e elas são comparadas com a pergunta feita pelo mesmo codificador da busca | A análise responde ao que foi perguntado? |
+
+```bash
+docker compose run --rm --build avaliar-respostas              # as 40 perguntas, com o juiz (de 10 a 15 minutos)
+docker compose run --rm avaliar-respostas --sem-juiz           # só as conferências próprias
+docker compose run --rm avaliar-respostas --limite 5           # um ensaio com as 5 primeiras
+```
+
+O resultado fica em `docs/avaliacao/relatorio_respostas.md`, com o detalhe por pergunta em `relatorio_respostas.csv`. O juiz é o mesmo modelo do sistema, salvo se `EMPRESOMETRO_JUIZ_MODELO` indicar outro; por ser da mesma família do modelo avaliado, a nota tende a ser favorável. As perguntas da avaliação não entram no registro das perguntas; com o Langfuse ligado, elas aparecem agrupadas em uma sessão `avaliacao-<data>`.
 
 ## Painel
 

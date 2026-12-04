@@ -115,6 +115,8 @@ class Estado(TypedDict, total=False):
     interpretacao: Interpretacao
     companhia: dict | None
     outras_companhias: list[str]
+    companhias: list[dict]   # as companhias de uma comparação, na ordem em que foram citadas
+    setor: str               # o setor de um ranking
     dados: dict
     documentos: list[Fonte]
     fatos: str
@@ -238,7 +240,7 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
                          "está nos documentos da outra.\n\n" + "\n\n".join(blocos))
                 vazio = {"indicadores": [], "graficos": [], "tabelas": [], "fontes": [], "alertas": [], "periodo": None}
                 return {"titulo": f"{nomes}: o que dizem os documentos", "dados": vazio, "documentos": documentos,
-                        "fatos": fatos, "alertas": alertas, "sugestoes": sugestoes}
+                        "fatos": fatos, "alertas": alertas, "sugestoes": sugestoes, "companhias": duas}
         codigos = [c for c in interpretacao.indicadores if c in CODIGOS_VALIDOS]
         dados = ferramentas.comparar(conn, achadas, codigos)
         if not dados["tabelas"]:
@@ -249,7 +251,7 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
         fatos += [f"SETOR de {_nome(c)}: {c.get('setor') or 'não informado'}" for c in achadas]
         fatos += [f"OBSERVAÇÃO [F1]: {a}" for a in dados["alertas"]]
         return {"titulo": f"Comparação: {nomes}", "dados": dados, "documentos": [], "fatos": "\n".join(fatos),
-                "alertas": alertas, "sugestoes": sugestoes}
+                "alertas": alertas, "sugestoes": sugestoes, "companhias": achadas}
 
     def ranquear(estado: Estado) -> Estado:
         interpretacao = estado["interpretacao"]
@@ -278,7 +280,7 @@ def construir(conn: psycopg.Connection, modelo: Modelo, codificar: Callable[[str
         if not codigos:
             alertas.append("A pergunta não citou um indicador; usei o ROE.")
         return {"titulo": f"Ranking: {setor}", "dados": dados, "documentos": [], "fatos": "\n".join(fatos),
-                "alertas": alertas,
+                "alertas": alertas, "setor": setor,
                 "sugestoes": [f"Como está a saúde financeira de {linha[1]}?" for linha in tabela.linhas[:3]]
                 + [f"Quais empresas de {setor} têm a maior margem líquida?",
                    f"Quais empresas de {setor} têm a menor dívida líquida / EBITDA?",
@@ -416,6 +418,18 @@ def responder(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
 
     `origem` e `sessao` servem ao rastreamento (Langfuse): de onde veio a pergunta e a que conversa pertence.
     """
+    return executar(conn, modelo, pergunta, codificar, anteriores, origem, sessao)[0]
+
+
+def executar(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
+             codificar: Callable[[str], list[float]] | None = None,
+             anteriores: list[Anterior] | None = None, origem: str = "api",
+             sessao: str | None = None) -> tuple[Resposta, dict]:
+    """O mesmo que `responder`, mais o estado final do fluxo.
+
+    O estado traz o que a resposta não mostra (o roteiro do supervisor e os fatos entregues ao redator)
+    e serve à avaliação das respostas.
+    """
     inicio, antes = time.monotonic(), dict(modelo.uso)
     entrada = {"pergunta": pergunta.strip(), "contexto": contexto_da_conversa(anteriores or [])}
     estado = construir(conn, modelo, codificar).invoke(entrada, config=rastreio.configuracao(origem, sessao))
@@ -425,7 +439,8 @@ def responder(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
     alertas = list(estado.get("alertas", []))
     if estado.get("problema"):
         return Resposta(pergunta=pergunta, titulo=estado["titulo"], analise=estado["problema"], alertas=alertas,
-                        uso=uso, sugestoes=estado.get("sugestoes", []), bloqueada=estado.get("bloqueada", False))
+                        uso=uso, sugestoes=estado.get("sugestoes", []),
+                        bloqueada=estado.get("bloqueada", False)), estado
     interpretacao = estado["interpretacao"]
 
     dados, documentos, auditoria = estado["dados"], estado["documentos"], estado["auditoria"]
@@ -474,7 +489,7 @@ def responder(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
         analise = protecao.MENSAGEM_DE_RETENCAO
         alertas.append("A análise foi retida porque " + " e ".join(auditoria.conteudo_indevido) + ".")
     com_documentos = companhia is not None and interpretacao.tipo != "financeira"
-    return Resposta(
+    resposta = Resposta(
         pergunta=pergunta, titulo=titulo,
         # Comparação respondida só com documentos (sem tabela) é mostrada como pergunta documental.
         tipo=(interpretacao.tipo if companhia is not None else
@@ -488,3 +503,4 @@ def responder(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
         fontes=dados["fontes"] + [d for d in documentos if f"[{d.id}]" in analise],
         auditoria=auditoria, uso=uso, sugestoes=sugestoes,
     )
+    return resposta, estado

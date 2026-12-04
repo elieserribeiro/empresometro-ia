@@ -114,6 +114,42 @@ services:
       - modelos:/modelos
     entrypoint: ["sh", "-c", "alembic upgrade head && exec python -m empresometro.agentes \"$$@\"", "--"]
 
+  avaliar-respostas:
+    # Avaliação das respostas com o conjunto de perguntas de referência (de 10 a 15 minutos):
+    #     docker compose run --rm --build avaliar-respostas
+    # Só as conferências próprias, sem o modelo juiz:
+    #     docker compose run --rm avaliar-respostas --sem-juiz
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      args:
+        EXTRAS: "busca,agentes,avaliacao"
+    profiles: ["agentes"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-empresometro}:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}@db:5432/${POSTGRES_DB:-empresometro}
+      EMPRESOMETRO_LLM_PROVEDOR: ${EMPRESOMETRO_LLM_PROVEDOR:-openai}
+      EMPRESOMETRO_LLM_MODELO: ${EMPRESOMETRO_LLM_MODELO:-}
+      # Modelo que dá as notas de fidelidade e relevância; vazio usa o mesmo modelo do sistema.
+      EMPRESOMETRO_JUIZ_MODELO: ${EMPRESOMETRO_JUIZ_MODELO:-}
+      # Prazo de guarda do registro das perguntas, em dias (0 guarda sem prazo).
+      EMPRESOMETRO_REGISTRO_DIAS: ${EMPRESOMETRO_REGISTRO_DIAS:-90}
+      # Nomes próprios do projeto, para não pegar por engano uma chave de outro projeto
+      # gravada nas variáveis de ambiente do computador.
+      OPENAI_API_KEY: ${EMPRESOMETRO_OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${EMPRESOMETRO_ANTHROPIC_API_KEY:-}
+      # Rastreamento no Langfuse (opcional): sem as duas chaves, nada é enviado.
+      LANGFUSE_PUBLIC_KEY: ${EMPRESOMETRO_LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${EMPRESOMETRO_LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_BASE_URL: ${EMPRESOMETRO_LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
+    volumes:
+      - modelos:/modelos
+      # O conjunto de perguntas é lido desta pasta, e o relatório é gravado nela.
+      - ./docs:/app/docs
+    entrypoint: ["sh", "-c", "alembic upgrade head && exec python -m empresometro.agentes --avaliar \"$$@\"", "--"]
+
   api:
     # API REST, em http://localhost:8000/docs
     #     docker compose --profile agentes up --build api

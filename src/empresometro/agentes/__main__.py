@@ -1,17 +1,22 @@
 """Pergunta pela linha de comando, para testar os agentes sem a API.
 
     python -m empresometro.agentes "Como está a saúde financeira da Petrobras?"
+    python -m empresometro.agentes --registro          resumo das perguntas registradas
+    python -m empresometro.agentes --avaliar           avaliação das respostas com o conjunto de referência
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import sys
 
+from pathlib import Path
+
 from ..etl.fontes import conectar
 from . import rastreio, registro
-from .grafo import responder
+from .grafo import executar, responder
 from .modelo import ModeloIndisponivel, ModeloLangChain
 
 
@@ -60,17 +65,71 @@ def mostrar_registro(quantas: int) -> int:
     return 0
 
 
+def avaliar_respostas(conjunto: str, saida: str, limite: int | None, com_juiz: bool) -> int:
+    """Roda o conjunto de referência pelo fluxo de verdade e grava o relatório."""
+    from . import avaliacao
+
+    casos = avaliacao.carregar_conjunto(conjunto)[:limite]
+    try:
+        modelo = ModeloLangChain()
+    except ModeloIndisponivel as erro:
+        print(erro)
+        return 1
+    codificar = carregar_codificador(lambda m: print(m, flush=True))
+    juiz = None
+    if com_juiz:
+        try:
+            juiz = avaliacao.JuizRagas(codificar=codificar)
+        except avaliacao.JuizIndisponivel as erro:
+            print(f"{erro} A avaliação segue só com as conferências próprias.")
+    conn = conectar()
+    conn.autocommit = True
+    sessao = f"avaliacao-{dt.datetime.now():%Y%m%d-%H%M}"
+    print(f"Avaliando {len(casos)} perguntas com {modelo.nome}"
+          + (f"; juiz: {juiz.nome}." if juiz else "; sem juiz."), flush=True)
+    try:
+        resultados = avaliacao.avaliar(
+            casos, lambda pergunta: executar(conn, modelo, pergunta, codificar, origem="avaliacao", sessao=sessao),
+            juiz, lambda m: print(m, flush=True))
+    finally:
+        conn.close()
+        rastreio.enviar_pendentes()
+    r = avaliacao.gerar_relatorio(resultados, Path(saida), modelo.nome, juiz.nome if juiz else None)
+    print(f"\nRespostas certas em todas as conferências: {r['corretas']} de {r['perguntas']}.")
+    for nome in avaliacao.CONFERENCIAS:
+        parte, total = r["conferencias"][nome]
+        if total:
+            print(f"  {avaliacao.NOMES[nome]}: {parte} de {total}")
+    if r["fidelidade"] is not None:
+        print(f"Fidelidade (RAGAS): {r['fidelidade']:.2f}"
+              + (f"; relevância: {r['relevancia']:.2f}" if r["relevancia"] is not None else "")
+              + f", em {r['julgadas']} respostas.")
+    print(f"Relatório: {saida} (detalhe em {Path(saida).with_suffix('.csv')}).")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="empresometro.agentes", description=__doc__)
     parser.add_argument("pergunta", nargs="?")
     parser.add_argument("--json", action="store_true", help="mostra a resposta completa em JSON")
     parser.add_argument("--registro", nargs="?", type=int, const=20, metavar="N",
                         help="mostra o resumo dos últimos 30 dias e as N perguntas mais recentes (padrão 20)")
+    parser.add_argument("--avaliar", action="store_true",
+                        help="roda o conjunto de perguntas de referência e grava o relatório de avaliação")
+    parser.add_argument("--conjunto", default="docs/avaliacao/conjunto_respostas.json",
+                        help="arquivo com as perguntas de referência (com --avaliar)")
+    parser.add_argument("--saida", default="docs/avaliacao/relatorio_respostas.md",
+                        help="onde gravar o relatório (com --avaliar)")
+    parser.add_argument("--limite", type=int, metavar="N", help="avalia só as N primeiras perguntas (com --avaliar)")
+    parser.add_argument("--sem-juiz", action="store_true",
+                        help="não usa o RAGAS: só as conferências próprias, sem custo de modelo juiz (com --avaliar)")
     args = parser.parse_args(argv)
     if args.registro is not None:
         return mostrar_registro(args.registro)
+    if args.avaliar:
+        return avaliar_respostas(args.conjunto, args.saida, args.limite, not args.sem_juiz)
     if not args.pergunta:
-        parser.error("informe a pergunta entre aspas, ou use --registro")
+        parser.error("informe a pergunta entre aspas, ou use --registro ou --avaliar")
     try:
         modelo = ModeloLangChain()
     except ModeloIndisponivel as erro:

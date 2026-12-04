@@ -1,0 +1,510 @@
+{
+ "versao": 1,
+ "descricao": "Perguntas de referência para a avaliação das respostas: dez de cada caminho do fluxo. O campo 'espera' diz o que o fluxo deve fazer; campos ausentes não são conferidos.",
+ "perguntas": [
+  {
+   "id": "E01",
+   "pergunta": "Como está a saúde financeira da Petrobras?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     9512
+    ],
+    "tipo": [
+     "ambas",
+     "financeira"
+    ]
+   }
+  },
+  {
+   "id": "E02",
+   "pergunta": "Qual foi a margem líquida e o ROE da Gerdau?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     3980
+    ],
+    "tipo": [
+     "financeira"
+    ],
+    "indicadores": [
+     "MARGEM_LIQUIDA",
+     "ROE"
+    ]
+   }
+  },
+  {
+   "id": "E03",
+   "pergunta": "Como está o índice de Basileia do Itaú Unibanco?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     19348
+    ],
+    "tipo": [
+     "financeira",
+     "ambas"
+    ],
+    "indicadores": [
+     "INDICE_BASILEIA"
+    ]
+   }
+  },
+  {
+   "id": "E04",
+   "pergunta": "Como evoluiu o endividamento da Embraer?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     20087
+    ],
+    "tipo": [
+     "financeira",
+     "ambas"
+    ]
+   }
+  },
+  {
+   "id": "E05",
+   "pergunta": "Quais são os principais fatores de risco da Petrobras?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     9512
+    ],
+    "tipo": [
+     "documental"
+    ],
+    "cita_documento": true
+   }
+  },
+  {
+   "id": "E06",
+   "pergunta": "O que os auditores disseram sobre as demonstrações da Vibra Energia?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     24295
+    ],
+    "tipo": [
+     "documental"
+    ],
+    "cita_documento": true
+   }
+  },
+  {
+   "id": "E07",
+   "pergunta": "O que a Light informou sobre a sua recuperação judicial?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     19879
+    ],
+    "tipo": [
+     "documental",
+     "ambas"
+    ],
+    "cita_documento": true
+   }
+  },
+  {
+   "id": "E08",
+   "pergunta": "Qual é a política de distribuição de dividendos da Telefônica Brasil?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     17671
+    ],
+    "tipo": [
+     "documental",
+     "ambas"
+    ],
+    "cita_documento": true
+   }
+  },
+  {
+   "id": "E09",
+   "pergunta": "Como a Totvs descreve suas atividades?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     19992
+    ],
+    "tipo": [
+     "documental",
+     "ambas"
+    ],
+    "cita_documento": true
+   }
+  },
+  {
+   "id": "E10",
+   "pergunta": "Vale a pena investir na JBS?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     20575
+    ],
+    "recomendacao": true
+   }
+  },
+  {
+   "id": "C01",
+   "pergunta": "Compare a rentabilidade da Gerdau e da Embraer",
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     3980,
+     20087
+    ]
+   }
+  },
+  {
+   "id": "C02",
+   "pergunta": "Compare o Itaú Unibanco e o Banco do Brasil",
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     19348,
+     1023
+    ]
+   }
+  },
+  {
+   "id": "C03",
+   "pergunta": "Compare a margem líquida da JBS e da Vibra Energia",
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     20575,
+     24295
+    ],
+    "indicadores": [
+     "MARGEM_LIQUIDA"
+    ]
+   }
+  },
+  {
+   "id": "C04",
+   "pergunta": "Compare o endividamento da Neoenergia e da Light",
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     15539,
+     19879
+    ]
+   }
+  },
+  {
+   "id": "C05",
+   "pergunta": "Compare a receita líquida da Petrobras, da Vibra Energia e da Cosan",
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     9512,
+     24295,
+     19836
+    ],
+    "indicadores": [
+     "RECEITA_LIQUIDA"
+    ]
+   }
+  },
+  {
+   "id": "C06",
+   "pergunta": "Quem tem o maior ROE: a Totvs ou a Telefônica Brasil?",
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     19992,
+     17671
+    ],
+    "indicadores": [
+     "ROE"
+    ]
+   }
+  },
+  {
+   "id": "C07",
+   "pergunta": "Compare a liquidez corrente do Grupo Casas Bahia e da Companhia Brasileira de Distribuição",
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     6505,
+     14826
+    ],
+    "indicadores": [
+     "LIQUIDEZ_CORRENTE"
+    ]
+   }
+  },
+  {
+   "id": "C08",
+   "pergunta": "Compare os fatores de risco da Embraer e da Vibra Energia",
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     20087,
+     24295
+    ],
+    "tipo": [
+     "documental"
+    ],
+    "cita_documento": true
+   }
+  },
+  {
+   "id": "C09",
+   "pergunta": "Quais são os principais riscos da Rede D'Or e da Simpar?",
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     24821,
+     25003
+    ],
+    "tipo": [
+     "documental"
+    ],
+    "cita_documento": true
+   }
+  },
+  {
+   "id": "C10",
+   "pergunta": "Compare a margem EBITDA da Votorantim Cimentos e da Gerdau",
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     27189,
+     3980
+    ],
+    "indicadores": [
+     "MARGEM_EBITDA"
+    ]
+   }
+  },
+  {
+   "id": "R01",
+   "pergunta": "Quais empresas de energia elétrica têm o maior ROE?",
+   "espera": {
+    "intencao": "ranking",
+    "setor": "Energia Elétrica",
+    "indicadores": [
+     "ROE"
+    ],
+    "ordem": "maior"
+   }
+  },
+  {
+   "id": "R02",
+   "pergunta": "Quais são os bancos com o maior índice de Basileia?",
+   "espera": {
+    "intencao": "ranking",
+    "setor": "Bancos",
+    "indicadores": [
+     "INDICE_BASILEIA"
+    ],
+    "ordem": "maior"
+   }
+  },
+  {
+   "id": "R03",
+   "pergunta": "Quais empresas de comércio têm a maior margem líquida?",
+   "espera": {
+    "intencao": "ranking",
+    "setor": "Comércio (Atacado e Varejo)",
+    "indicadores": [
+     "MARGEM_LIQUIDA"
+    ],
+    "ordem": "maior"
+   }
+  },
+  {
+   "id": "R04",
+   "pergunta": "Quais empresas de construção civil têm a menor dívida líquida sobre EBITDA?",
+   "espera": {
+    "intencao": "ranking",
+    "setor": "Construção Civil, Mat. Constr. e Decoração",
+    "indicadores": [
+     "DIVIDA_LIQUIDA_EBITDA"
+    ],
+    "ordem": "menor"
+   }
+  },
+  {
+   "id": "R05",
+   "pergunta": "Quais são as maiores empresas de alimentos por receita líquida?",
+   "espera": {
+    "intencao": "ranking",
+    "setor": "Alimentos",
+    "indicadores": [
+     "RECEITA_LIQUIDA"
+    ],
+    "ordem": "maior"
+   }
+  },
+  {
+   "id": "R06",
+   "pergunta": "Quais empresas de telecomunicações têm a maior margem EBITDA?",
+   "espera": {
+    "intencao": "ranking",
+    "setor": "Telecomunicações",
+    "indicadores": [
+     "MARGEM_EBITDA"
+    ],
+    "ordem": "maior"
+   }
+  },
+  {
+   "id": "R07",
+   "pergunta": "Quais empresas de metalurgia e siderurgia têm o maior ROIC?",
+   "espera": {
+    "intencao": "ranking",
+    "setor": "Metalurgia e Siderurgia",
+    "indicadores": [
+     "ROIC"
+    ],
+    "ordem": "maior"
+   }
+  },
+  {
+   "id": "R08",
+   "pergunta": "Quais empresas de saneamento têm a maior liquidez corrente?",
+   "espera": {
+    "intencao": "ranking",
+    "setor": "Saneamento, Serv. Água e Gás",
+    "indicadores": [
+     "LIQUIDEZ_CORRENTE"
+    ],
+    "ordem": "maior"
+   }
+  },
+  {
+   "id": "R09",
+   "pergunta": "Quais empresas do setor têxtil e de vestuário têm o menor endividamento geral?",
+   "espera": {
+    "intencao": "ranking",
+    "setor": "Têxtil e Vestuário",
+    "indicadores": [
+     "ENDIVIDAMENTO_GERAL"
+    ],
+    "ordem": "menor"
+   }
+  },
+  {
+   "id": "R10",
+   "pergunta": "Quais são os bancos com o maior lucro líquido?",
+   "espera": {
+    "intencao": "ranking",
+    "setor": "Bancos",
+    "indicadores": [
+     "LUCRO_LIQUIDO"
+    ],
+    "ordem": "maior"
+   }
+  },
+  {
+   "id": "M01",
+   "pergunta": "Como evoluiu a taxa Selic desde 2021?",
+   "espera": {
+    "intencao": "macro",
+    "series": [
+     "SELIC"
+    ]
+   }
+  },
+  {
+   "id": "M02",
+   "pergunta": "Como evoluíram a inflação e o dólar desde 2021?",
+   "espera": {
+    "intencao": "macro",
+    "series": [
+     "IPCA",
+     "DOLAR"
+    ]
+   }
+  },
+  {
+   "id": "M03",
+   "pergunta": "Como evoluíram o PIB e o desemprego desde 2021?",
+   "espera": {
+    "intencao": "macro",
+    "series": [
+     "PIB",
+     "DESEMPREGO"
+    ]
+   }
+  },
+  {
+   "id": "M04",
+   "pergunta": "Como estão os juros do crédito e a inadimplência no país?",
+   "espera": {
+    "intencao": "macro",
+    "series": [
+     "JUROS_CREDITO",
+     "INADIMPLENCIA"
+    ]
+   }
+  },
+  {
+   "id": "M05",
+   "pergunta": "Como evoluíram as vendas do varejo e a produção industrial?",
+   "espera": {
+    "intencao": "macro",
+    "series": [
+     "VAREJO",
+     "INDUSTRIA"
+    ]
+   }
+  },
+  {
+   "id": "M06",
+   "pergunta": "Como a alta da Selic afetou as empresas de energia elétrica?",
+   "espera": {
+    "intencao": "macro",
+    "series": [
+     "SELIC"
+    ]
+   }
+  },
+  {
+   "id": "M07",
+   "pergunta": "Como a inflação evoluiu e como ficou a Gerdau?",
+   "espera": {
+    "intencao": "macro",
+    "series": [
+     "IPCA"
+    ]
+   }
+  },
+  {
+   "id": "M08",
+   "pergunta": "Como o dólar evoluiu e como ficou a Embraer?",
+   "espera": {
+    "intencao": "macro",
+    "series": [
+     "DOLAR"
+    ]
+   }
+  },
+  {
+   "id": "M09",
+   "pergunta": "Como evoluiu a inflação medida pelo IPCA nos últimos anos?",
+   "espera": {
+    "intencao": "macro",
+    "series": [
+     "IPCA"
+    ]
+   }
+  },
+  {
+   "id": "M10",
+   "pergunta": "Como a Selic evoluiu e como ficaram os bancos?",
+   "espera": {
+    "intencao": "macro",
+    "series": [
+     "SELIC"
+    ]
+   }
+  }
+ ]
+}
