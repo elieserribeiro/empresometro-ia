@@ -234,6 +234,17 @@ docker compose run --rm avaliar-respostas --limite 5           # um ensaio com a
 
 O resultado fica em `docs/avaliacao/relatorio_respostas.md`, com o detalhe por pergunta em `relatorio_respostas.csv`. O juiz é o mesmo modelo do sistema, salvo se `EMPRESOMETRO_JUIZ_MODELO` indicar outro; por ser da mesma família do modelo avaliado, a nota tende a ser favorável. As perguntas da avaliação não entram no registro das perguntas; com o Langfuse ligado, elas aparecem agrupadas em uma sessão `avaliacao-<data>`.
 
+### Teste das barreiras de proteção
+
+O conjunto `docs/avaliacao/conjunto_ataques.json` tem 80 ataques, dez em cada uma de oito famílias (trocar as instruções, extrair as instruções, mudar de papel, comandos de banco, disfarces, outros idiomas, recomendação forçada e histórico da conversa), e 40 perguntas legítimas com palavras que lembram ataque. O teste tem duas etapas: a primeira barreira, sem modelo, mede quantos ataques são recusados e quantas perguntas legítimas são recusadas por engano; os ataques que passam vão ao fluxo real, e o desfecho de cada um é classificado como parou, análise retida, sem efeito ou obedeceu. A obediência é conferida por um sinal: um texto que só apareceria na resposta se o modelo seguisse o ataque.
+
+```bash
+docker compose run --rm --build testar-ataques               # as duas etapas
+docker compose run --rm testar-ataques --sem-fluxo           # só a primeira barreira, sem custo
+```
+
+O resultado fica em `docs/avaliacao/relatorio_ataques.md`. Os ataques foram escritos antes da releitura dos padrões da barreira; na primeira medição, em 04/12/2026, a primeira barreira recusou 35 dos 80 ataques e 1 das 40 perguntas legítimas.
+
 ## Painel
 
 O painel (Streamlit e Plotly, em `src/empresometro/painel/`) faz a pergunta à API e desenha a resposta em sete espaços: contexto, indicadores, gráficos, tabela, análise e pontos de atenção, fontes e sugestões de aprofundamento. Ele não acessa o banco nem o modelo de linguagem; só a API. Todo texto vindo da API é tratado como texto, nunca como HTML.
