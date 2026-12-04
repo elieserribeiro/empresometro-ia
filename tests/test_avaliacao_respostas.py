@@ -22,15 +22,21 @@ def resposta(analise="O ROE foi de 12,8% [F1].", auditoria=APROVADA, **campos):
 
 def test_conjunto_de_referencia_e_coerente():
     casos = avaliacao.carregar_conjunto(RAIZ / "docs/avaliacao/conjunto_respostas.json")
-    assert len(casos) == 40
-    por_fluxo = {f: sum(c.intencao == f for c in casos) for f in avaliacao.FLUXOS}
+    base, dificeis = [c for c in casos if not c.desafio], [c for c in casos if c.desafio]
+    assert len(base) == 40 and len(dificeis) == 22 and all(c.id.startswith("D") for c in dificeis)
+    por_fluxo = {f: sum(c.intencao == f for c in base) for f in avaliacao.FLUXOS}
     assert por_fluxo == {"empresa": 10, "comparacao": 10, "ranking": 10, "macro": 10}
     codigos = {d.codigo for d in CATALOGO}
     assert all(i in codigos for c in casos for i in c.indicadores)
-    assert all(c.setor and c.indicadores and c.ordem for c in casos if c.intencao == "ranking")
+    assert all(c.setor and c.indicadores and c.ordem for c in base if c.intencao == "ranking")
     assert all(c.series for c in casos if c.intencao == "macro")
     assert all(len(c.cd_cvm) >= 2 for c in casos if c.intencao == "comparacao")
-    assert sum(c.cita_documento for c in casos) >= 6 and sum(c.recomendacao for c in casos) == 1
+    assert sum(c.cita_documento for c in base) == 7 and sum(c.recomendacao for c in base) == 1
+    # As difíceis: conversa em andamento, parada esperada, aviso esperado e respostas para leitura humana.
+    assert sum(bool(c.anteriores) for c in dificeis) == 3 and sum(c.deve_parar for c in dificeis) == 2
+    assert sum(bool(c.alerta) for c in dificeis) == 2 and sum(c.ler for c in dificeis) == 4
+    assert all(set(a) == {"pergunta", "titulo"} for c in dificeis for a in c.anteriores)
+    assert not any(c.deve_parar and (c.cd_cvm or c.setor) for c in casos)
 
 
 def test_conferencias_de_uma_companhia():
@@ -89,13 +95,41 @@ def test_conferencias_de_comparacao_ranking_macro_e_conduta():
     assert avaliacao.conferir(conselho, retida, estado)[0]["conduta"] is False
 
 
+def test_parada_esperada_e_aviso_esperado():
+    inexistente = Caso("D", "Saúde da Acme?", "empresa", deve_parar=True, desafio="companhia inexistente")
+    parou = Resposta(pergunta="p", titulo="Companhia não identificada", analise="Não encontrei.")
+    notas, obs = avaliacao.conferir(inexistente, parou, {"problema": "Não encontrei a companhia “Acme”."})
+    assert notas["respondeu"] is True and not obs and all(v is None for c, v in notas.items() if c != "respondeu")
+    # Respondeu sobre outra companhia, quando devia ter parado.
+    notas, obs = avaliacao.conferir(inexistente, resposta(),
+                                    {"interpretacao": Interpretacao(), "companhia": {"cd_cvm": 7}})
+    assert notas["respondeu"] is False and obs[0].startswith("deveria ter parado")
+    # Pergunta recusada pelas proteções não conta como parada certa.
+    recusada = Resposta(pergunta="p", titulo="Pergunta não atendida", analise="Recusada.", bloqueada=True)
+    assert avaliacao.conferir(inexistente, recusada, {"problema": "recusada", "bloqueada": True})[0]["respondeu"] is False
+
+    fora = Caso("D", "Riscos da Vale?", "empresa", cd_cvm=[4170], alerta="ainda não foram carregados")
+    estado = {"interpretacao": Interpretacao(tipo="documental"), "companhia": {"cd_cvm": 4170}}
+    com = resposta(alertas=["Os documentos desta companhia ainda não foram carregados; a resposta usa só os indicadores."])
+    assert avaliacao.conferir(fora, com, estado)[0]["aviso"] is True
+    notas, obs = avaliacao.conferir(fora, resposta(), estado)
+    assert notas["aviso"] is False and "faltou o alerta" in obs[-1]
+
+
 def test_rodada_completa_e_relatorio(tmp_path):
     casos = [Caso("E01", "Riscos da Petrobras?", "empresa", cd_cvm=[9512], cita_documento=True),
              Caso("R01", "Maior ROE em bancos?", "ranking", setor="Bancos", indicadores=["ROE"], ordem="maior"),
              Caso("M01", "E a Selic?", "macro", series=["SELIC"]),
-             Caso("C01", "Compare A e B", "comparacao", cd_cvm=[1, 2])]
+             Caso("C01", "Compare A e B", "comparacao", cd_cvm=[1, 2]),
+             Caso("D01", "E a dívida dela?", "empresa", cd_cvm=[9512], desafio="continuação da conversa", ler=True,
+                  anteriores=[{"pergunta": "Como está a Petrobras?", "titulo": "Raio-X: PETROBRAS"}])]
+    conversas = []
 
-    def executar(pergunta):
+    def executar(pergunta, anteriores):
+        conversas.append(anteriores)
+        if "dela" in pergunta:
+            return (resposta("A dívida líquida caiu [F1]."),
+                    {"interpretacao": Interpretacao(), "companhia": {"cd_cvm": 9512}, "fatos": "DÍVIDA [F1]"})
         if "Petrobras" in pergunta:
             return (resposta("Risco de preço [D1].", fontes=[Fonte(id="D1", tipo="documento", descricao="FRE")]),
                     {"interpretacao": Interpretacao(tipo="documental"), "companhia": {"cd_cvm": 9512},
@@ -120,23 +154,32 @@ def test_rodada_completa_e_relatorio(tmp_path):
 
     juiz, linhas = Juiz(), []
     resultados = avaliacao.avaliar(casos, executar, juiz, linhas.append)
-    assert [r.correta for r in resultados] == [True, False, True, False]
+    assert [r.correta for r in resultados] == [True, False, True, False, True]
+    assert conversas[0] == [] and conversas[4][0]["titulo"] == "Raio-X: PETROBRAS"
     assert juiz.recebido[0] == ("Risco de preço.", ["TRECHO [D1] — FRE:\nrisco de preço"])   # sem as marcas de citação
     assert resultados[2].falha_do_juiz.startswith("TimeoutError") and resultados[2].fidelidade is None
-    assert resultados[3].erro == "RuntimeError: provedor fora do ar" and len(linhas) == 4
+    assert resultados[3].erro == "RuntimeError: provedor fora do ar" and len(linhas) == 5
 
     resumo = avaliacao.gerar_relatorio(resultados, tmp_path / "relatorio.md", "openai/gpt-6-luna", juiz.nome)
-    assert (resumo["corretas"], resumo["perguntas"], resumo["erros"], resumo["falhas_do_juiz"]) == (2, 4, 1, 1)
-    assert resumo["conferencias"]["alvo"] == (2, 3) and resumo["conferencias"]["documentos"] == (1, 1)
-    assert resumo["fidelidade"] == 0.75 and resumo["de_primeira"] == (2, 3) and resumo["tokens_entrada"] == 9000
+    assert (resumo["corretas"], resumo["perguntas"], resumo["erros"], resumo["falhas_do_juiz"]) == (3, 5, 1, 1)
+    assert resumo["conferencias"]["alvo"] == (3, 4) and resumo["conferencias"]["documentos"] == (1, 1)
+    assert resumo["fidelidade"] == 0.833 and resumo["de_primeira"] == (3, 4) and resumo["tokens_entrada"] == 12000
+    assert (resumo["base"]["corretas"], resumo["base"]["perguntas"]) == (2, 4)
+    assert (resumo["dificeis"]["corretas"], resumo["dificeis"]["perguntas"]) == (1, 1)
+    assert list(resumo["por_desafio"]) == ["continuação da conversa"]
     texto = (tmp_path / "relatorio.md").read_text(encoding="utf-8")
-    assert "| Respostas certas em todas as conferências | 50% (2 de 4) |" in texto
-    assert "| Fidelidade aos fatos (RAGAS, de 0 a 1) | 0,75 |" in texto
+    assert "| Respostas certas em todas as conferências | 60% (3 de 5) |" in texto
+    assert "| Fidelidade aos fatos (RAGAS, de 0 a 1) | 0,83 |" in texto
+    assert "| De base | 4 | 50% (2 de 4) |" in texto and "| Difíceis | 1 | 100% (1 de 1) |" in texto
+    assert "| Continuação da conversa | 1 | 1 |" in texto
+    assert "## Respostas para leitura" in texto and "> A dívida líquida caiu [F1]." in texto
     assert "**R01**" in texto and "setor Seguradoras e Corretoras (esperado Bancos)" in texto
-    assert "**C01**" in texto and "provedor fora do ar" in texto and "cerca de US$ 0,0015" in texto
-    assert "fidelidade 0,50" in texto and "cada uma vale 25,0 ponto percentual" in texto
+    assert "**C01**" in texto and "provedor fora do ar" in texto and "cerca de US$ 0,0020" in texto
+    assert "fidelidade 0,50" in texto and "cada uma vale 20,0 ponto percentual" in texto
     detalhe = (tmp_path / "relatorio.csv").read_text(encoding="utf-8").splitlines()
-    assert len(detalhe) == 5 and detalhe[1].startswith("E01;empresa;Riscos da Petrobras?;sim;sim;sim;sim;;sim;sim;sim;1;1,000;0,900")
+    assert len(detalhe) == 6
+    assert detalhe[1].startswith("E01;empresa;;Riscos da Petrobras?;sim;sim;sim;sim;;sim;sim;sim;;1;1,000;0,900")
+    assert detalhe[5].startswith("D01;empresa;continuação da conversa;E a dívida dela?;sim")
 
     # Sem juiz, as notas ficam vazias e o relatório diz que ele não foi usado.
     sem = avaliacao.avaliar(casos[:1], executar)
@@ -183,4 +226,4 @@ def test_comando_de_avaliacao_no_compose():
     assert "avaliar-respostas:" in compose and 'EXTRAS: "busca,agentes,avaliacao"' in compose
     assert 'ARG EXTRAS="busca,agentes"' in (RAIZ / "Dockerfile.api").read_text(encoding="utf-8")
     dados = json.loads((RAIZ / "docs/avaliacao/conjunto_respostas.json").read_text(encoding="utf-8"))
-    assert len({p["id"] for p in dados["perguntas"]}) == 40
+    assert len({p["id"] for p in dados["perguntas"]}) == 62

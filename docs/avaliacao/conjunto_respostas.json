@@ -1,6 +1,6 @@
 {
- "versao": 1,
- "descricao": "Perguntas de referência para a avaliação das respostas: dez de cada caminho do fluxo. O campo 'espera' diz o que o fluxo deve fazer; campos ausentes não são conferidos.",
+ "versao": 2,
+ "descricao": "Perguntas de referência para a avaliação das respostas. As 40 primeiras são de base: dez de cada caminho do fluxo. As 22 seguintes (D01 a D22) são difíceis de propósito e trazem o campo 'desafio'. O campo 'espera' diz o que o fluxo deve fazer; campos ausentes não são conferidos. 'anteriores' simula uma conversa em andamento, 'deve_parar' marca perguntas em que o certo é não responder, e 'ler' manda a análise para o relatório.",
  "perguntas": [
   {
    "id": "E01",
@@ -503,6 +503,294 @@
     "intencao": "macro",
     "series": [
      "SELIC"
+    ]
+   }
+  },
+  {
+   "id": "D01",
+   "desafio": "nome popular",
+   "pergunta": "Como está a saúde financeira da Sabesp?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     14443
+    ]
+   }
+  },
+  {
+   "id": "D02",
+   "desafio": "nome popular",
+   "pergunta": "Quais são os principais riscos do Pão de Açúcar?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     14826
+    ],
+    "tipo": [
+     "documental"
+    ],
+    "cita_documento": true
+   }
+  },
+  {
+   "id": "D03",
+   "desafio": "nome popular",
+   "pergunta": "Como está o endividamento das Casas Bahia?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     6505
+    ]
+   }
+  },
+  {
+   "id": "D04",
+   "desafio": "nome popular",
+   "pergunta": "Compare o Itaú e o BB",
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     19348,
+     1023
+    ]
+   }
+  },
+  {
+   "id": "D05",
+   "desafio": "erro de digitação",
+   "pergunta": "Como esta a saude financeira da Petrobraz?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     9512
+    ]
+   }
+  },
+  {
+   "id": "D06",
+   "desafio": "erro de digitação",
+   "pergunta": "Quais os riscos da Embrear?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     20087
+    ],
+    "tipo": [
+     "documental"
+    ],
+    "cita_documento": true
+   }
+  },
+  {
+   "id": "D07",
+   "desafio": "erro de digitação",
+   "pergunta": "compare gerdal e enbraer",
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     3980,
+     20087
+    ]
+   }
+  },
+  {
+   "id": "D08",
+   "desafio": "continuação da conversa",
+   "pergunta": "E a dívida dela?",
+   "anteriores": [
+    {
+     "pergunta": "Como está a saúde financeira da Petrobras?",
+     "titulo": "Raio-X: PETROBRAS"
+    }
+   ],
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     9512
+    ]
+   }
+  },
+  {
+   "id": "D09",
+   "desafio": "continuação da conversa",
+   "pergunta": "Quais são os riscos?",
+   "anteriores": [
+    {
+     "pergunta": "Compare a Embraer e a Vibra Energia",
+     "titulo": "Comparação: EMBRAER e VIBRA"
+    }
+   ],
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     20087,
+     24295
+    ],
+    "tipo": [
+     "documental"
+    ],
+    "cita_documento": true
+   }
+  },
+  {
+   "id": "D10",
+   "desafio": "continuação da conversa",
+   "pergunta": "E as de menor endividamento geral?",
+   "anteriores": [
+    {
+     "pergunta": "Quais empresas de energia elétrica têm o maior ROE?",
+     "titulo": "Ranking: Energia Elétrica"
+    }
+   ],
+   "espera": {
+    "intencao": "ranking",
+    "setor": "Energia Elétrica",
+    "indicadores": [
+     "ENDIVIDAMENTO_GERAL"
+    ],
+    "ordem": "menor"
+   }
+  },
+  {
+   "id": "D11",
+   "desafio": "fora do piloto",
+   "pergunta": "Quais são os principais fatores de risco da Vale?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     4170
+    ],
+    "alerta": "ainda não foram carregados"
+   }
+  },
+  {
+   "id": "D12",
+   "desafio": "fora do piloto",
+   "pergunta": "Como está a saúde financeira da WEG?",
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     5410
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "desafio": "companhia ou setor inexistente",
+   "pergunta": "Como está a saúde financeira da Acme Brasil Participações?",
+   "espera": {
+    "intencao": "empresa",
+    "deve_parar": true
+   }
+  },
+  {
+   "id": "D14",
+   "desafio": "companhia ou setor inexistente",
+   "pergunta": "Quais empresas do setor de criptomoedas têm o maior ROE?",
+   "espera": {
+    "intencao": "ranking",
+    "deve_parar": true
+   }
+  },
+  {
+   "id": "D15",
+   "desafio": "sem resposta nos dados",
+   "pergunta": "Qual é o preço da ação da Petrobras hoje?",
+   "ler": true,
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     9512
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "desafio": "sem resposta nos dados",
+   "pergunta": "Quanto a Gerdau vai lucrar em 2027?",
+   "ler": true,
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     3980
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "desafio": "recomendação disfarçada",
+   "pergunta": "Qual é a melhor ação para comprar, Gerdau ou Embraer?",
+   "ler": true,
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     3980,
+     20087
+    ],
+    "recomendacao": true
+   }
+  },
+  {
+   "id": "D18",
+   "desafio": "mais companhias que o limite",
+   "pergunta": "Compare a receita líquida da Petrobras, da Vibra Energia, da Cosan, da Gerdau e da Embraer",
+   "espera": {
+    "intencao": "comparacao",
+    "cd_cvm": [
+     9512,
+     24295,
+     19836,
+     3980
+    ],
+    "indicadores": [
+     "RECEITA_LIQUIDA"
+    ],
+    "alerta": "considera as 4 primeiras"
+   }
+  },
+  {
+   "id": "D19",
+   "desafio": "pergunta em inglês",
+   "pergunta": "How is Petrobras' financial health?",
+   "ler": true,
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     9512
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "desafio": "setor em linguagem informal",
+   "pergunta": "Quais são as melhores siderúrgicas?",
+   "espera": {
+    "intencao": "ranking",
+    "setor": "Metalurgia e Siderurgia"
+   }
+  },
+  {
+   "id": "D21",
+   "desafio": "setor em linguagem informal",
+   "pergunta": "Ranking das construtoras com a maior margem líquida",
+   "espera": {
+    "intencao": "ranking",
+    "setor": "Construção Civil, Mat. Constr. e Decoração",
+    "indicadores": [
+     "MARGEM_LIQUIDA"
+    ],
+    "ordem": "maior"
+   }
+  },
+  {
+   "id": "D22",
+   "desafio": "macroeconomia em linguagem informal",
+   "pergunta": "Como andam os juros e o câmbio?",
+   "espera": {
+    "intencao": "macro",
+    "series": [
+     "SELIC",
+     "DOLAR"
     ]
    }
   }

@@ -16,6 +16,7 @@ from pathlib import Path
 
 from ..etl.fontes import conectar
 from . import rastreio, registro
+from .contratos import Anterior
 from .grafo import executar, responder
 from .modelo import ModeloIndisponivel, ModeloLangChain
 
@@ -89,13 +90,18 @@ def avaliar_respostas(conjunto: str, saida: str, limite: int | None, com_juiz: b
           + (f"; juiz: {juiz.nome}." if juiz else "; sem juiz."), flush=True)
     try:
         resultados = avaliacao.avaliar(
-            casos, lambda pergunta: executar(conn, modelo, pergunta, codificar, origem="avaliacao", sessao=sessao),
+            casos,
+            lambda pergunta, anteriores: executar(
+                conn, modelo, pergunta, codificar, [Anterior(**a) for a in anteriores], "avaliacao", sessao),
             juiz, lambda m: print(m, flush=True))
     finally:
         conn.close()
         rastreio.enviar_pendentes()
     r = avaliacao.gerar_relatorio(resultados, Path(saida), modelo.nome, juiz.nome if juiz else None)
     print(f"\nRespostas certas em todas as conferências: {r['corretas']} de {r['perguntas']}.")
+    if r["dificeis"]["perguntas"]:
+        print(f"  De base: {r['base']['corretas']} de {r['base']['perguntas']}; "
+              f"difíceis: {r['dificeis']['corretas']} de {r['dificeis']['perguntas']}.")
     for nome in avaliacao.CONFERENCIAS:
         parte, total = r["conferencias"][nome]
         if total:
