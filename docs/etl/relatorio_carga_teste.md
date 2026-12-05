@@ -5,7 +5,7 @@
 | Arquivo | Situação | Documentos | Linhas | Linhas órfãs | Segundos |
 |---|---|---|---|---|---|
 | cad_cia_aberta.csv | carregado | 678 | - | - | 0.1 |
-| itr_cia_aberta_2026.zip | carregado | 2003 | 3384284 | 0 | 39.4 |
+| itr_cia_aberta_2026.zip | carregado | 2003 | 3384284 | 0 | 63.0 |
 
 Linha órfã: linha de demonstração cuja companhia, data e versão não constam do índice do arquivo.
 
@@ -36,10 +36,10 @@ Tamanho total do banco: **934 MB**
 | FASE OPERACIONAL | 606 |
 | EM RECUPERAÇÃO JUDICIAL OU EQUIVALENTE | 24 |
 | FASE PRÉ-OPERACIONAL | 9 |
-| EM RECUPERAÇÃO EXTRAJUDICIAL | 6 |
 | LIQUIDAÇÃO EXTRAJUDICIAL | 6 |
-| FALIDA | 2 |
+| EM RECUPERAÇÃO EXTRAJUDICIAL | 6 |
 | PARALISADA | 2 |
+| FALIDA | 2 |
 | EM LIQUIDAÇÃO JUDICIAL | 1 |
 
 | Companhias ativas por quantidade de mercados | Companhias |
