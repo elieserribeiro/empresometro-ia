@@ -474,7 +474,9 @@ def executar(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
             alertas.insert(0, _aviso_de_nome(companhia))
         if estado.get("outras_companhias"):
             alertas.append("Outras companhias com nome parecido: " + "; ".join(estado["outras_companhias"]) + ".")
-        titulo = f"{nome}: o que dizem os documentos" if interpretacao.tipo == "documental" else f"Raio-X: {nome}"
+        # Pergunta sobre documentos de uma companhia sem documentos carregados: a resposta sai dos indicadores.
+        titulo = (f"{nome}: o que dizem os documentos" if interpretacao.tipo == "documental" and estado.get("documentos")
+                  else f"Raio-X: {nome}")
         # Uma lista maior do que a tela mostra: o painel tira as que já foram feitas e exibe as seguintes.
         sugestoes = [f"Quais são os principais fatores de risco de {nome}?",
                      f"O que os auditores disseram sobre as demonstrações de {nome}?",

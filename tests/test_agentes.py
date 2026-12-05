@@ -361,6 +361,8 @@ def test_fluxo_completo_e_api(monkeypatch):
         documental_sem = Interpretacao(companhia="Eletro 2", tipo="documental", consulta_documental="fatores de risco")
         resposta = responder(conn, ModeloSimulado(documental_sem, ["O ROE foi de 14,8% [F1]."]), "Riscos da Eletro 2?")
         assert any("ainda não foram carregados" in a for a in resposta.alertas)
+        # E o título não promete documentos que a resposta não tem.
+        assert resposta.titulo.startswith("Raio-X: ") and "documentos" not in resposta.titulo
         conn.execute("UPDATE companhia SET nome_comercial = NULL WHERE id = %s", (alfa,))
 
         # ---- Conversa: perguntas de continuação ----

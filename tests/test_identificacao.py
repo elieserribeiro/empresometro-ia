@@ -63,3 +63,51 @@ def test_aviso_de_nome_corrigido():
     aviso = _aviso_de_nome(achar("Petrobraz")[0])
     assert aviso == ("Não encontrei “Petrobraz” no cadastro da CVM; a resposta considera "
                      "PETRÓLEO BRASILEIRO S.A. - PETROBRAS, o nome mais parecido.")
+
+
+def test_nome_de_tela_sem_a_situacao_e_sem_sigla_de_grupo():
+    assert ferramentas.sem_situacao("LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL") == "LIGHT S.A."
+    assert ferramentas.sem_situacao("GRUPO CASAS BAHIA S.A. – em recuperação judicial") == "GRUPO CASAS BAHIA S.A."
+    assert ferramentas.sem_situacao("BANCO X S.A. EM LIQUIDAÇÃO EXTRAJUDICIAL") == "BANCO X S.A."
+    assert ferramentas.sem_situacao("EMBRAER S.A.") == "EMBRAER S.A."
+    assert ferramentas.sem_situacao("EM RECUPERAÇÃO JUDICIAL") == "EM RECUPERAÇÃO JUDICIAL"     # nunca devolve vazio
+    assert ferramentas.nome_de_tela("LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL", None) == "LIGHT S.A."
+    assert ferramentas.nomes_distintos([("ALFA S.A. - EM RECUPERAÇÃO JUDICIAL", "Alfa"), ("ALFA ENERGIA S.A.", "Alfa")]) == [
+        "ALFA S.A.", "ALFA ENERGIA S.A."]
+
+    # A sigla de um grupo não serve de nome quando outra companhia do cadastro também a carrega.
+    cadastro = [("COMPANHIA PAULISTA DE FORÇA E LUZ - CPFL", "CPFL"), ("CPFL ENERGIA S.A.", None),
+                ("PETRÓLEO BRASILEIRO S.A. - PETROBRAS", "PETROBRAS"), ("VIBRA ENERGIA S/A", None)]
+    assert ferramentas.nome_de_tela(*cadastro[0]) == "CPFL"                                   # sem o cadastro, não há como saber
+    assert ferramentas.nome_de_tela(*cadastro[0], cadastro) == "COMPANHIA PAULISTA DE FORÇA E LUZ - CPFL"
+    assert ferramentas.nome_de_tela(*cadastro[2], cadastro) == "PETROBRAS"
+    # Na identificação, o cadastro inteiro entra na conta.
+    grupo = CADASTRO + [
+        (10, 3824, "COMPANHIA PAULISTA DE FORÇA E LUZ - CPFL", "CPFL", True, "Fase Operacional", "Energia", "Energia Elétrica", 2e10),
+        (11, 18660, "CPFL ENERGIA S.A.", None, True, "Fase Operacional", "Emp. Adm. Part. - Energia", "Energia Elétrica", 4e10),
+        (12, 19879, "LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL", None, True, "Em Recuperação Judicial", "Energia", "Energia Elétrica", 1e10)]
+
+    class Maior(Cadastro):
+        def fetchall(self):
+            return grupo
+
+    paulista = ferramentas.identificar_companhia(Maior(), "Companhia Paulista de Força e Luz")[0]
+    assert paulista["cd_cvm"] == 3824 and paulista["nome"] == "COMPANHIA PAULISTA DE FORÇA E LUZ - CPFL"
+    light = ferramentas.identificar_companhia(Maior(), "Light")[0]
+    assert light["nome"] == "LIGHT S.A." and light["denominacao"].endswith("JUDICIAL")       # as fontes guardam o registro
+    assert achar("Petrobras")[0]["nome"] == "PETROBRAS" and achar("Embraer")[0]["nome"] == "EMBRAER"
+
+
+def test_receita_de_banco_tem_outro_nome():
+    class Catalogo:
+        def execute(self, *_):
+            return self
+
+        def fetchall(self):
+            return [("RECEITA_LIQUIDA", "Receita líquida", "R$"), ("ROE", "ROE (retorno sobre o patrimônio)", "%")]
+
+    codigos = ["RECEITA_LIQUIDA", "ROE"]
+    assert ferramentas._nomes_dos_indicadores(Catalogo(), codigos)["RECEITA_LIQUIDA"][0] == "Receita líquida"
+    banco = ferramentas._nomes_dos_indicadores(Catalogo(), codigos, "BANCO")
+    assert banco["RECEITA_LIQUIDA"] == ("Receitas de intermediação", "R$") and banco["ROE"][0].startswith("ROE")
+    assert ferramentas._nomes_dos_indicadores(Catalogo(), codigos, "SEGURADORA")["RECEITA_LIQUIDA"][0] == "Receita líquida"

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 import difflib
+import html
 import re
 import unicodedata
 
@@ -67,7 +68,18 @@ def _normalizar(texto: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", sem_acento.lower()).strip()
 
 
-def nome_de_tela(denominacao: str, comercial: str | None) -> str:
+# A situação da companhia aparece no selo do painel; no nome, só alonga o título.
+SITUACAO_NO_NOME = re.compile(
+    r"\s*[-–—]?\s*\bEM\s+(RECUPERA[ÇC][ÃA]O\s+(EXTRA)?JUDICIAL|LIQUIDA[ÇC][ÃA]O(\s+EXTRAJUDICIAL)?)\s*$",
+    re.IGNORECASE)
+
+
+def sem_situacao(nome: str) -> str:
+    """Tira do fim do nome a situação da companhia ("LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL" vira "LIGHT S.A.")."""
+    return SITUACAO_NO_NOME.sub("", nome).strip() or nome
+
+
+def nome_de_tela(denominacao: str, comercial: str | None, universo: list[tuple[str, str | None]] | None = None) -> str:
     """O nome mostrado no painel: o nome comercial informado à CVM, quando existe e é utilizável.
 
     O nome de registro (denominação) continua nas fontes. O nome comercial só é usado quando todas as
@@ -75,15 +87,27 @@ def nome_de_tela(denominacao: str, comercial: str | None) -> str:
     O cadastro da CVM guarda nomes comerciais antigos de companhias que mudaram de nome ("ENERSUL" para a
     Energisa Mato Grosso do Sul, "BANDEIRANTE" para a EDP São Paulo); esses são descartados, assim como
     os vazios, os curtos demais e os mais longos que a denominação.
+
+    `universo` são as outras companhias entre as quais o nome precisa ser inconfundível, como pares
+    (denominação, nome comercial). Se o nome comercial for a sigla de um grupo e aparecer também no nome
+    de outra companhia ("CPFL" para a Companhia Paulista de Força e Luz, com a CPFL Energia e a CPFL
+    Geração no mesmo cadastro), vale o nome de registro.
     """
+    registrado = sem_situacao(denominacao)
     comercial = " ".join((comercial or "").split())
     if len(comercial) < 3 or len(comercial) >= len(denominacao):
-        return denominacao
+        return registrado
     registro = set(_normalizar(denominacao).split())
     palavras = [p for p in _normalizar(comercial).split() if p not in PALAVRAS_SOCIETARIAS]
     if not palavras or any(p not in registro for p in palavras):
-        return denominacao
-    return comercial
+        return registrado
+    for outra, outro_comercial in universo or []:
+        if outra == denominacao:
+            continue
+        termos = set(_normalizar(f"{outra} {outro_comercial or ''}").split())
+        if all(p in termos for p in palavras):
+            return registrado
+    return sem_situacao(comercial)
 
 
 def _e_holding(setor_cvm: str | None) -> bool:
@@ -99,7 +123,7 @@ def nomes_distintos(pares: list[tuple[str, str]]) -> list[str]:
     vezes: dict[str, int] = {}
     for _, tela in pares:
         vezes[_normalizar(tela)] = vezes.get(_normalizar(tela), 0) + 1
-    return [denominacao if vezes[_normalizar(tela)] > 1 else tela for denominacao, tela in pares]
+    return [sem_situacao(denominacao) if vezes[_normalizar(tela)] > 1 else tela for denominacao, tela in pares]
 
 
 def tem_documentos(conn: psycopg.Connection, companhia_id: int) -> bool:
@@ -167,8 +191,12 @@ def identificar_companhia(conn: psycopg.Connection, mencao: str) -> list[dict]:
         if (a["_grupo"] == b["_grupo"] and a["holding"] and not b["holding"]
                 and b["_receita"] > 0 and b["_receita"] >= 0.95 * a["_receita"]):
             candidatas[i], candidatas[i + 1] = b, a
+    # O nome de tela precisa ser inconfundível entre as companhias ativas do cadastro.
+    ativas = [(denominacao, comercial) for (_, _, denominacao, comercial, ativa, *_resto) in linhas if ativa]
+    comerciais = {denominacao: comercial for (_, _, denominacao, comercial, *_resto) in linhas}
     for c in candidatas:
         del c["_grupo"], c["_receita"]
+        c["nome"] = nome_de_tela(c["denominacao"], comerciais.get(c["denominacao"]), ativas)
     return candidatas
 
 
@@ -183,10 +211,7 @@ def raio_x(conn: psycopg.Connection, companhia: dict) -> dict:
         return {"indicadores": [], "graficos": [], "tabelas": [], "fontes": [], "alertas": [
             "A companhia não tem demonstrações anuais na janela de dados; não há indicadores calculados."], "periodo": None}
     codigos = INDICADORES_DO_RAIO_X.get(plano[0], INDICADORES_DO_RAIO_X["COMUM"])
-    catalogo = {
-        codigo: (nome, unidade) for codigo, nome, unidade in conn.execute(
-            "SELECT codigo, nome, unidade FROM indicador WHERE codigo = ANY(%s)", (codigos,)).fetchall()
-    }
+    catalogo = _nomes_dos_indicadores(conn, codigos, plano[0])
     valores = conn.execute(
         "SELECT codigo, periodo, dt_referencia, valor, escopo FROM indicador_valor "
         "WHERE companhia_id = %s AND codigo = ANY(%s) ORDER BY dt_referencia",
@@ -266,9 +291,25 @@ def _fonte_dos_indicadores(descricao: str, data) -> Fonte:
                  link="https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp")
 
 
-def _nomes_dos_indicadores(conn: psycopg.Connection, codigos: list[str]) -> dict[str, tuple[str, str]]:
-    return {codigo: (nome, unidade) for codigo, nome, unidade in conn.execute(
+# Nomes que mudam conforme o plano de contas. Em banco, a linha 3.01 da demonstração de resultado são as
+# receitas de intermediação financeira; chamá-la de "receita líquida" confunde quem conhece o setor.
+NOMES_POR_PLANO = {("BANCO", "RECEITA_LIQUIDA"): "Receitas de intermediação"}
+SETORES_DE_BANCO = {"bancos"}
+
+
+def _nomes_dos_indicadores(conn: psycopg.Connection, codigos: list[str],
+                           plano: str | None = None) -> dict[str, tuple[str, str]]:
+    """Nome e unidade de cada indicador. `plano` troca os nomes que dependem do plano de contas."""
+    return {codigo: (NOMES_POR_PLANO.get((plano, codigo), nome), unidade) for codigo, nome, unidade in conn.execute(
         "SELECT codigo, nome, unidade FROM indicador WHERE codigo = ANY(%s)", (codigos,)).fetchall()}
+
+
+def _plano_comum(conn: psycopg.Connection, ids: list[int]) -> str | None:
+    """O plano de contas das companhias, quando é o mesmo para todas; senão, None."""
+    planos = {plano for (plano,) in conn.execute(
+        "SELECT DISTINCT ON (companhia_id) plano FROM indicador_valor WHERE companhia_id = ANY(%s) "
+        "AND periodo = 'ANUAL' ORDER BY companhia_id, dt_referencia DESC", (ids,)).fetchall()}
+    return planos.pop() if len(planos) == 1 else None
 
 
 def comparar(conn: psycopg.Connection, companhias: list[dict], codigos: list[str] | None = None) -> dict:
@@ -279,7 +320,7 @@ def comparar(conn: psycopg.Connection, companhias: list[dict], codigos: list[str
             "SELECT plano FROM indicador_valor WHERE companhia_id = %s AND periodo = 'ANUAL' "
             "ORDER BY dt_referencia DESC LIMIT 1", (ids[0],)).fetchone()
         codigos = INDICADORES_DO_RAIO_X.get(plano[0] if plano else "COMUM", INDICADORES_DO_RAIO_X["COMUM"])
-    catalogo = _nomes_dos_indicadores(conn, codigos)
+    catalogo = _nomes_dos_indicadores(conn, codigos, _plano_comum(conn, ids))
     codigos = [c for c in codigos if c in catalogo]
     data = conn.execute(
         "SELECT dt_referencia FROM indicador_valor WHERE companhia_id = ANY(%s) AND periodo = 'ANUAL' "
@@ -335,7 +376,7 @@ def ranking(conn: psycopg.Connection, setor_base: str, codigo: str | None = None
             limite: int = 10) -> dict:
     """As companhias ativas de um setor ordenadas por um indicador, no último exercício com dados."""
     codigo = codigo or "ROE"
-    catalogo = _nomes_dos_indicadores(conn, [codigo])
+    catalogo = _nomes_dos_indicadores(conn, [codigo], "BANCO" if _normalizar(setor_base) in SETORES_DE_BANCO else None)
     vazio = {"indicadores": [], "graficos": [], "tabelas": [], "fontes": [], "periodo": None}
     if codigo not in catalogo:
         return {**vazio, "alertas": [f"Indicador desconhecido: {codigo}."]}
@@ -355,7 +396,7 @@ def ranking(conn: psycopg.Connection, setor_base: str, codigo: str | None = None
         f"  AND r.periodo = 'ANUAL' AND r.dt_referencia = v.dt_referencia) AS receita "
         f"{base} AND v.dt_referencia = %s ORDER BY v.valor {sentido}, c.denominacao",
         (setor_base, codigo, data)).fetchall()
-    alertas = []
+    alertas, todas_do_setor = [], list(linhas)
     # A mediana do setor segue a mesma regra do raio-X e da macroeconomia: todas as companhias que
     # entregaram demonstração naquele exercício, mesmo as que tiveram o registro cancelado depois.
     do_setor = [float(v) for (v,) in conn.execute(
@@ -377,7 +418,8 @@ def ranking(conn: psycopg.Connection, setor_base: str, codigo: str | None = None
                 "porque índices de companhias muito pequenas costumam ser distorcidos.")
             linhas = maiores
     mediana = _mediana([float(l[2]) for l in linhas])
-    telas = nomes_distintos([(d, nome_de_tela(d, comercial)) for d, comercial, _, _ in linhas[:limite]])
+    do_ranking = [(d, comercial) for d, comercial, _, _ in todas_do_setor]
+    telas = nomes_distintos([(d, nome_de_tela(d, comercial, do_ranking)) for d, comercial, _, _ in linhas[:limite]])
     primeiros = [(tela, l[2]) for tela, l in zip(telas, linhas)]
     # O título diz quantas companhias foram consideradas: com poucas, os "maiores valores" podem ser negativos.
     tabela = Tabela(
@@ -516,11 +558,13 @@ def trechos_dos_documentos(conn: psycopg.Connection, companhia: dict, consulta: 
                            limite=limite, medir=rastreio.etapa)
     fontes = []
     for numero, r in enumerate(achados, start=primeiro):
-        descricao, data = f"{r.categoria or r.fonte}: {r.titulo}", r.dt_referencia
+        # Parte dos títulos veio da CVM com entidades de HTML ("Aviso aos Acionistas &amp Debenturistas").
+        titulo = html.unescape(r.titulo or "")
+        descricao, data = f"{r.categoria or r.fonte}: {titulo}", r.dt_referencia
         if r.fonte == "FRE" and data is not None:
             # A data de referência do formulário é o último dia do ano a que ele se refere, que pode
             # estar no futuro; mostra-se o ano do formulário, e não uma data.
-            descricao, data = f"Formulário de Referência de {data.year}: {r.titulo}", None
+            descricao, data = f"Formulário de Referência de {data.year}: {titulo}", None
         fontes.append(Fonte(
             id=f"D{numero}", tipo="documento", descricao=descricao,
             data=data.isoformat() if data else None, pagina=r.pagina, link=r.link,

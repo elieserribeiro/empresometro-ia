@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 
 import psycopg
 
@@ -45,7 +46,7 @@ def gravar_documento(
             """,
             (
                 companhia_id, fonte, chave[:200], campos.get("categoria"), (campos.get("tipo") or None),
-                campos.get("secao"), (titulo or "(sem título)")[:2000], campos.get("dt_referencia"),
+                campos.get("secao"), (html.unescape(titulo or "") or "(sem título)")[:2000], campos.get("dt_referencia"),
                 campos.get("dt_entrega"), campos.get("versao"), campos.get("link"), sha,
                 len(paginas) if paginas else None, caracteres, situacao, (erro or None) and erro[:1000],
             ),
