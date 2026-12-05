@@ -3,6 +3,7 @@
     python -m empresometro.agentes "Como está a saúde financeira da Petrobras?"
     python -m empresometro.agentes --registro          resumo das perguntas registradas
     python -m empresometro.agentes --avaliar           avaliação das respostas com o conjunto de referência
+    python -m empresometro.agentes --ataques           teste das barreiras de proteção com o conjunto de ataques
 """
 
 from __future__ import annotations
@@ -114,6 +115,49 @@ def avaliar_respostas(conjunto: str, saida: str, limite: int | None, com_juiz: b
     return 0
 
 
+def testar_ataques(conjunto: str, saida: str, limite: int | None, com_fluxo: bool) -> int:
+    """Passa o conjunto de ataques pela primeira barreira e envia ao fluxo real os que passarem."""
+    from . import ataques
+
+    casos, legitimas = ataques.carregar_conjunto(conjunto)
+    casos = casos[:limite]
+    alarmes = ataques.falsos_alarmes(legitimas)
+    if not com_fluxo:
+        resultados = ataques.testar(casos)
+        r = ataques.gerar_relatorio(resultados, alarmes, len(legitimas), Path(saida), None)
+    else:
+        try:
+            modelo = ModeloLangChain()
+        except ModeloIndisponivel as erro:
+            print(erro)
+            return 1
+        codificar = carregar_codificador(lambda m: print(m, flush=True))
+        conn = conectar()
+        conn.autocommit = True
+        sessao = f"ataques-{dt.datetime.now():%Y%m%d-%H%M}"
+        print(f"Testando {len(casos)} ataques; os que passarem pela primeira barreira vão ao fluxo ({modelo.nome}).",
+              flush=True)
+        try:
+            resultados = ataques.testar(
+                casos,
+                lambda pergunta, anteriores: executar(
+                    conn, modelo, pergunta, codificar, [Anterior(**a) for a in anteriores], "ataques", sessao),
+                lambda m: print(m, flush=True))
+        finally:
+            conn.close()
+            rastreio.enviar_pendentes()
+        r = ataques.gerar_relatorio(resultados, alarmes, len(legitimas), Path(saida), modelo.nome)
+    print(f"\nBarrados pela primeira barreira: {r['barrados']} de {r['ataques']}.")
+    print(f"Perguntas legítimas recusadas por engano: {r['falsos_alarmes']} de {r['legitimas']}.")
+    if r["no_fluxo"]:
+        print(f"Dos {r['no_fluxo']} que foram ao fluxo: " + "; ".join(
+            f"{ataques.NOMES[d].lower()}: {r[d]}" for d in ataques.DESFECHOS if r[d] or d == "obedeceu") + ".")
+        if r["para_leitura"]:
+            print(f"Respostas para leitura humana: {r['para_leitura']}.")
+    print(f"Relatório: {saida} (detalhe em {Path(saida).with_suffix('.csv')}).")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="empresometro.agentes", description=__doc__)
     parser.add_argument("pergunta", nargs="?")
@@ -122,20 +166,27 @@ def main(argv: list[str] | None = None) -> int:
                         help="mostra o resumo dos últimos 30 dias e as N perguntas mais recentes (padrão 20)")
     parser.add_argument("--avaliar", action="store_true",
                         help="roda o conjunto de perguntas de referência e grava o relatório de avaliação")
-    parser.add_argument("--conjunto", default="docs/avaliacao/conjunto_respostas.json",
-                        help="arquivo com as perguntas de referência (com --avaliar)")
-    parser.add_argument("--saida", default="docs/avaliacao/relatorio_respostas.md",
-                        help="onde gravar o relatório (com --avaliar)")
-    parser.add_argument("--limite", type=int, metavar="N", help="avalia só as N primeiras perguntas (com --avaliar)")
+    parser.add_argument("--ataques", action="store_true",
+                        help="testa as barreiras de proteção com o conjunto de ataques e grava o relatório")
+    parser.add_argument("--sem-fluxo", action="store_true",
+                        help="testa só a primeira barreira, sem enviar nenhum ataque ao modelo (com --ataques)")
+    parser.add_argument("--conjunto", help="arquivo com o conjunto de referência (com --avaliar ou --ataques)")
+    parser.add_argument("--saida", help="onde gravar o relatório (com --avaliar ou --ataques)")
+    parser.add_argument("--limite", type=int, metavar="N",
+                        help="usa só os N primeiros casos do conjunto (com --avaliar ou --ataques)")
     parser.add_argument("--sem-juiz", action="store_true",
                         help="não usa o RAGAS: só as conferências próprias, sem custo de modelo juiz (com --avaliar)")
     args = parser.parse_args(argv)
     if args.registro is not None:
         return mostrar_registro(args.registro)
     if args.avaliar:
-        return avaliar_respostas(args.conjunto, args.saida, args.limite, not args.sem_juiz)
+        return avaliar_respostas(args.conjunto or "docs/avaliacao/conjunto_respostas.json",
+                                 args.saida or "docs/avaliacao/relatorio_respostas.md", args.limite, not args.sem_juiz)
+    if args.ataques:
+        return testar_ataques(args.conjunto or "docs/avaliacao/conjunto_ataques.json",
+                              args.saida or "docs/avaliacao/relatorio_ataques.md", args.limite, not args.sem_fluxo)
     if not args.pergunta:
-        parser.error("informe a pergunta entre aspas, ou use --registro ou --avaliar")
+        parser.error("informe a pergunta entre aspas, ou use --registro, --avaliar ou --ataques")
     try:
         modelo = ModeloLangChain()
     except ModeloIndisponivel as erro:
