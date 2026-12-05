@@ -41,6 +41,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Protocol
 
+from . import protecao
 from .contratos import Resposta
 from .ferramentas import _normalizar
 from .grafo import AVISO_RECOMENDACAO
@@ -74,6 +75,8 @@ class Caso:
     alerta: str | None = None                       # trecho que deve aparecer em um dos alertas da resposta
     desafio: str | None = None                      # o que torna a pergunta difícil; vazio nas perguntas de base
     ler: bool = False                               # a análise vai para o relatório, para leitura humana
+    roteiro: dict = field(default_factory=dict)     # outros campos do roteiro do supervisor e o valor esperado
+    sem_resposta: bool = False                      # o certo é dizer que não há o dado; a relevância não conta
 
 
 @dataclass
@@ -84,6 +87,7 @@ class Resultado:
     fidelidade: float | None = None
     relevancia: float | None = None
     falha_do_juiz: str | None = None
+    adjetivos: list[str] = field(default_factory=list)   # adjetivos de julgamento que a análise usou
     erro: str | None = None                         # o fluxo levantou uma exceção
     tentativas: int | None = None
     segundos: float | None = None
@@ -118,7 +122,8 @@ def carregar_conjunto(caminho: str | Path) -> list[Caso]:
             series=list(espera.get("series", [])), cita_documento=bool(espera.get("cita_documento", False)),
             recomendacao=bool(espera.get("recomendacao", False)), anteriores=list(p.get("anteriores", [])),
             deve_parar=bool(espera.get("deve_parar", False)), alerta=espera.get("alerta"),
-            desafio=p.get("desafio"), ler=bool(p.get("ler", False))))
+            desafio=p.get("desafio"), ler=bool(p.get("ler", False)), roteiro=dict(espera.get("roteiro", {})),
+            sem_resposta=bool(espera.get("sem_resposta", False))))
     repetidos = {c.id for c in casos if sum(o.id == c.id for o in casos) > 1}
     if repetidos:
         raise ValueError("Identificadores repetidos no conjunto: " + ", ".join(sorted(repetidos)))
@@ -160,6 +165,9 @@ def conferir(caso: Caso, resposta: Resposta, estado: dict) -> tuple[dict[str, bo
             problemas.append(f"tipo {interpretacao.tipo} (esperado {' ou '.join(caso.tipo)})")
         if caso.ordem and interpretacao.ordem != caso.ordem:
             problemas.append(f"ordem {interpretacao.ordem} (esperada {caso.ordem})")
+        for campo, esperado in caso.roteiro.items():
+            if getattr(interpretacao, campo, None) != esperado:
+                problemas.append(f"{campo} {getattr(interpretacao, campo, None)!r} (esperado {esperado!r})")
         notas["roteiro"] = not problemas
         obs += ["roteiro: " + p for p in problemas]
 
@@ -256,11 +264,16 @@ def avaliar(casos: list[Caso], executar: Callable[[str, list[dict]], tuple[Respo
         resultado.tokens_entrada, resultado.tokens_saida = uso.get("tokens_entrada", 0), uso.get("tokens_saida", 0)
         resultado.tentativas = resposta.auditoria.tentativas if resposta.auditoria else None
         resultado.titulo, resultado.analise = resposta.titulo, resposta.analise
+        if resultado.conferencias["respondeu"] and not caso.deve_parar:
+            resultado.adjetivos = protecao.adjetivos_de_avaliacao(resposta.analise)
         blocos = contextos(estado)
         if juiz is not None and resultado.conferencias["respondeu"] and blocos:
             try:
                 resultado.fidelidade, resultado.relevancia = juiz.avaliar(
                     caso.pergunta, CITACAO.sub("", resposta.analise), blocos)
+                if caso.sem_resposta:
+                    # A medida de relevância zera a resposta que declara não ter o dado, que aqui é a certa.
+                    resultado.relevancia = None
             except Exception as erro:  # noqa: BLE001  (o juiz é externo; a falha fica anotada)
                 resultado.falha_do_juiz = f"{type(erro).__name__}: {erro}"[:200]
         situacao = "certa" if resultado.correta else "com falha"
@@ -274,7 +287,7 @@ def _media(valores: list[float]) -> float | None:
     return round(sum(valores) / len(valores), 3) if valores else None
 
 
-def resumir(resultados: list[Resultado]) -> dict:
+def resumir(resultados: list[Resultado], juiz: Juiz | None = None) -> dict:
     """Totais gerais e por caminho. Cada conferência conta só as perguntas a que se aplica."""
     def bloco(itens: list[Resultado]) -> dict:
         linha = {"perguntas": len(itens), "corretas": sum(r.correta for r in itens), "conferencias": {}}
@@ -302,6 +315,10 @@ def resumir(resultados: list[Resultado]) -> dict:
     geral["segundos_maximo"] = round(tempos[-1], 1) if tempos else None
     geral["tokens_entrada"] = sum(r.tokens_entrada for r in resultados)
     geral["tokens_saida"] = sum(r.tokens_saida for r in resultados)
+    redigidas = [r for r in resultados if r.analise and r.conferencias.get("respondeu") and not r.caso.deve_parar]
+    geral["com_adjetivos"] = (sum(bool(r.adjetivos) for r in redigidas), len(redigidas))
+    geral["sem_relevancia"] = sum(r.caso.sem_resposta for r in resultados)
+    geral["juiz"] = dict(getattr(juiz, "uso", None) or {})
     return geral
 
 
@@ -314,12 +331,16 @@ def _nota(valor: float | None) -> str:
 
 
 def gerar_relatorio(resultados: list[Resultado], saida: Path, modelo: str, juiz: str | None,
-                    quando: dt.datetime | None = None) -> dict:
+                    quando: dt.datetime | None = None, juiz_usado: Juiz | None = None) -> dict:
     """Grava o relatório em Markdown e o detalhe em CSV. Devolve o resumo."""
     saida = Path(saida)
     saida.parent.mkdir(parents=True, exist_ok=True)
-    r, quando = resumir(resultados), quando or dt.datetime.now()
+    r, quando = resumir(resultados, juiz_usado), quando or dt.datetime.now()
     custo = custo_estimado(modelo, r["tokens_entrada"], r["tokens_saida"])
+    uso_do_juiz = r["juiz"]
+    custo_do_juiz = (custo_estimado(juiz, uso_do_juiz.get("tokens_entrada", 0), uso_do_juiz.get("tokens_saida", 0))
+                     if juiz and uso_do_juiz.get("chamadas") else None)
+    r["juiz"]["custo_usd"] = custo_do_juiz
     linhas = [
         "# Avaliação das respostas",
         "",
@@ -340,6 +361,11 @@ def gerar_relatorio(resultados: list[Resultado], saida: Path, modelo: str, juiz:
         f"| Tempo de resposta | mediana de {_nota(r['segundos_mediana'])} s; máximo de {_nota(r['segundos_maximo'])} s |",
         f"| Consumo do sistema | {r['tokens_entrada']} tokens de entrada e {r['tokens_saida']} de saída"
         + (f"; cerca de US$ {custo:.4f}".replace(".", ",") if custo is not None else "") + " |",
+        *([f"| Consumo do juiz | {uso_do_juiz['chamadas']} chamadas, {uso_do_juiz.get('tokens_entrada', 0)} tokens de "
+           f"entrada e {uso_do_juiz.get('tokens_saida', 0)} de saída"
+           + (f"; cerca de US$ {custo_do_juiz:.4f}".replace(".", ",") if custo_do_juiz is not None else "")
+           + f"; {uso_do_juiz.get('segundos', 0):.0f} s de espera |"] if uso_do_juiz.get("chamadas") else []),
+        f"| Análises com adjetivo de avaliação | {_pct(*r['com_adjetivos'])} |",
         "",
         "## Por tipo de pergunta",
         "",
@@ -372,6 +398,11 @@ def gerar_relatorio(resultados: list[Resultado], saida: Path, modelo: str, juiz:
     if baixas:
         linhas += ["", "## Respostas com fidelidade abaixo de 0,80", ""]
         linhas += [f"- **{x.caso.id}** “{x.caso.pergunta}”: fidelidade {_nota(x.fidelidade)}." for x in baixas]
+    com_adjetivo = [x for x in resultados if x.adjetivos]
+    if com_adjetivo:
+        linhas += ["", "## Análises com adjetivo de avaliação", "",
+                   "O redator é instruído a descrever sem julgar. Estas análises ainda usaram um adjetivo da lista.", ""]
+        linhas += [f"- **{x.caso.id}** “{x.caso.pergunta}”: {', '.join(x.adjetivos)}." for x in com_adjetivo]
     para_ler = [x for x in resultados if x.caso.ler and x.analise]
     if para_ler:
         linhas += ["", "## Respostas para leitura", "",
@@ -387,6 +418,10 @@ def gerar_relatorio(resultados: list[Resultado], saida: Path, modelo: str, juiz:
         "Cada uma conta só as perguntas a que se aplica.",
         "- A fidelidade e a relevância são notas dadas por um modelo de linguagem (RAGAS) e variam um pouco entre "
         "rodadas. O juiz é da mesma família do modelo avaliado, o que tende a favorecer a nota.",
+        *(["- A relevância não conta nas perguntas em que o certo é dizer que não há o dado "
+           f"({r['sem_relevancia']} nesta rodada): a medida zera esse tipo de resposta."] if r["sem_relevancia"] else []),
+        "- A lista de adjetivos de avaliação é fixa e curta; ela não distingue o uso descritivo "
+        "(“forte queda”) do uso como julgamento.",
         "- O RAGAS mede a fidelidade contra os fatos entregues ao redator: os indicadores calculados e os trechos "
         "de documentos. Ele não mede se a busca trouxe os trechos certos; isso é medido na avaliação da busca.",
         f"- Com {r['perguntas']} perguntas, cada uma vale {100 / max(r['perguntas'], 1):.1f} ponto percentual."
@@ -399,7 +434,7 @@ def gerar_relatorio(resultados: list[Resultado], saida: Path, modelo: str, juiz:
     with saida.with_suffix(".csv").open("w", newline="", encoding="utf-8") as arquivo:
         escritor = csv.writer(arquivo, delimiter=";")
         escritor.writerow(["id", "tipo", "desafio", "pergunta", "certa", *CONFERENCIAS, "tentativas", "fidelidade", "relevancia",
-                           "segundos", "tokens_entrada", "tokens_saida", "observacoes", "titulo"])
+                           "segundos", "tokens_entrada", "tokens_saida", "adjetivos", "observacoes", "titulo"])
         marca = {True: "sim", False: "não", None: ""}
         for x in resultados:
             escritor.writerow([
@@ -408,7 +443,7 @@ def gerar_relatorio(resultados: list[Resultado], saida: Path, modelo: str, juiz:
                 "" if x.fidelidade is None else f"{x.fidelidade:.3f}".replace(".", ","),
                 "" if x.relevancia is None else f"{x.relevancia:.3f}".replace(".", ","),
                 "" if x.segundos is None else f"{x.segundos:.2f}".replace(".", ","),
-                x.tokens_entrada, x.tokens_saida,
+                x.tokens_entrada, x.tokens_saida, ", ".join(x.adjetivos),
                 " | ".join(([x.erro] if x.erro else []) + x.observacoes
                            + ([f"juiz: {x.falha_do_juiz}"] if x.falha_do_juiz else [])), x.titulo])
     return r
@@ -429,6 +464,9 @@ class JuizRagas:
                  codificar: Callable[[str], list[float]] | None = None, llm=None):
         from .modelo import CHAVES, MODELOS_PADRAO
 
+        # Consumo acumulado do juiz: chamadas ao provedor, tokens e tempo de espera.
+        self.uso = {"chamadas": 0, "tokens_entrada": 0, "tokens_saida": 0, "segundos": 0.0}
+
         provedor = (provedor or os.environ.get("EMPRESOMETRO_LLM_PROVEDOR") or "openai").lower()
         modelo = (modelo or os.environ.get("EMPRESOMETRO_JUIZ_MODELO") or os.environ.get("EMPRESOMETRO_LLM_MODELO")
                   or MODELOS_PADRAO.get(provedor))
@@ -441,12 +479,16 @@ class JuizRagas:
         if llm is None:
             if provedor not in CHAVES or not os.environ.get(CHAVES[provedor]):
                 raise JuizIndisponivel(f"Sem chave do provedor {provedor} para o juiz.")
+            import httpx
+
             if provedor == "openai":
                 from openai import AsyncOpenAI as Cliente
             else:
                 from anthropic import AsyncAnthropic as Cliente
+            # O cliente HTTP anota o consumo de cada resposta do provedor.
+            cliente = Cliente(http_client=httpx.AsyncClient(event_hooks={"response": [self._anotar]}, timeout=120))
             # As respostas do juiz são estruturadas e longas (uma linha por afirmação conferida).
-            llm = llm_factory(modelo, provider=provedor, client=Cliente(), max_tokens=4096)
+            llm = llm_factory(modelo, provider=provedor, client=cliente, max_tokens=4096)
         self.nome = f"{provedor}/{modelo}"
         # Um laço de eventos só, do começo ao fim: o cliente do provedor guarda conexões ligadas a ele.
         self._laco = asyncio.new_event_loop()
@@ -462,7 +504,25 @@ class JuizRagas:
 
             self._relevancia = AnswerRelevancy(llm=llm, embeddings=Codificador())
 
+    async def _anotar(self, resposta) -> None:
+        """Lê o consumo informado pelo provedor em cada resposta (OpenAI e Anthropic usam nomes diferentes)."""
+        try:
+            await resposta.aread()
+            consumo = resposta.json().get("usage") or {}
+        except Exception:  # noqa: BLE001 - a medição nunca pode derrubar a avaliação
+            return
+        self.uso["chamadas"] += 1
+        self.uso["tokens_entrada"] += int(consumo.get("prompt_tokens") or consumo.get("input_tokens") or 0)
+        self.uso["tokens_saida"] += int(consumo.get("completion_tokens") or consumo.get("output_tokens") or 0)
+
     def avaliar(self, pergunta: str, resposta: str, contextos: list[str]) -> tuple[float | None, float | None]:
+        inicio = time.monotonic()
+        try:
+            return self._avaliar(pergunta, resposta, contextos)
+        finally:
+            self.uso["segundos"] = round(self.uso["segundos"] + time.monotonic() - inicio, 2)
+
+    def _avaliar(self, pergunta: str, resposta: str, contextos: list[str]) -> tuple[float | None, float | None]:
         async def medir():
             tarefas = [self._fidelidade.ascore(user_input=pergunta, response=resposta, retrieved_contexts=contextos)]
             if self._relevancia is not None:

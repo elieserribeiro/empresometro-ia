@@ -363,6 +363,22 @@ def test_fluxo_completo_e_api(monkeypatch):
         assert any("ainda não foram carregados" in a for a in resposta.alertas)
         # E o título não promete documentos que a resposta não tem.
         assert resposta.titulo.startswith("Raio-X: ") and "documentos" not in resposta.titulo
+
+        # "Compare com outras empresas do setor": o raio-X ganha a posição da companhia em cada indicador.
+        com_setor = Interpretacao(companhia="Eletro 2", tipo="documental", consulta_documental="concorrentes",
+                                  compara_com_setor=True)
+        modelo = ModeloSimulado(com_setor, ["A companhia está acima da mediana [F1]."])
+        resposta = responder(conn, modelo, "Compare a Eletro 2 com outras empresas do setor")
+        posicao = resposta.tabelas[0]
+        assert posicao.titulo == "Posição no setor Energia Elétrica (2025)" and resposta.titulo.endswith("em comparação com o setor")
+        assert posicao.colunas[0] == "Indicador" and posicao.colunas[2:] == ["Mediana do setor", "Posição"]
+        roe = next(l for l in posicao.linhas if l[0].startswith("ROE"))
+        assert roe[3].endswith("ª maior de 6") and "POSIÇÃO NO SETOR ENERGIA ELÉTRICA (2025) [F1]" in modelo.recebido[0]
+        assert resposta.fontes and all(f.tipo != "documento" for f in resposta.fontes)      # resposta só com números
+        # Sem o pedido, o raio-X continua como era.
+        comum = responder(conn, ModeloSimulado(Interpretacao(companhia="Eletro 2", consulta_documental=None),
+                                               ["O ROE foi de 14,8% [F1]."]), "Como está a Eletro 2?")
+        assert comum.titulo.startswith("Raio-X: ") and all("Posição" not in t.titulo for t in comum.tabelas)
         conn.execute("UPDATE companhia SET nome_comercial = NULL WHERE id = %s", (alfa,))
 
         # ---- Conversa: perguntas de continuação ----

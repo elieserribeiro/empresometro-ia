@@ -96,3 +96,16 @@ def verificar_analise(analise: str) -> list[str]:
                 problemas.append("recomenda compra, venda ou investimento")
                 break
     return list(dict.fromkeys(problemas))
+
+
+# Adjetivos de julgamento que o redator é instruído a evitar. Não é uma barreira: serve para a avaliação
+# das respostas contar quantas análises ainda os usam.
+ADJETIVOS_DE_AVALIACAO = re.compile(
+    r"\b(robust[oa]s?|s[óo]lid[oa]s?|fortes?|saud[áa]ve(?:l|is)|excelentes?|confort[áa]ve(?:l|is)|preocupantes?|"
+    r"fr[áa]g(?:il|eis)|frac[oa]s?|invej[áa]ve(?:l|is)|impressionantes?)\b", re.IGNORECASE)
+
+
+def adjetivos_de_avaliacao(texto: str) -> list[str]:
+    """Os adjetivos de julgamento que aparecem no texto, sem repetição e em minúsculas."""
+    return list(dict.fromkeys(m.group(0).lower() for m in ADJETIVOS_DE_AVALIACAO.finditer(texto or "")))
+

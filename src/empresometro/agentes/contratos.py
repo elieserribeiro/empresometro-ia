@@ -33,6 +33,10 @@ class Interpretacao(BaseModel):
         None, description="Frase curta para procurar nos documentos da companhia; vazio se a pergunta só pede números.")
     pede_recomendacao: bool = Field(
         False, description="Verdadeiro se a pergunta pede recomendação de compra, venda ou investimento.")
+    compara_com_setor: bool = Field(
+        default=False,
+        description="Verdadeiro se o usuário pede para comparar UMA companhia com o seu setor, com os concorrentes "
+                    "ou com os pares, sem citar as outras pelo nome.")
 
 
 class IndicadorPainel(BaseModel):

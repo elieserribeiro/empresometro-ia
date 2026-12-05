@@ -98,7 +98,7 @@ def avaliar_respostas(conjunto: str, saida: str, limite: int | None, com_juiz: b
     finally:
         conn.close()
         rastreio.enviar_pendentes()
-    r = avaliacao.gerar_relatorio(resultados, Path(saida), modelo.nome, juiz.nome if juiz else None)
+    r = avaliacao.gerar_relatorio(resultados, Path(saida), modelo.nome, juiz.nome if juiz else None, juiz_usado=juiz)
     if limite is None:      # um ensaio com parte do conjunto não entra no histórico das rodadas
         rodadas.gravar_em_nova_conexao("respostas", len(casos), r, modelo.nome, juiz.nome if juiz else None)
     print(f"\nRespostas certas em todas as conferências: {r['corretas']} de {r['perguntas']}.")
@@ -113,6 +113,12 @@ def avaliar_respostas(conjunto: str, saida: str, limite: int | None, com_juiz: b
         print(f"Fidelidade (RAGAS): {r['fidelidade']:.2f}"
               + (f"; relevância: {r['relevancia']:.2f}" if r["relevancia"] is not None else "")
               + f", em {r['julgadas']} respostas.")
+    if r["juiz"].get("chamadas"):
+        custo = r["juiz"].get("custo_usd")
+        print(f"Juiz: {r['juiz']['chamadas']} chamadas, {r['juiz']['segundos']:.0f} s"
+              + (f", cerca de US$ {custo:.4f}." if custo is not None else "."))
+    com, total = r["com_adjetivos"]
+    print(f"Análises com adjetivo de avaliação: {com} de {total}.")
     print(f"Relatório: {saida} (detalhe em {Path(saida).with_suffix('.csv')}).")
     return 0
 

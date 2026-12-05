@@ -297,6 +297,52 @@ NOMES_POR_PLANO = {("BANCO", "RECEITA_LIQUIDA"): "Receitas de intermediação"}
 SETORES_DE_BANCO = {"bancos"}
 
 
+def posicao_no_setor(conn: psycopg.Connection, companhia: dict) -> Tabela | None:
+    """A posição da companhia em cada indicador do raio-X, entre as companhias do setor no último exercício.
+
+    Entram todas as companhias do setor que entregaram demonstração naquele exercício, a mesma regra da
+    mediana. Devolve None se a companhia não tem setor, não tem exercício anual ou o setor é pequeno demais.
+    """
+    setor = companhia.get("setor_base")
+    if not setor:
+        return None
+    linha = conn.execute(
+        "SELECT plano, dt_referencia FROM indicador_valor WHERE companhia_id = %s AND periodo = 'ANUAL' "
+        "ORDER BY dt_referencia DESC LIMIT 1", (companhia["id"],)).fetchone()
+    if linha is None:
+        return None
+    plano, data = linha
+    codigos = INDICADORES_DO_RAIO_X.get(plano, INDICADORES_DO_RAIO_X["COMUM"])
+    catalogo = _nomes_dos_indicadores(conn, codigos, plano)
+    do_setor = ("FROM indicador_valor o JOIN companhia c ON c.id = o.companhia_id JOIN setor s ON s.id = c.setor_id "
+                "WHERE s.setor_base = %(setor)s AND o.codigo = v.codigo AND o.periodo = 'ANUAL' "
+                "AND o.dt_referencia = v.dt_referencia AND o.valor IS NOT NULL")
+    posicoes = {codigo: (valor, total, maiores, mediana) for codigo, valor, total, maiores, mediana in conn.execute(
+        f"""
+        SELECT v.codigo, v.valor,
+               (SELECT count(*) {do_setor}),
+               (SELECT count(*) {do_setor} AND o.valor > v.valor),
+               (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY o.valor) {do_setor})
+        FROM indicador_valor v
+        WHERE v.companhia_id = %(cid)s AND v.periodo = 'ANUAL' AND v.dt_referencia = %(data)s
+          AND v.codigo = ANY(%(codigos)s) AND v.valor IS NOT NULL
+        """, {"setor": setor, "cid": companhia["id"], "data": data, "codigos": codigos}).fetchall()}
+    linhas = []
+    for codigo in codigos:
+        if codigo not in posicoes or codigo not in catalogo:
+            continue
+        valor, total, maiores, mediana = posicoes[codigo]
+        if total < MINIMO_PARA_MEDIANA:
+            continue
+        nome, unidade = catalogo[codigo]
+        linhas.append([nome, formatar(valor, unidade), formatar(mediana, unidade), f"{maiores + 1}ª maior de {total}"])
+    if not linhas:
+        return None
+    return Tabela(titulo=f"Posição no setor {setor} ({data.year})",
+                  colunas=["Indicador", companhia.get("nome") or companhia["denominacao"], "Mediana do setor", "Posição"],
+                  linhas=linhas)
+
+
 def _nomes_dos_indicadores(conn: psycopg.Connection, codigos: list[str],
                            plano: str | None = None) -> dict[str, tuple[str, str]]:
     """Nome e unidade de cada indicador. `plano` troca os nomes que dependem do plano de contas."""

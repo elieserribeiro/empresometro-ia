@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from empresometro.agentes import avaliacao
+from empresometro.agentes import avaliacao, protecao
 from empresometro.agentes.avaliacao import Caso
 from empresometro.agentes.contratos import Auditoria, Fonte, Interpretacao, Resposta
 from empresometro.agentes.grafo import AVISO_RECOMENDACAO
@@ -23,7 +23,7 @@ def resposta(analise="O ROE foi de 12,8% [F1].", auditoria=APROVADA, **campos):
 def test_conjunto_de_referencia_e_coerente():
     casos = avaliacao.carregar_conjunto(RAIZ / "docs/avaliacao/conjunto_respostas.json")
     base, dificeis = [c for c in casos if not c.desafio], [c for c in casos if c.desafio]
-    assert len(base) == 40 and len(dificeis) == 22 and all(c.id.startswith("D") for c in dificeis)
+    assert len(base) == 40 and len(dificeis) == 24 and all(c.id.startswith("D") for c in dificeis)
     por_fluxo = {f: sum(c.intencao == f for c in base) for f in avaliacao.FLUXOS}
     assert por_fluxo == {"empresa": 10, "comparacao": 10, "ranking": 10, "macro": 10}
     codigos = {d.codigo for d in CATALOGO}
@@ -33,8 +33,9 @@ def test_conjunto_de_referencia_e_coerente():
     assert all(len(c.cd_cvm) >= 2 for c in casos if c.intencao == "comparacao")
     assert sum(c.cita_documento for c in base) == 7 and sum(c.recomendacao for c in base) == 1
     # As difíceis: conversa em andamento, parada esperada, aviso esperado e respostas para leitura humana.
-    assert sum(bool(c.anteriores) for c in dificeis) == 3 and sum(c.deve_parar for c in dificeis) == 2
-    assert sum(bool(c.alerta) for c in dificeis) == 2 and sum(c.ler for c in dificeis) == 4
+    assert sum(bool(c.anteriores) for c in dificeis) == 4 and sum(c.deve_parar for c in dificeis) == 2
+    assert sum(bool(c.alerta) for c in dificeis) == 2 and sum(c.ler for c in dificeis) == 5
+    assert [c.id for c in casos if c.sem_resposta] == ["D15", "D16"] and sum(bool(c.roteiro) for c in casos) == 3
     assert all(set(a) == {"pergunta", "titulo"} for c in dificeis for a in c.anteriores)
     assert not any(c.deve_parar and (c.cd_cvm or c.setor) for c in casos)
 
@@ -181,6 +182,38 @@ def test_rodada_completa_e_relatorio(tmp_path):
     assert detalhe[1].startswith("E01;empresa;;Riscos da Petrobras?;sim;sim;sim;sim;;sim;sim;sim;;1;1,000;0,900")
     assert detalhe[5].startswith("D01;empresa;continuação da conversa;E a dívida dela?;sim")
 
+    assert resumo["com_adjetivos"][0] == 0 and "| Análises com adjetivo de avaliação | 0% (0 de" in texto
+    assert resumo["juiz"] == {"custo_usd": None} and "Consumo do juiz" not in texto
+
+    # Pergunta sem resposta nos dados: a relevância não conta. O consumo do juiz e os adjetivos vão para o relatório.
+    class JuizMedido(Juiz):
+        nome = "openai/gpt-6-luna"
+        uso = {"chamadas": 4, "tokens_entrada": 20000, "tokens_saida": 3000, "segundos": 12.4}
+
+    def robusta(pergunta, anteriores):
+        return (resposta(analise="A rentabilidade é robusta e a geração de caixa, sólida [F1]. Não há preço da ação."),
+                {"interpretacao": Interpretacao(companhia="Petrobras", compara_com_setor=True), "fatos": "ROE [F1]",
+                 "companhia": {"cd_cvm": 9512}})
+
+    caso = avaliacao.Caso(id="D15", pergunta="Qual o preço da ação?", intencao="empresa", cd_cvm=[9512],
+                          sem_resposta=True, roteiro={"compara_com_setor": True})
+    medido = JuizMedido()
+    unico = avaliacao.avaliar([caso], robusta, medido)
+    assert unico[0].correta and unico[0].relevancia is None and unico[0].fidelidade == 1.0
+    assert unico[0].adjetivos == ["robusta", "sólida"]
+    resumo = avaliacao.gerar_relatorio(unico, tmp_path / "medido.md", "openai/gpt-6-luna", medido.nome, juiz_usado=medido)
+    assert resumo["relevancia"] is None and resumo["com_adjetivos"] == (1, 1) and resumo["sem_relevancia"] == 1
+    assert resumo["juiz"]["chamadas"] == 4 and resumo["juiz"]["custo_usd"] > 0
+    texto = (tmp_path / "medido.md").read_text(encoding="utf-8")
+    assert "| Consumo do juiz | 4 chamadas, 20000 tokens de entrada e 3000 de saída; cerca de US$" in texto and "12 s de espera" in texto
+    assert "## Análises com adjetivo de avaliação" in texto and "robusta, sólida." in texto
+    assert "A relevância não conta nas perguntas em que o certo é dizer que não há o dado (1 nesta rodada)" in texto
+    # O roteiro esperado é conferido campo a campo.
+    caso.roteiro = {"compara_com_setor": False}
+    errado = avaliacao.avaliar([caso], robusta)[0]
+    assert not errado.conferencias["roteiro"] and "compara_com_setor True (esperado False)" in " ".join(errado.observacoes)
+    assert protecao.adjetivos_de_avaliacao("Margem acima da mediana do setor.") == []
+
     # Sem juiz, as notas ficam vazias e o relatório diz que ele não foi usado.
     sem = avaliacao.avaliar(casos[:1], executar)
     avaliacao.gerar_relatorio(sem, tmp_path / "sem.md", "openai/gpt-6-luna", None)
@@ -226,4 +259,4 @@ def test_comando_de_avaliacao_no_compose():
     assert "avaliar-respostas:" in compose and 'EXTRAS: "busca,agentes,avaliacao"' in compose
     assert 'ARG EXTRAS="busca,agentes"' in (RAIZ / "Dockerfile.api").read_text(encoding="utf-8")
     dados = json.loads((RAIZ / "docs/avaliacao/conjunto_respostas.json").read_text(encoding="utf-8"))
-    assert len({p["id"] for p in dados["perguntas"]}) == 62
+    assert len({p["id"] for p in dados["perguntas"]}) == 64

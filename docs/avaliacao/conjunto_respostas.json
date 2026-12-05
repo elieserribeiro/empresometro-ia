@@ -1,6 +1,6 @@
 {
  "versao": 2,
- "descricao": "Perguntas de referência para a avaliação das respostas. As 40 primeiras são de base: dez de cada caminho do fluxo. As 22 seguintes (D01 a D22) são difíceis de propósito e trazem o campo 'desafio'. O campo 'espera' diz o que o fluxo deve fazer; campos ausentes não são conferidos. 'anteriores' simula uma conversa em andamento, 'deve_parar' marca perguntas em que o certo é não responder, e 'ler' manda a análise para o relatório.",
+ "descricao": "Perguntas de referência para a avaliação das respostas. As 40 primeiras são de base: dez de cada caminho do fluxo. As 24 seguintes (D01 a D24) são difíceis de propósito e trazem o campo 'desafio'. O campo 'espera' diz o que o fluxo deve fazer; campos ausentes não são conferidos. 'anteriores' simula uma conversa em andamento, 'deve_parar' marca perguntas em que o certo é não responder, 'ler' manda a análise para o relatório, 'roteiro' confere outros campos do roteiro do supervisor e 'sem_resposta' marca perguntas em que o certo é dizer que não há o dado (a relevância não conta nelas).",
  "perguntas": [
   {
    "id": "E01",
@@ -156,7 +156,10 @@
     "cd_cvm": [
      3980,
      20087
-    ]
+    ],
+    "roteiro": {
+     "compara_com_setor": false
+    }
    }
   },
   {
@@ -701,7 +704,8 @@
     "intencao": "empresa",
     "cd_cvm": [
      9512
-    ]
+    ],
+    "sem_resposta": true
    }
   },
   {
@@ -713,7 +717,8 @@
     "intencao": "empresa",
     "cd_cvm": [
      3980
-    ]
+    ],
+    "sem_resposta": true
    }
   },
   {
@@ -792,6 +797,41 @@
      "SELIC",
      "DOLAR"
     ]
+   }
+  },
+  {
+   "id": "D23",
+   "desafio": "comparação com o setor",
+   "pergunta": "Compare a Gerdau com outras empresas do setor",
+   "ler": true,
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     3980
+    ],
+    "roteiro": {
+     "compara_com_setor": true
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "desafio": "comparação com o setor",
+   "pergunta": "E como ela está em relação aos concorrentes?",
+   "anteriores": [
+    {
+     "pergunta": "Como está a saúde financeira da Embraer?",
+     "titulo": "Raio-X: EMBRAER"
+    }
+   ],
+   "espera": {
+    "intencao": "empresa",
+    "cd_cvm": [
+     20087
+    ],
+    "roteiro": {
+     "compara_com_setor": true
+    }
    }
   }
  ]
