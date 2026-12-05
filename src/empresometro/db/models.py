@@ -506,3 +506,23 @@ class ConsultaRegistro(Base):
     tokens_saida: Mapped[int | None] = mapped_column(Integer)
     segundos: Mapped[Decimal | None] = mapped_column(Numeric(8, 2))
     custo_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+
+
+class AvaliacaoRodada(Base):
+    """O resultado resumido de uma rodada de avaliação (respostas, ataques ou busca).
+
+    O relatório completo fica em `docs/avaliacao`; aqui fica só o resumo, para a área administrativa
+    mostrar o último resultado e a evolução entre rodadas.
+    """
+
+    __tablename__ = "avaliacao_rodada"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    criado_em: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    tipo: Mapped[str] = mapped_column(String(20))
+    modelo: Mapped[str | None] = mapped_column(String(80))
+    juiz: Mapped[str | None] = mapped_column(String(80))
+    casos: Mapped[int] = mapped_column(Integer)
+    resumo: Mapped[dict] = mapped_column(JSONB)
+
+    __table_args__ = (Index("ix_avaliacao_rodada_tipo_criado_em", "tipo", "criado_em"),)

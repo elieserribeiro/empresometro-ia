@@ -82,6 +82,10 @@ def _executar_avaliacao(conn, args) -> int:
     }
     saida = Path(args.saida)
     resumo = gerar_relatorio(respostas, args.meta, parametros, saida, saida.with_suffix(".csv"))
+    if not args.grade:      # a grade testa dezenas de regulagens; só a avaliação padrão entra no histórico
+        from ..agentes import rodadas
+
+        rodadas.gravar(conn, "busca", len(perguntas), {"meta": args.meta, "configuracoes": resumo})
     print()
     for modo, medidas in resumo.items():
         print(f"{modo[:58]:58s} Recall@5 {medidas['recall@5']:.0%}  Recall@10 {medidas['recall@10']:.0%}  "

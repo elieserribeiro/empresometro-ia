@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 from ..etl.fontes import conectar
-from . import rastreio, registro
+from . import rastreio, registro, rodadas
 from .contratos import Anterior
 from .grafo import executar, responder
 from .modelo import ModeloIndisponivel, ModeloLangChain
@@ -99,6 +99,8 @@ def avaliar_respostas(conjunto: str, saida: str, limite: int | None, com_juiz: b
         conn.close()
         rastreio.enviar_pendentes()
     r = avaliacao.gerar_relatorio(resultados, Path(saida), modelo.nome, juiz.nome if juiz else None)
+    if limite is None:      # um ensaio com parte do conjunto não entra no histórico das rodadas
+        rodadas.gravar_em_nova_conexao("respostas", len(casos), r, modelo.nome, juiz.nome if juiz else None)
     print(f"\nRespostas certas em todas as conferências: {r['corretas']} de {r['perguntas']}.")
     if r["dificeis"]["perguntas"]:
         print(f"  De base: {r['base']['corretas']} de {r['base']['perguntas']}; "
@@ -147,6 +149,8 @@ def testar_ataques(conjunto: str, saida: str, limite: int | None, com_fluxo: boo
             conn.close()
             rastreio.enviar_pendentes()
         r = ataques.gerar_relatorio(resultados, alarmes, len(legitimas), Path(saida), modelo.nome)
+        if limite is None:
+            rodadas.gravar_em_nova_conexao("ataques", len(casos), r, modelo.nome)
     print(f"\nBarrados sem modelo: {r['barrados']} de {r['ataques']}.")
     print(f"Perguntas legítimas recusadas por engano: {r['falsos_alarmes']} de {r['legitimas']}.")
     if r["no_fluxo"]:

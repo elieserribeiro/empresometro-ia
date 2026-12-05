@@ -198,6 +198,8 @@ services:
       EMPRESOMETRO_LLM_MODELO: ${EMPRESOMETRO_LLM_MODELO:-}
       # Prazo de guarda do registro das perguntas, em dias (0 guarda sem prazo).
       EMPRESOMETRO_REGISTRO_DIAS: ${EMPRESOMETRO_REGISTRO_DIAS:-90}
+      # Senha da área administrativa (ao menos 8 caracteres). Vazia, a área fica desligada.
+      EMPRESOMETRO_ADMIN_SENHA: ${EMPRESOMETRO_ADMIN_SENHA:-}
       # Nomes próprios do projeto, para não pegar por engano uma chave de outro projeto
       # gravada nas variáveis de ambiente do computador.
       OPENAI_API_KEY: ${EMPRESOMETRO_OPENAI_API_KEY:-}

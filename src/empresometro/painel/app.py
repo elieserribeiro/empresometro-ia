@@ -41,6 +41,12 @@ def rastreamento_externo() -> bool:
     return bool((cliente.situacao() or {}).get("rastreamento_externo"))
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def administracao_ligada() -> bool:
+    """A API informa se há senha definida para a área administrativa; sem ela, o atalho não aparece."""
+    return bool((cliente.situacao() or {}).get("administracao"))
+
+
 def caixa_de_pergunta() -> None:
     """Caixa grande, logo abaixo do título, como nos assistentes de conversa."""
     with st.form("pergunta", clear_on_submit=True, border=False):
@@ -192,6 +198,9 @@ def principal() -> None:
         elif not st.session_state.get("erro"):
             html('<span class="emp-rotulo">Experimente uma destas perguntas</span>')
             botoes(EXEMPLOS, "exemplo", colunas=2)
+    if administracao_ligada():
+        # Só aparece quando há senha definida para a área administrativa.
+        componentes.ligacao("pages/administracao.py", "Administração", "/administracao")
 
 
 principal()
