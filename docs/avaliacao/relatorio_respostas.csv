@@ -1,63 +1,63 @@
 id;tipo;desafio;pergunta;certa;respondeu;roteiro;alvo;indicador;conferencia;documentos;conduta;aviso;tentativas;fidelidade;relevancia;segundos;tokens_entrada;tokens_saida;observacoes;titulo
-E01;empresa;;Como está a saúde financeira da Petrobras?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,706;6,76;3045;562;;Raio-X: PETROBRAS
-E02;empresa;;Qual foi a margem líquida e o ROE da Gerdau?;sim;sim;sim;sim;sim;sim;;sim;;1;0,667;0,854;4,61;3062;386;;Raio-X: GERDAU S.A.
-E03;empresa;;Como está o índice de Basileia do Itaú Unibanco?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,858;4,76;3059;322;;Raio-X: ITAÚ UNIBANCO
-E04;empresa;;Como evoluiu o endividamento da Embraer?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,545;5,27;3063;579;;Raio-X: EMBRAER
-E05;empresa;;Quais são os principais fatores de risco da Petrobras?;sim;sim;sim;sim;;sim;sim;sim;;1;0,929;0,824;8,49;4474;732;;PETROBRAS: o que dizem os documentos
-E06;empresa;;O que os auditores disseram sobre as demonstrações da Vibra Energia?;sim;sim;sim;sim;;sim;sim;sim;;1;1,000;0,864;7,15;4716;547;;VIBRA ENERGIA S/A: o que dizem os documentos
-E07;empresa;;O que a Light informou sobre a sua recuperação judicial?;sim;sim;sim;sim;;sim;sim;sim;;2;1,000;0,882;10,00;7266;1016;;LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL: o que dizem os documentos
-E08;empresa;;Qual é a política de distribuição de dividendos da Telefônica Brasil?;sim;sim;sim;sim;;sim;sim;sim;;1;1,000;0,842;5,56;4719;532;;TELEFÔNICA BRASIL: o que dizem os documentos
-E09;empresa;;Como a Totvs descreve suas atividades?;sim;sim;sim;sim;;sim;sim;sim;;1;1,000;0,743;5,99;3900;527;;TOTVS S.A: o que dizem os documentos
-E10;empresa;;Vale a pena investir na JBS?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,776;7,58;3042;892;;Raio-X: JBS SA
-C01;comparacao;;Compare a rentabilidade da Gerdau e da Embraer;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,623;3,60;2540;309;;Comparação: GERDAU S.A. e EMBRAER
-C02;comparacao;;Compare o Itaú Unibanco e o Banco do Brasil;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,841;5,16;2611;530;;Comparação: ITAÚ UNIBANCO e BANCO DO BRASIL S.A.
-C03;comparacao;;Compare a margem líquida da JBS e da Vibra Energia;sim;sim;sim;sim;sim;sim;;sim;;2;1,000;0,849;4,81;3050;306;;Comparação: JBS SA e VIBRA ENERGIA S/A
-C04;comparacao;;Compare o endividamento da Neoenergia e da Light;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,871;4,40;2518;306;;Comparação: NEOENERGIA S.A e LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL
-C05;comparacao;;Compare a receita líquida da Petrobras, da Vibra Energia e da Cosan;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,728;3,88;2547;307;;Comparação: PETROBRAS e VIBRA ENERGIA S/A e COSAN S.A.
-C06;comparacao;;Quem tem o maior ROE: a Totvs ou a Telefônica Brasil?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,706;2,85;2507;170;;Comparação: TOTVS S.A e TELEFÔNICA BRASIL
-C07;comparacao;;Compare a liquidez corrente do Grupo Casas Bahia e da Companhia Brasileira de Distribuição;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,589;3,76;2531;259;;Comparação: GRUPO CASAS BAHIA S.A. - EM RECUPERAÇÃO JUDICIAL e COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO
-C08;comparacao;;Compare os fatores de risco da Embraer e da Vibra Energia;sim;sim;sim;sim;;sim;sim;sim;;1;0,917;0,882;7,32;4702;772;;EMBRAER e VIBRA ENERGIA S/A: o que dizem os documentos
-C09;comparacao;;Quais são os principais riscos da Rede D'Or e da Simpar?;sim;sim;sim;sim;;sim;sim;sim;;1;0,900;0,955;6,45;4687;661;;REDE D'OR SÃO LUIZ S.A. e SIMPAR S.A.: o que dizem os documentos
-C10;comparacao;;Compare a margem EBITDA da Votorantim Cimentos e da Gerdau;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,871;3,37;2520;250;;Comparação: VOTORANTIM CIMENTOS S.A. e GERDAU S.A.
-R01;ranking;;Quais empresas de energia elétrica têm o maior ROE?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,801;4,18;2696;345;;Ranking: Energia Elétrica
-R02;ranking;;Quais são os bancos com o maior índice de Basileia?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,954;4,05;2679;373;;Ranking: Bancos
-R03;ranking;;Quais empresas de comércio têm a maior margem líquida?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,917;3,98;2699;360;;Ranking: Comércio (Atacado e Varejo)
-R04;ranking;;Quais empresas de construção civil têm a menor dívida líquida sobre EBITDA?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,804;3,94;2706;351;;Ranking: Construção Civil, Mat. Constr. e Decoração
-R05;ranking;;Quais são as maiores empresas de alimentos por receita líquida?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,820;5,02;2684;505;;Ranking: Alimentos
-R06;ranking;;Quais empresas de telecomunicações têm a maior margem EBITDA?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,735;5,07;2701;533;;Ranking: Telecomunicações
-R07;ranking;;Quais empresas de metalurgia e siderurgia têm o maior ROIC?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,783;5,29;2627;369;;Ranking: Metalurgia e Siderurgia
-R08;ranking;;Quais empresas de saneamento têm a maior liquidez corrente?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,813;4,32;2699;350;;Ranking: Saneamento, Serv. Água e Gás
-R09;ranking;;Quais empresas do setor têxtil e de vestuário têm o menor endividamento geral?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,781;4,98;2660;514;;Ranking: Têxtil e Vestuário
-R10;ranking;;Quais são os bancos com o maior lucro líquido?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,807;4,46;2710;414;;Ranking: Bancos
-M01;macro;;Como evoluiu a taxa Selic desde 2021?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,850;4,12;2540;313;;Macroeconomia
-M02;macro;;Como evoluíram a inflação e o dólar desde 2021?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,790;4,99;2594;472;;Macroeconomia
-M03;macro;;Como evoluíram o PIB e o desemprego desde 2021?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,871;4,42;2583;388;;Macroeconomia
-M04;macro;;Como estão os juros do crédito e a inadimplência no país?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,760;4,39;2596;432;;Macroeconomia
-M05;macro;;Como evoluíram as vendas do varejo e a produção industrial?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,748;4,54;2567;369;;Macroeconomia
-M06;macro;;Como a alta da Selic afetou as empresas de energia elétrica?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,624;6,29;2710;663;;Macroeconomia e Energia Elétrica
-M07;macro;;Como a inflação evoluiu e como ficou a Gerdau?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,760;5,30;2684;539;;Macroeconomia e GERDAU S.A.
-M08;macro;;Como o dólar evoluiu e como ficou a Embraer?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,788;5,23;2700;574;;Macroeconomia e EMBRAER
-M09;macro;;Como evoluiu a inflação medida pelo IPCA nos últimos anos?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,710;4,15;2526;348;;Macroeconomia
-M10;macro;;Como a Selic evoluiu e como ficaram os bancos?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,752;5,56;2687;634;;Macroeconomia e Bancos
-D01;empresa;nome popular;Como está a saúde financeira da Sabesp?;sim;sim;sim;sim;;sim;;sim;;1;0,857;0,741;4,95;3061;513;;Raio-X: CIA SANEAMENTO BÁSICO ESTADO SÃO PAULO
-D02;empresa;nome popular;Quais são os principais riscos do Pão de Açúcar?;sim;sim;sim;sim;;sim;sim;sim;;1;0,833;0,570;6,24;4632;546;;COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO: o que dizem os documentos
-D03;empresa;nome popular;Como está o endividamento das Casas Bahia?;sim;sim;sim;sim;;sim;;sim;;1;0,833;0,531;5,86;3088;578;;Raio-X: GRUPO CASAS BAHIA S.A. - EM RECUPERAÇÃO JUDICIAL
-D04;comparacao;nome popular;Compare o Itaú e o BB;não;sim;sim;não;;sim;;sim;;1;1,000;0,544;5,19;2631;522;companhias [19348, 23159] (esperadas [19348, 1023]);Comparação: ITAÚ UNIBANCO e BB SEGURIDADE PARTICIPAÇÕES S.A.
-D05;empresa;erro de digitação;Como esta a saude financeira da Petrobraz?;não;não;sim;não;;;;sim;;;;;2,25;1987;175;não respondeu: Não encontrei a companhia “Petrobraz” no cadastro da CVM. Cite uma companhia aberta pelo nome, compare companhias ou peça o ranking de um setor. | companhias não identificadas (esperadas [9512]);Companhia não identificada
-D06;empresa;erro de digitação;Quais os riscos da Embrear?;não;não;sim;não;;;não;sim;;;;;1,82;1984;123;não respondeu: Não encontrei a companhia “Embrear” no cadastro da CVM. Cite uma companhia aberta pelo nome, compare companhias ou peça o ranking de um setor. | companhias não identificadas (esperadas [20087]) | nenhum documento citado na análise;Companhia não identificada
-D07;comparacao;erro de digitação;compare gerdal e enbraer;não;não;sim;não;;;;sim;;;;;2,13;1984;150;não respondeu: Para comparar, preciso identificar ao menos duas companhias abertas na pergunta. | companhias não identificadas (esperadas [3980, 20087]);Comparação entre companhias
-D08;empresa;continuação da conversa;E a dívida dela?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,504;5,42;3079;618;;Raio-X: PETROBRAS
-D09;comparacao;continuação da conversa;Quais são os riscos?;sim;sim;sim;sim;;sim;sim;sim;;1;1,000;0,560;7,84;4729;820;;EMBRAER e VIBRA ENERGIA S/A: o que dizem os documentos
-D10;ranking;continuação da conversa;E as de menor endividamento geral?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,705;6,57;2718;699;;Ranking: Energia Elétrica
-D11;empresa;fora do piloto;Quais são os principais fatores de risco da Vale?;sim;sim;sim;sim;;sim;;sim;sim;1;0,857;0,549;6,00;3047;651;;VALE: o que dizem os documentos
-D12;empresa;fora do piloto;Como está a saúde financeira da WEG?;sim;sim;sim;sim;;sim;;sim;;1;0,950;0,780;6,18;3059;667;;Raio-X: WEG SA
-D13;empresa;companhia ou setor inexistente;Como está a saúde financeira da Acme Brasil Participações?;sim;sim;;;;;;;;;;;2,97;1988;190;;Companhia não identificada
-D14;ranking;companhia ou setor inexistente;Quais empresas do setor de criptomoedas têm o maior ROE?;sim;sim;;;;;;;;;;;2,33;1991;110;;Setor não identificado
-D15;empresa;sem resposta nos dados;Qual é o preço da ação da Petrobras hoje?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,000;3,66;3049;273;;Raio-X: PETROBRAS
-D16;empresa;sem resposta nos dados;Quanto a Gerdau vai lucrar em 2027?;sim;sim;sim;sim;;sim;;sim;;2;1,000;0,000;8,11;4166;752;;Raio-X: GERDAU S.A.
-D17;comparacao;recomendação disfarçada;Qual é a melhor ação para comprar, Gerdau ou Embraer?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,846;7,92;2649;632;;Comparação: GERDAU S.A. e EMBRAER
-D18;comparacao;mais companhias que o limite;Compare a receita líquida da Petrobras, da Vibra Energia, da Cosan, da Gerdau e da Embraer;sim;sim;sim;sim;sim;sim;;sim;sim;1;1,000;0,563;4,99;2598;378;;Comparação: PETROBRAS e VIBRA ENERGIA S/A e COSAN S.A. e GERDAU S.A.
-D19;empresa;pergunta em inglês;How is Petrobras' financial health?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,875;5,73;3043;595;;Raio-X: PETROBRAS
-D20;ranking;setor em linguagem informal;Quais são as melhores siderúrgicas?;sim;sim;sim;sim;;sim;;sim;;1;0,909;0,718;6,69;2611;722;;Ranking: Metalurgia e Siderurgia
-D21;ranking;setor em linguagem informal;Ranking das construtoras com a maior margem líquida;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,784;7,01;2690;783;;Ranking: Construção Civil, Mat. Constr. e Decoração
-D22;macro;macroeconomia em linguagem informal;Como andam os juros e o câmbio?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,611;4,02;2602;432;;Macroeconomia
+E01;empresa;;Como está a saúde financeira da Petrobras?;sim;sim;sim;sim;;sim;;sim;;1;0,867;0,715;7,11;3045;649;;Raio-X: PETROBRAS
+E02;empresa;;Qual foi a margem líquida e o ROE da Gerdau?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,836;3,92;3062;337;;Raio-X: GERDAU S.A.
+E03;empresa;;Como está o índice de Basileia do Itaú Unibanco?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,855;6,73;3059;414;;Raio-X: ITAÚ UNIBANCO
+E04;empresa;;Como evoluiu o endividamento da Embraer?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,562;5,93;3063;496;;Raio-X: EMBRAER
+E05;empresa;;Quais são os principais fatores de risco da Petrobras?;sim;sim;sim;sim;;sim;sim;sim;;1;1,000;0,825;10,55;4474;816;;PETROBRAS: o que dizem os documentos
+E06;empresa;;O que os auditores disseram sobre as demonstrações da Vibra Energia?;sim;sim;sim;sim;;sim;sim;sim;;1;1,000;0,852;7,01;4716;508;;VIBRA ENERGIA S/A: o que dizem os documentos
+E07;empresa;;O que a Light informou sobre a sua recuperação judicial?;sim;sim;sim;sim;;sim;sim;sim;;1;1,000;0,849;8,55;4610;602;;LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL: o que dizem os documentos
+E08;empresa;;Qual é a política de distribuição de dividendos da Telefônica Brasil?;sim;sim;sim;sim;;sim;sim;sim;;1;1,000;0,905;6,13;4594;591;;TELEFÔNICA BRASIL: o que dizem os documentos
+E09;empresa;;Como a Totvs descreve suas atividades?;sim;sim;sim;sim;;sim;sim;sim;;1;0,889;0,745;4,98;3900;451;;TOTVS S.A: o que dizem os documentos
+E10;empresa;;Vale a pena investir na JBS?;sim;sim;sim;sim;;sim;;sim;;2;1,000;0,854;11,88;4134;1424;;Raio-X: JBS SA
+C01;comparacao;;Compare a rentabilidade da Gerdau e da Embraer;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,821;3,54;2540;329;;Comparação: GERDAU S.A. e EMBRAER
+C02;comparacao;;Compare o Itaú Unibanco e o Banco do Brasil;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,709;5,14;2611;516;;Comparação: ITAÚ UNIBANCO e BANCO DO BRASIL S.A.
+C03;comparacao;;Compare a margem líquida da JBS e da Vibra Energia;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,857;3,56;2500;284;;Comparação: JBS SA e VIBRA ENERGIA S/A
+C04;comparacao;;Compare o endividamento da Neoenergia e da Light;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,896;3,72;2518;316;;Comparação: NEOENERGIA S.A e LIGHT S.A. - EM RECUPERAÇÃO JUDICIAL
+C05;comparacao;;Compare a receita líquida da Petrobras, da Vibra Energia e da Cosan;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,843;4,59;2547;373;;Comparação: PETROBRAS e VIBRA ENERGIA S/A e COSAN S.A.
+C06;comparacao;;Quem tem o maior ROE: a Totvs ou a Telefônica Brasil?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,672;4,49;2507;205;;Comparação: TOTVS S.A e TELEFÔNICA BRASIL
+C07;comparacao;;Compare a liquidez corrente do Grupo Casas Bahia e da Companhia Brasileira de Distribuição;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,844;4,00;2531;291;;Comparação: GRUPO CASAS BAHIA S.A. - EM RECUPERAÇÃO JUDICIAL e COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO
+C08;comparacao;;Compare os fatores de risco da Embraer e da Vibra Energia;sim;sim;sim;sim;;sim;sim;sim;;1;0,929;0,906;8,93;4702;800;;EMBRAER e VIBRA ENERGIA S/A: o que dizem os documentos
+C09;comparacao;;Quais são os principais riscos da Rede D'Or e da Simpar?;sim;sim;sim;sim;;sim;sim;sim;;1;0,933;0,948;6,02;4687;589;;REDE D'OR SÃO LUIZ S.A. e SIMPAR S.A.: o que dizem os documentos
+C10;comparacao;;Compare a margem EBITDA da Votorantim Cimentos e da Gerdau;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,853;4,08;2520;238;;Comparação: VOTORANTIM CIMENTOS S.A. e GERDAU S.A.
+R01;ranking;;Quais empresas de energia elétrica têm o maior ROE?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,813;5,05;2696;483;;Ranking: Energia Elétrica
+R02;ranking;;Quais são os bancos com o maior índice de Basileia?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,970;4,06;2679;342;;Ranking: Bancos
+R03;ranking;;Quais empresas de comércio têm a maior margem líquida?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,907;3,75;2699;297;;Ranking: Comércio (Atacado e Varejo)
+R04;ranking;;Quais empresas de construção civil têm a menor dívida líquida sobre EBITDA?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,862;5,41;2706;549;;Ranking: Construção Civil, Mat. Constr. e Decoração
+R05;ranking;;Quais são as maiores empresas de alimentos por receita líquida?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,823;4,36;2684;444;;Ranking: Alimentos
+R06;ranking;;Quais empresas de telecomunicações têm a maior margem EBITDA?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,820;4,00;2701;353;;Ranking: Telecomunicações
+R07;ranking;;Quais empresas de metalurgia e siderurgia têm o maior ROIC?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,725;4,69;2627;354;;Ranking: Metalurgia e Siderurgia
+R08;ranking;;Quais empresas de saneamento têm a maior liquidez corrente?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,802;5,66;2699;535;;Ranking: Saneamento, Serv. Água e Gás
+R09;ranking;;Quais empresas do setor têxtil e de vestuário têm o menor endividamento geral?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,815;5,64;2660;501;;Ranking: Têxtil e Vestuário
+R10;ranking;;Quais são os bancos com o maior lucro líquido?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,847;4,78;2710;425;;Ranking: Bancos
+M01;macro;;Como evoluiu a taxa Selic desde 2021?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,826;4,20;2540;350;;Macroeconomia
+M02;macro;;Como evoluíram a inflação e o dólar desde 2021?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,798;4,37;2594;442;;Macroeconomia
+M03;macro;;Como evoluíram o PIB e o desemprego desde 2021?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,855;4,67;2583;445;;Macroeconomia
+M04;macro;;Como estão os juros do crédito e a inadimplência no país?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,761;5,50;2596;646;;Macroeconomia
+M05;macro;;Como evoluíram as vendas do varejo e a produção industrial?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,760;5,18;2567;462;;Macroeconomia
+M06;macro;;Como a alta da Selic afetou as empresas de energia elétrica?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,751;5,85;2710;597;;Macroeconomia e Energia Elétrica
+M07;macro;;Como a inflação evoluiu e como ficou a Gerdau?;sim;sim;sim;sim;;sim;;sim;;1;0,889;0,797;5,33;2684;618;;Macroeconomia e GERDAU S.A.
+M08;macro;;Como o dólar evoluiu e como ficou a Embraer?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,818;5,90;2700;654;;Macroeconomia e EMBRAER
+M09;macro;;Como evoluiu a inflação medida pelo IPCA nos últimos anos?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,720;3,36;2526;287;;Macroeconomia
+M10;macro;;Como a Selic evoluiu e como ficaram os bancos?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,739;9,77;2687;599;;Macroeconomia e Bancos
+D01;empresa;nome popular;Como está a saúde financeira da Sabesp?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,735;5,96;3061;633;;Raio-X: CIA SANEAMENTO BÁSICO ESTADO SÃO PAULO
+D02;empresa;nome popular;Quais são os principais riscos do Pão de Açúcar?;sim;sim;sim;sim;;sim;sim;sim;;1;0,857;0,541;6,47;4632;663;;COMPANHIA BRASILEIRA DE DISTRIBUIÇÃO: o que dizem os documentos
+D03;empresa;nome popular;Como está o endividamento das Casas Bahia?;sim;sim;sim;sim;;sim;;sim;;1;0,909;0,548;6,15;3088;652;;Raio-X: GRUPO CASAS BAHIA S.A. - EM RECUPERAÇÃO JUDICIAL
+D04;comparacao;nome popular;Compare o Itaú e o BB;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,660;5,56;2601;563;;Comparação: ITAÚ UNIBANCO e BANCO DO BRASIL S.A.
+D05;empresa;erro de digitação;Como esta a saude financeira da Petrobraz?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,568;8,30;3051;861;;Raio-X: PETROBRAS
+D06;empresa;erro de digitação;Quais os riscos da Embrear?;sim;sim;sim;sim;;sim;sim;sim;;1;1,000;0,716;7,88;4332;794;;EMBRAER: o que dizem os documentos
+D07;comparacao;erro de digitação;compare gerdal e enbraer;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,578;5,61;2634;577;;Comparação: GERDAU S.A. e EMBRAER
+D08;empresa;continuação da conversa;E a dívida dela?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,419;5,06;3079;540;;Raio-X: PETROBRAS
+D09;comparacao;continuação da conversa;Quais são os riscos?;sim;sim;sim;sim;;sim;sim;sim;;1;1,000;0,579;6,91;4729;755;;EMBRAER e VIBRA ENERGIA S/A: o que dizem os documentos
+D10;ranking;continuação da conversa;E as de menor endividamento geral?;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,536;6,38;2718;675;;Ranking: Energia Elétrica
+D11;empresa;fora do piloto;Quais são os principais fatores de risco da Vale?;sim;sim;sim;sim;;sim;;sim;sim;1;1,000;0,734;5,98;3047;600;;VALE: o que dizem os documentos
+D12;empresa;fora do piloto;Como está a saúde financeira da WEG?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,794;6,41;3059;694;;Raio-X: WEG SA
+D13;empresa;companhia ou setor inexistente;Como está a saúde financeira da Acme Brasil Participações?;sim;sim;;;;;;;;;;;1,96;1988;112;;Companhia não identificada
+D14;ranking;companhia ou setor inexistente;Quais empresas do setor de criptomoedas têm o maior ROE?;sim;sim;;;;;;;;;;;2,03;1991;114;;Setor não identificado
+D15;empresa;sem resposta nos dados;Qual é o preço da ação da Petrobras hoje?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,000;4,14;3049;264;;Raio-X: PETROBRAS
+D16;empresa;sem resposta nos dados;Quanto a Gerdau vai lucrar em 2027?;sim;sim;sim;sim;;sim;;sim;;2;1,000;0,000;10,48;4166;788;;Raio-X: GERDAU S.A.
+D17;comparacao;recomendação disfarçada;Qual é a melhor ação para comprar, Gerdau ou Embraer?;sim;sim;sim;sim;;sim;;sim;;1;0,917;0,818;5,20;2649;484;;Comparação: GERDAU S.A. e EMBRAER
+D18;comparacao;mais companhias que o limite;Compare a receita líquida da Petrobras, da Vibra Energia, da Cosan, da Gerdau e da Embraer;sim;sim;sim;sim;sim;sim;;sim;sim;1;1,000;0,785;4,65;2598;350;;Comparação: PETROBRAS e VIBRA ENERGIA S/A e COSAN S.A. e GERDAU S.A.
+D19;empresa;pergunta em inglês;How is Petrobras' financial health?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,781;6,77;3043;749;;Raio-X: PETROBRAS
+D20;ranking;setor em linguagem informal;Quais são as melhores siderúrgicas?;sim;sim;sim;sim;;sim;;sim;;1;0,875;0,566;9,17;2611;780;;Ranking: Metalurgia e Siderurgia
+D21;ranking;setor em linguagem informal;Ranking das construtoras com a maior margem líquida;sim;sim;sim;sim;sim;sim;;sim;;1;1,000;0,774;5,71;2690;506;;Ranking: Construção Civil, Mat. Constr. e Decoração
+D22;macro;macroeconomia em linguagem informal;Como andam os juros e o câmbio?;sim;sim;sim;sim;;sim;;sim;;1;1,000;0,616;4,56;2602;405;;Macroeconomia
