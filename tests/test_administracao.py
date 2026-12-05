@@ -165,6 +165,8 @@ def test_rotas_protegidas_por_senha(monkeypatch):
             for rota in ("uso", "perguntas", "bases", "avaliacoes"):
                 assert cliente.get(f"/v1/admin/{rota}").status_code == 401
                 assert cliente.get(f"/v1/admin/{rota}", headers={"X-Admin-Senha": SENHA + "x"}).status_code == 401
+            # Espaços colados junto com a senha não atrapalham.
+            assert cliente.get("/v1/admin/uso", headers={"X-Admin-Senha": f"  {SENHA} "}).status_code == 200
             cabecalho = {"X-Admin-Senha": SENHA}
             assert cliente.get("/v1/companies?busca=alfa").status_code == 200   # as rotas públicas seguem sem senha
 
@@ -230,8 +232,9 @@ def test_tela_da_administracao(monkeypatch):
     tela.text_input[0].set_value("senha errada")
     tela.button[0].click().run()
     assert tela.error[0].value == "Senha incorreta." and "admin_senha" not in tela.session_state
+    assert "sem aspas" in tela.caption[0].value
 
-    tela.text_input[0].set_value(SENHA)
+    tela.text_input[0].set_value(f" {SENHA}  ")              # colada com espaços em volta
     tela.button[0].click().run()
     assert not tela.exception and tela.session_state["admin_senha"] == SENHA
     assert [aba.label for aba in tela.tabs] == ["Uso e custo", "Qualidade e segurança", "Bases de dados", "Avaliações"]
@@ -245,3 +248,13 @@ def test_tela_da_administracao(monkeypatch):
     # Sair apaga a senha da sessão e volta a pedir.
     next(b for b in tela.button if b.key == "sair").click().run()
     assert "admin_senha" not in tela.session_state and tela.text_input[0].label == "Senha"
+
+
+def test_senha_com_acento_e_recusada_sem_chamar_a_api(monkeypatch):
+    import httpx
+
+    from empresometro.painel import cliente
+
+    monkeypatch.setattr(httpx, "get", lambda *a, **k: pytest.fail("não deveria chamar a API"))
+    with pytest.raises(cliente.SenhaRecusada):
+        cliente.administracao("uso", "senhação123")

@@ -52,8 +52,10 @@ def exigir_senha(x_admin_senha: str | None = Header(default=None)) -> None:
         raise HTTPException(status_code=503, detail=(
             "Área administrativa desligada. Defina EMPRESOMETRO_ADMIN_SENHA no arquivo .env, com ao menos "
             f"{TAMANHO_MINIMO_DA_SENHA} caracteres, e suba a API de novo."))
+    # Espaços no começo ou no fim não contam: é comum virem junto ao copiar e colar.
+    recebida = (x_admin_senha or "").strip()
     # Comparação em tempo constante, para o tempo de resposta não revelar quantos caracteres estão certos.
-    if not x_admin_senha or not hmac.compare_digest(x_admin_senha.encode("utf-8"), esperada.encode("utf-8")):
+    if not recebida or not hmac.compare_digest(recebida.encode("utf-8"), esperada.encode("utf-8")):
         raise HTTPException(status_code=401, detail="Senha incorreta.")
 
 

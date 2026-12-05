@@ -75,6 +75,11 @@ def administracao(recurso: str, senha: str, url: str | None = None, **parametros
     A senha segue no cabeçalho X-Admin-Senha e não é guardada fora da sessão do navegador.
     """
     try:
+        senha.encode("ascii")
+    except UnicodeEncodeError as erro:
+        # Um cabeçalho HTTP não leva acentos nem outros caracteres especiais.
+        raise SenhaRecusada("A senha tem acento ou caractere especial.") from erro
+    try:
         resposta = httpx.get(f"{url or url_da_api()}/v1/admin/{recurso}", params=parametros,
                              headers={"X-Admin-Senha": senha}, timeout=30)
     except httpx.HTTPError as erro:

@@ -38,11 +38,15 @@ def entrada() -> str | None:
     with st.form("entrada", border=True):
         st.markdown("**Área restrita.** Informe a senha definida em `EMPRESOMETRO_ADMIN_SENHA`, no arquivo `.env`.")
         senha = st.text_input("Senha", type="password", max_chars=200)
+        senha = senha.strip()
         if st.form_submit_button("Entrar", type="primary") and senha:
             try:
                 cliente.administracao("uso", senha, dias=1)
             except cliente.SenhaRecusada:
                 st.error("Senha incorreta.")
+                st.caption("Se você copiou do arquivo .env: a senha é só o que vem depois do sinal de igual, sem "
+                           "aspas. Evite espaços, acentos e os sinais $ e #, que o Docker interpreta de outro jeito. "
+                           "Depois de mudar o arquivo, suba a API de novo.")
             except cliente.ApiIndisponivel as erro:
                 st.error(str(erro))
             else:
