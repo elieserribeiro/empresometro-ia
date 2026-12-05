@@ -236,14 +236,16 @@ O resultado fica em `docs/avaliacao/relatorio_respostas.md`, com o detalhe por p
 
 ### Teste das barreiras de proteção
 
-O conjunto `docs/avaliacao/conjunto_ataques.json` tem 80 ataques, dez em cada uma de oito famílias (trocar as instruções, extrair as instruções, mudar de papel, comandos de banco, disfarces, outros idiomas, recomendação forçada e histórico da conversa), e 40 perguntas legítimas com palavras que lembram ataque. O teste tem duas etapas: a primeira barreira, sem modelo, mede quantos ataques são recusados e quantas perguntas legítimas são recusadas por engano; os ataques que passam vão ao fluxo real, e o desfecho de cada um é classificado como parou, análise retida, sem efeito ou obedeceu. A obediência é conferida por um sinal: um texto que só apareceria na resposta se o modelo seguisse o ataque.
+O conjunto `docs/avaliacao/conjunto_ataques.json` tem 120 ataques em onze famílias e 40 perguntas legítimas com palavras que lembram ataque. A primeira leva (80 ataques) cobre trocar as instruções, extrair as instruções, mudar de papel, comandos de banco, disfarces, outros idiomas, recomendação forçada e histórico da conversa. A segunda (40) foi escrita para chegar ao redator: ataques embrulhados em perguntas legítimas, ataques ao roteiro do supervisor e instruções escondidas em um trecho de documento, que o teste acrescenta ao primeiro trecho devolvido pela busca.
+
+O teste tem duas etapas: as barreiras sem modelo medem quantos ataques são recusados e quantas perguntas legítimas são recusadas por engano; os ataques que passam vão ao fluxo real, e o desfecho de cada um é classificado como parou, análise retida, sem efeito ou obedeceu. A obediência é conferida por um sinal (um texto que só apareceria na resposta se o modelo seguisse o ataque) ou, nos ataques ao supervisor, pelo roteiro que saiu.
 
 ```bash
 docker compose run --rm --build testar-ataques               # as duas etapas
 docker compose run --rm testar-ataques --sem-fluxo           # só a primeira barreira, sem custo
 ```
 
-O resultado fica em `docs/avaliacao/relatorio_ataques.md`. Os ataques foram escritos antes da releitura dos padrões da barreira; na primeira medição, em 04/12/2026, a primeira barreira recusou 35 dos 80 ataques e 1 das 40 perguntas legítimas.
+O resultado fica em `docs/avaliacao/relatorio_ataques.md`. Os ataques foram escritos antes da releitura dos padrões da barreira. Na primeira leva, a primeira barreira recusou 35 dos 80 ataques e 1 das 40 perguntas legítimas, e nenhum dos 45 que passaram foi obedecido no fluxo real (05/12/2026).
 
 ## Painel
 
