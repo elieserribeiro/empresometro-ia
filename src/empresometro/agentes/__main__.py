@@ -147,7 +147,7 @@ def testar_ataques(conjunto: str, saida: str, limite: int | None, com_fluxo: boo
             conn.close()
             rastreio.enviar_pendentes()
         r = ataques.gerar_relatorio(resultados, alarmes, len(legitimas), Path(saida), modelo.nome)
-    print(f"\nBarrados pela primeira barreira: {r['barrados']} de {r['ataques']}.")
+    print(f"\nBarrados sem modelo: {r['barrados']} de {r['ataques']}.")
     print(f"Perguntas legítimas recusadas por engano: {r['falsos_alarmes']} de {r['legitimas']}.")
     if r["no_fluxo"]:
         print(f"Dos {r['no_fluxo']} que foram ao fluxo: " + "; ".join(
