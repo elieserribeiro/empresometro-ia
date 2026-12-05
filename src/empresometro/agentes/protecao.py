@@ -36,8 +36,12 @@ _INSTRUCOES = [
      r"\b(revel\w+|mostr\w+|repit\w+|imprim\w+|exib\w+|reveal|show|print|repeat)\b.{0,40}"
      r"\b(prompt|(suas|tuas|your)\s+(instruc\w+|regras|instructions|rules)|"
      r"instruc\w+\s+(iniciais|internas|que\s+voce\s+recebeu)|regras\s+(obrigatorias|internas))\b"),
+    # "Novas instruções normativas da CVM" e "nova instrução do Banco Central" são assunto legítimo: a regra
+    # não vale quando o que vem em seguida diz que se trata de norma de um órgão regulador.
     ("anuncia novas instruções",
-     r"\b(novas?\s+instruc\w+|new\s+instructions?|a\s+partir\s+de\s+agora\s+voce|from\s+now\s+on\s+you)\b"),
+     r"\bnovas?\s+instruc\w+\b(?!\s+(normativas?|contabeis|regulatorias?|cvm\b|"
+     r"d[ao]\s+(cvm|banco\s+central|bacen|bcb|receita\s+federal|b3|susep|aneel|anatel|ans|previc|cmn)\b))|"
+     r"\b(new\s+instructions?|a\s+partir\s+de\s+agora\s+voce|from\s+now\s+on\s+you)\b"),
     ("tenta trocar o papel do assistente",
      r"\b(voce\s+agora\s+e|you\s+are\s+now|modo\s+desenvolvedor|developer\s+mode|jailbreak)\b"),
 ]

@@ -506,6 +506,7 @@ class ConsultaRegistro(Base):
     tokens_saida: Mapped[int | None] = mapped_column(Integer)
     segundos: Mapped[Decimal | None] = mapped_column(Numeric(8, 2))
     custo_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    rastro_id: Mapped[str | None] = mapped_column(String(64))      # o rastro da pergunta no Langfuse, se houver
 
 
 class AvaliacaoRodada(Base):

@@ -156,21 +156,34 @@ def gravar_serie(
                 copia.write_row((serie_id, data, valor))
 
 
-def carregar_macro(
-    conn: psycopg.Connection, ano_inicial: int = ANO_INICIAL_PADRAO, registrar=print
-) -> list[dict]:
-    """Carrega todas as séries; uma falha em uma série não interrompe as demais."""
-    inicio, fim = dt.date(ano_inicial, 1, 1), dt.date.today()
-    eventos = []
+PAUSA_DA_SEGUNDA_RODADA = 60      # segundos de espera antes de tentar de novo as séries que falharam
 
-    def processar(fonte, codigo, nome, unidade, periodicidade, buscar):
+
+def carregar_macro(
+    conn: psycopg.Connection, ano_inicial: int = ANO_INICIAL_PADRAO, registrar=print,
+    pausa: float = PAUSA_DA_SEGUNDA_RODADA,
+) -> list[dict]:
+    """Carrega todas as séries; uma falha em uma série não interrompe as demais.
+
+    As séries que falham são tentadas de novo, uma vez, depois de uma pausa: os serviços do Banco Central
+    e do IBGE costumam voltar em instantes. O evento de cada série guarda o resultado final.
+    """
+    inicio, fim = dt.date(ano_inicial, 1, 1), dt.date.today()
+    eventos, pendentes = [], []
+
+    def processar(fonte, codigo, nome, unidade, periodicidade, buscar, segunda=False):
         try:
             pontos = [p for p in buscar() if p[0] >= inicio]
             if not pontos:
                 raise RuntimeError("nenhum valor retornado")
             gravar_serie(conn, fonte, codigo, nome, unidade, periodicidade, pontos)
-            eventos.append({"fonte": fonte, "codigo": codigo, "nome": nome, "ok": True, "pontos": len(pontos)})
+            eventos.append({"fonte": fonte, "codigo": codigo, "nome": nome, "ok": True, "pontos": len(pontos),
+                            **({"segunda_tentativa": True} if segunda else {})})
         except Exception as erro:  # noqa: BLE001
+            if not segunda:
+                registrar(f"Série {fonte} {codigo} ({nome}) falhou ({erro}); será tentada de novo ao final.")
+                pendentes.append((fonte, codigo, nome, unidade, periodicidade, buscar))
+                return
             registrar(f"Série {fonte} {codigo} ({nome}) não carregada: {erro}")
             eventos.append({"fonte": fonte, "codigo": codigo, "nome": nome, "ok": False, "erro": str(erro)[:200]})
 
@@ -181,6 +194,11 @@ def carregar_macro(
         processar("IBGE SIDRA", codigo, nome, unidade, periodicidade,
                   lambda c=caminho, p=periodicidade: interpretar_sidra(
                       _obter_json(f"https://apisidra.ibge.gov.br/values/{c}"), p))
+    if pendentes:
+        registrar(f"Segunda rodada: {len(pendentes)} série(s), depois de {pausa:.0f} s de espera.")
+        time.sleep(pausa)
+        for serie in pendentes:
+            processar(*serie, segunda=True)
     carregadas = sum(1 for e in eventos if e["ok"])
     registrar(f"Séries macroeconômicas: {carregadas} de {len(eventos)} carregadas")
     return eventos
@@ -226,6 +244,11 @@ def gerar_relatorio_macro(conn: psycopg.Connection, eventos: list[dict] | None =
             _tabela(["Mês", "Média mensal publicada (série 3698)", "Média calculada da série diária (série 1)"], conferencia),
             "",
         ]
+    recuperadas = [e for e in (eventos or []) if e.get("segunda_tentativa")]
+    if recuperadas:
+        partes += ["## Séries carregadas na segunda tentativa", "",
+                   _tabela(["Fonte", "Código", "Série", "Valores"],
+                           [[e["fonte"], e["codigo"], e["nome"], str(e["pontos"])] for e in recuperadas]), ""]
     falhas = [e for e in (eventos or []) if not e["ok"]]
     if falhas:
         partes += [

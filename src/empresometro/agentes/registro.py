@@ -67,8 +67,8 @@ def gravar(conn: psycopg.Connection, resposta: Resposta | None, *, origem: str, 
                 INSERT INTO consulta_registro (
                     origem, pergunta, perguntas_anteriores, titulo, tipo, cd_cvm, companhia, consulta_documental,
                     bloqueada, erro, analise, alertas, fontes, auditoria_aprovada, tentativas, ressalvas,
-                    modelo, chamadas, tokens_entrada, tokens_saida, segundos, custo_usd)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    modelo, chamadas, tokens_entrada, tokens_saida, segundos, custo_usd, rastro_id)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING id
                 """,
                 (origem[:20], pergunta, anteriores, (r.titulo[:300] if r and r.titulo else None),
@@ -80,7 +80,8 @@ def gravar(conn: psycopg.Connection, resposta: Resposta | None, *, origem: str, 
                  json.dumps(ressalvas, ensure_ascii=False) if ressalvas else None,
                  uso.get("modelo"), uso.get("chamadas"), uso.get("tokens_entrada"), uso.get("tokens_saida"),
                  uso.get("segundos"),
-                 custo_estimado(uso.get("modelo"), uso.get("tokens_entrada"), uso.get("tokens_saida")))
+                 custo_estimado(uso.get("modelo"), uso.get("tokens_entrada"), uso.get("tokens_saida")),
+                 (str(uso["rastro"])[:64] if uso.get("rastro") else None))
             ).fetchone()[0]
             dias = prazo_em_dias()
             if dias:

@@ -82,10 +82,12 @@ def aba_de_qualidade(uso: dict, senha: str) -> None:
     st.dataframe(adm.linhas_das_perguntas(perguntas), width="stretch", hide_index=True, height=460,
                  column_config={"Pergunta": st.column_config.TextColumn(width="large"),
                                 "Detalhe": st.column_config.TextColumn(width="large"),
+                                "Passo a passo": st.column_config.LinkColumn(display_text="abrir no Langfuse"),
                                 "Custo (US$)": st.column_config.NumberColumn(format="%.4f"),
                                 "Tempo (s)": st.column_config.NumberColumn(format="%.1f")})
     st.caption("Até 100 perguntas, da mais recente para a mais antiga. “Detalhe” traz o começo da análise ou a "
-               "mensagem de erro. As perguntas da avaliação e do teste de ataques não entram neste registro.")
+               "mensagem de erro. “Passo a passo” aparece nas perguntas rastreadas no Langfuse, a partir desta versão, e pede "
+               "o seu acesso ao Langfuse. As perguntas da avaliação e do teste de ataques não entram neste registro.")
 
 
 def aba_das_bases(senha: str) -> None:

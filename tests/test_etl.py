@@ -254,3 +254,41 @@ def test_gravacao_de_serie_e_relatorio(conn, carga):
     assert _um(conn, "SELECT count(*) FROM serie_macro")[0] == 1
     assert _um(conn, "SELECT count(*), max(valor) FROM serie_macro_valor") == (1, Decimal("11.25000000"))
     assert "| BCB SGS | 432 | Taxa Selic: meta | % a.a. | diária | 1 | 2024-02-01 | 2024-02-01 | 11.25 |" in gerar_relatorio_macro(conn)
+
+
+def test_carga_macro_tenta_de_novo_as_series_que_falharam(conn, carga, monkeypatch):
+    import datetime as dt
+
+    from empresometro.etl import macro
+
+    hoje, chamadas, pausas = dt.date.today(), {}, []
+    monkeypatch.setattr(macro, "SERIES_SGS", [(432, "Selic", "% a.a.", "diária"), (433, "IPCA", "%", "mensal"),
+                                              (1, "Dólar", "R$", "diária")])
+    monkeypatch.setattr(macro, "SERIES_SIDRA", [])
+    monkeypatch.setattr(macro.time, "sleep", pausas.append)
+
+    def buscar(codigo, inicio, fim):
+        chamadas[codigo] = chamadas.get(codigo, 0) + 1
+        if codigo == 433 and chamadas[codigo] == 1:
+            raise RuntimeError("HTTPError: HTTP Error 502: Bad Gateway")
+        if codigo == 1:
+            raise RuntimeError("TimeoutError: timed out")
+        return [(hoje, Decimal("10.5"))]
+
+    monkeypatch.setattr(macro, "buscar_sgs", buscar)
+    linhas = []
+    eventos = macro.carregar_macro(conn, hoje.year, linhas.append, pausa=7)
+    assert chamadas == {432: 1, 433: 2, 1: 2} and pausas == [7]            # só as que falharam voltam, uma vez
+    por_codigo = {e["codigo"]: e for e in eventos}
+    assert por_codigo["432"]["ok"] and "segunda_tentativa" not in por_codigo["432"]
+    assert por_codigo["433"]["ok"] and por_codigo["433"]["segunda_tentativa"]
+    assert not por_codigo["1"]["ok"] and "timed out" in por_codigo["1"]["erro"] and len(eventos) == 3
+    assert any("Segunda rodada: 2 série(s)" in l for l in linhas) and linhas[-1].endswith("2 de 3 carregadas")
+    texto = macro.gerar_relatorio_macro(conn, eventos)
+    assert "## Séries carregadas na segunda tentativa" in texto and "| BCB SGS | 433 | IPCA | 1 |" in texto
+    assert "## Séries não carregadas nesta execução" in texto
+
+    # Sem falhas, não há espera.
+    pausas.clear()
+    monkeypatch.setattr(macro, "buscar_sgs", lambda c, i, f: [(hoje, Decimal("1"))])
+    assert all(e["ok"] for e in macro.carregar_macro(conn, hoje.year, linhas.append)) and pausas == []

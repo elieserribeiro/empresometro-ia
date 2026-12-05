@@ -461,10 +461,14 @@ def executar(conn: psycopg.Connection, modelo: Modelo, pergunta: str,
     """
     inicio, antes = time.monotonic(), dict(modelo.uso)
     entrada = {"pergunta": pergunta.strip(), "contexto": contexto_da_conversa(anteriores or [])}
-    estado = construir(conn, modelo, codificar).invoke(entrada, config=rastreio.configuracao(origem, sessao))
+    configuracao = rastreio.configuracao(origem, sessao)
+    estado = construir(conn, modelo, codificar).invoke(entrada, config=configuracao)
     # Na API o modelo é reaproveitado entre as perguntas; o uso informado é só o desta pergunta.
     uso = {**{k: v - antes.get(k, 0) for k, v in modelo.uso.items()}, "modelo": modelo.nome,
            "segundos": round(time.monotonic() - inicio, 2)}
+    rastro = rastreio.identificador(configuracao)
+    if rastro:
+        uso["rastro"] = rastro      # liga o registro da pergunta ao passo a passo no Langfuse
     alertas = list(estado.get("alertas", []))
     if estado.get("problema"):
         return Resposta(pergunta=pergunta, titulo=estado["titulo"], analise=estado["problema"], alertas=alertas,

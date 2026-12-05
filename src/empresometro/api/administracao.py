@@ -20,7 +20,7 @@ from typing import Literal
 import psycopg
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
-from ..agentes import registro, rodadas
+from ..agentes import rastreio, registro, rodadas
 
 FUSO = "America/Sao_Paulo"
 TAMANHO_MINIMO_DA_SENHA = 8
@@ -94,13 +94,18 @@ def perguntas(conn: psycopg.Connection, limite: int = 50, filtro: str = "todas")
     """As perguntas mais recentes, com o começo da análise. `filtro` escolhe um recorte."""
     condicao = FILTROS[filtro]      # só as chaves conhecidas chegam aqui (validadas na rota)
     colunas = ("id", "criado_em", "origem", "pergunta", "titulo", "tipo", "companhia", "bloqueada", "erro",
-               "auditoria_aprovada", "tentativas", "segundos", "tokens_entrada", "tokens_saida", "custo_usd")
+               "auditoria_aprovada", "tentativas", "segundos", "tokens_entrada", "tokens_saida", "custo_usd",
+               "rastro_id")
     linhas = conn.execute(
         f"SELECT {', '.join(colunas)}, left(analise, 400), ressalvas FROM consulta_registro WHERE {condicao} "
         "ORDER BY criado_em DESC, id DESC LIMIT %s", (max(1, min(limite, 200)),)).fetchall()
     resultado = []
+    # O endereço só é consultado se alguma pergunta da lista tem rastro.
+    base = rastreio.endereco_dos_rastros() if any(linha[len(colunas) - 1] for linha in linhas) else None
     for linha in linhas:
         item = dict(zip(colunas, linha))
+        rastro = item.pop("rastro_id")
+        item["rastro"] = base + rastro if base and rastro else None
         item["criado_em"] = item["criado_em"].isoformat()
         item["segundos"], item["custo_usd"] = _numero(item["segundos"]), _numero(item["custo_usd"])
         item["analise"], item["ressalvas"] = linha[-2], linha[-1]

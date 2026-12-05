@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from contextlib import contextmanager
 
 registrador = logging.getLogger(__name__)
@@ -84,6 +85,40 @@ def etapa(nome: str):
                 pass
 
 
+def identificador(configuracao_do_fluxo: dict) -> str | None:
+    """O identificador do rastro da pergunta que acabou de passar pelo fluxo; None com o rastreamento desligado."""
+    for anotador in configuracao_do_fluxo.get("callbacks", []):
+        rastro = getattr(anotador, "last_trace_id", None)
+        if rastro:
+            return str(rastro)
+    return None
+
+
+_enderecos: dict = {}
+
+
+def endereco_dos_rastros() -> str | None:
+    """O começo do endereço de um rastro na tela do Langfuse (falta só o identificador); None se não der para saber.
+
+    O endereço leva o código do projeto, que o Langfuse informa em uma consulta pela rede; a resposta fica
+    guardada. Uma falha é tentada de novo só depois de cinco minutos, para não atrasar a área administrativa.
+    """
+    if not ativo() or iniciar() is None:
+        return None
+    agora = time.monotonic()
+    if "base" in _enderecos or agora - _enderecos.get("falhou_em", -1e9) < 300:
+        return _enderecos.get("base")
+    try:
+        exemplo = _cliente.get_trace_url(trace_id="0" * 32)
+        if not exemplo:
+            raise RuntimeError("o Langfuse não informou o projeto")
+        _enderecos["base"] = exemplo.rsplit("/", 1)[0] + "/"
+    except Exception:  # noqa: BLE001
+        _enderecos["falhou_em"] = agora
+        registrador.warning("Não foi possível obter o endereço dos rastros no Langfuse.")
+    return _enderecos.get("base")
+
+
 def enviar_pendentes() -> None:
     """Envia o que estiver na fila. Necessário em programas curtos (a linha de comando); a API envia sozinha."""
     if _cliente is not None:
@@ -102,3 +137,4 @@ def desligar() -> None:
         except Exception:  # noqa: BLE001
             pass
     _cliente, _falhou = None, False
+    _enderecos.clear()

@@ -146,7 +146,9 @@ def linhas_das_perguntas(perguntas: list[dict]) -> list[dict]:
              "Resposta": p.get("titulo") or "", "Tipo": NOMES_DOS_TIPOS.get(p.get("tipo") or "", p.get("tipo") or ""),
              "Origem": NOMES_DAS_ORIGENS.get(p["origem"], p["origem"]),
              "Tempo (s)": p.get("segundos"), "Custo (US$)": p.get("custo_usd"),
-             "Detalhe": p.get("erro") or (p.get("analise") or "")} for p in perguntas]
+             "Detalhe": p.get("erro") or (p.get("analise") or ""),
+             # Só existe para as perguntas rastreadas; abre o passo a passo no Langfuse.
+             "Passo a passo": p.get("rastro")} for p in perguntas]
 
 
 def cartoes_das_bases(bases: dict) -> list[tuple]:
