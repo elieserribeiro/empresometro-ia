@@ -11,6 +11,7 @@ Rotas:
 - GET  /v1/glossary                     conceitos explicados em linguagem simples
 - POST /v1/documents/search             trechos de documentos mais próximos de uma consulta
 - POST /v1/query                        pergunta em linguagem natural
+- GET  /v1/admin/...                    área administrativa, protegida por senha (ver administracao.py)
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from ..agentes.grafo import SUGESTOES_INICIAIS, responder
 from ..agentes.modelo import ModeloIndisponivel, ModeloLangChain
 from ..documentos import busca
 from ..etl.fontes import conectar
+from . import administracao
 
 
 registrador = logging.getLogger(__name__)
@@ -145,7 +147,9 @@ def criar_app(modelo=None, codificar=None, carregar_codificador: bool = True) ->
                 companhias = conn.execute("SELECT count(*) FROM companhia").fetchone()[0]
             return {"situacao": "ok", "companhias": companhias, "busca_por_significado": recursos["codificar"] is not None,
                     # Verdadeiro quando as perguntas também são enviadas ao Langfuse (serviço externo).
-                    "rastreamento_externo": rastreio.ativo()}
+                    "rastreamento_externo": rastreio.ativo(),
+                    # Verdadeiro quando há senha definida para a área administrativa.
+                    "administracao": administracao.senha_configurada() is not None}
         except Exception as erro:  # noqa: BLE001
             raise HTTPException(status_code=503, detail=f"Banco de dados indisponível: {type(erro).__name__}") from erro
 
@@ -234,6 +238,7 @@ def criar_app(modelo=None, codificar=None, carregar_codificador: bool = True) ->
             registrar(conn, resposta)
             return resposta
 
+    app.include_router(administracao.criar_rotas(conexao))
     return app
 
 

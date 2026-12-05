@@ -4,20 +4,20 @@
 
 | Período | Plano | Companhias | Datas | Valores calculados | Não se aplica | Dado ausente | Denominador inválido |
 |---|---|---|---|---|---|---|---|
-| 12M | BANCO | 36 | 24 | 6835 | 6000 | 1057 | 26 |
-| 12M | COMUM | 691 | 19 | 199357 | 71330 | 12366 | 9441 |
+| 12M | BANCO | 34 | 11 | 3994 | 6000 | 2280 | 26 |
+| 12M | COMUM | 691 | 19 | 199347 | 71340 | 12366 | 9441 |
 | 12M | SEGURADORA | 2 | 11 | 324 | 506 | 30 | 42 |
-| ANUAL | BANCO | 33 | 6 | 1551 | 1100 | 101 | 4 |
-| ANUAL | COMUM | 690 | 9 | 39414 | 13228 | 113 | 2178 |
+| ANUAL | BANCO | 31 | 2 | 842 | 1100 | 340 | 4 |
+| ANUAL | COMUM | 690 | 9 | 39412 | 13230 | 113 | 2178 |
 | ANUAL | SEGURADORA | 2 | 2 | 64 | 92 | 0 | 10 |
 
 ## Base usada
 
 | Período | Escopo | Companhias |
 |---|---|---|
-| 12M | CON | 495 |
+| 12M | CON | 483 |
 | 12M | IND | 264 |
-| ANUAL | CON | 491 |
+| ANUAL | CON | 479 |
 | ANUAL | IND | 252 |
 
 ## Indicadores por situação (último exercício anual)
@@ -60,12 +60,12 @@
 | Bancos | Margem de intermediação | % | 25 | 638 | 0 | 0 | 33.20 |
 | Bancos | Índice de eficiência | % | 25 | 638 | 0 | 0 | 45.47 |
 | Bancos | Alavancagem | x | 25 | 638 | 0 | 0 | 10.45 |
-| Bancos: capital e crédito | Índice de Basileia | % | 28 | 637 | 2 | 0 | 15.36 |
-| Bancos: capital e crédito | Índice de capital principal | % | 27 | 638 | 2 | 0 | 11.54 |
-| Bancos: capital e crédito | Índice de capital nível I | % | 27 | 638 | 2 | 0 | 13.15 |
-| Bancos: capital e crédito | Razão de alavancagem regulatória | % | 26 | 638 | 2 | 0 | 7.41 |
-| Bancos: capital e crédito | Inadimplência da carteira de crédito | % | 27 | 638 | 3 | 0 | 3.73 |
-| Bancos: capital e crédito | Ativos problemáticos | % | 27 | 638 | 3 | 0 | 6.16 |
+| Bancos: capital e crédito | Índice de Basileia | % | 0 | 638 | 25 | 0 | - |
+| Bancos: capital e crédito | Índice de capital principal | % | 0 | 638 | 25 | 0 | - |
+| Bancos: capital e crédito | Índice de capital nível I | % | 0 | 638 | 25 | 0 | - |
+| Bancos: capital e crédito | Razão de alavancagem regulatória | % | 0 | 638 | 25 | 0 | - |
+| Bancos: capital e crédito | Inadimplência da carteira de crédito | % | 0 | 638 | 25 | 0 | - |
+| Bancos: capital e crédito | Ativos problemáticos | % | 0 | 638 | 25 | 0 | - |
 
 ## Medianas por exercício (plano comum)
 

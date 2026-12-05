@@ -63,3 +63,30 @@ def situacao(url: str | None = None) -> dict | None:
         return resposta.json() if resposta.status_code == 200 else None
     except (httpx.HTTPError, ValueError):
         return None
+
+
+class SenhaRecusada(ApiIndisponivel):
+    """A API não aceitou a senha da área administrativa."""
+
+
+def administracao(recurso: str, senha: str, url: str | None = None, **parametros) -> dict | list:
+    """Consulta uma rota da área administrativa: "uso", "perguntas", "bases" ou "avaliacoes".
+
+    A senha segue no cabeçalho X-Admin-Senha e não é guardada fora da sessão do navegador.
+    """
+    try:
+        resposta = httpx.get(f"{url or url_da_api()}/v1/admin/{recurso}", params=parametros,
+                             headers={"X-Admin-Senha": senha}, timeout=30)
+    except httpx.HTTPError as erro:
+        raise ApiIndisponivel("Não foi possível falar com a API. Ela pode estar iniciando; tente de novo em "
+                              "um minuto.") from erro
+    if resposta.status_code == 401:
+        raise SenhaRecusada("Senha incorreta.")
+    if resposta.status_code != 200:
+        try:
+            detalhe = resposta.json().get("detail")
+        except (ValueError, AttributeError):
+            detalhe = None
+        raise ApiIndisponivel(str(detalhe) if detalhe else f"A API respondeu com o código {resposta.status_code}.")
+    return resposta.json()
+

@@ -431,7 +431,7 @@ def test_fluxo_completo_e_api(monkeypatch):
         with TestClient(criar_app(modelo=modelo, carregar_codificador=False)) as cliente:
             saude = cliente.get("/health").json()
             assert saude == {"situacao": "ok", "companhias": 16, "busca_por_significado": False,
-                                                       "rastreamento_externo": False}
+                                                       "rastreamento_externo": False, "administracao": False}
             assert cliente.get("/v1/companies", params={"busca": "alfa"}).json()[0]["cd_cvm"] == 1000
             # Glossário: todo indicador do catálogo tem explicação em linguagem simples e a forma de cálculo.
             conceitos = cliente.get("/v1/glossary").json()

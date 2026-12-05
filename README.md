@@ -259,6 +259,19 @@ Na tela, as companhias aparecem pelo nome comercial informado à CVM (o nome de 
 
 O comando sobe também o banco e a API, e o painel só inicia depois que a API está pronta. A caixa de pergunta fica logo abaixo do título. A coluna da direita guarda as perguntas da sessão: clicar em uma delas traz de volta o painel da resposta, sem nova consulta. O botão "Entenda os conceitos" abre uma janela com a explicação, em linguagem simples, dos termos usados (receita líquida, lucro líquido, ROE e os demais), começando pelos que aparecem na resposta; os textos vêm de `GET /v1/glossary` e não passam pelo modelo de linguagem. As sugestões de aprofundamento se renovam: as já perguntadas saem e as seguintes da lista entram. As três últimas perguntas seguem para a API como contexto, e por isso perguntas de continuação funcionam ("e a dívida dela?"). Esse contexto é lido só pelo supervisor, passa pelas mesmas proteções da pergunta e não chega ao redator. O histórico vale para a sessão do navegador; nada é gravado no banco.
 
+### Área administrativa
+
+Uma segunda página do painel, em http://localhost:8501/administracao, mostra como a plataforma está sendo usada. Como o painel, ela só conversa com a API, pelas rotas `/v1/admin/...`, que são somente de leitura.
+
+| Aba | O que mostra |
+|---|---|
+| Uso e custo | Perguntas, custo estimado, custo por pergunta e tempo de resposta no período; perguntas e tempo por dia; perguntas por tipo e por origem |
+| Qualidade e segurança | Taxa de aprovação do auditor, análises reescritas, reprovadas e retidas, perguntas recusadas e erros; as 100 perguntas mais recentes, com filtro |
+| Bases de dados | Última carga de cada fonte, volumes, data do último dado de cada série macroeconômica e alertas de qualidade |
+| Avaliações | Último resultado da avaliação das respostas, do teste de ataques e da avaliação da busca, e o histórico das rodadas |
+
+A área só existe quando há uma senha definida em `EMPRESOMETRO_ADMIN_SENHA`, no arquivo `.env`, com ao menos 8 caracteres; sem ela, as rotas respondem que a área está desligada e o atalho não aparece no painel. A senha é pedida uma vez por sessão do navegador, segue em um cabeçalho a cada consulta e não é gravada. Cada rodada completa das avaliações grava o seu resumo na tabela `avaliacao_rodada`; os relatórios inteiros continuam em `docs/avaliacao`.
+
 ## Direitos
 
 © 2026 Eliéser Ribeiro. Todos os direitos reservados.

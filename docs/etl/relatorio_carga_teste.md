@@ -5,7 +5,7 @@
 | Arquivo | Situação | Documentos | Linhas | Linhas órfãs | Segundos |
 |---|---|---|---|---|---|
 | cad_cia_aberta.csv | carregado | 678 | - | - | 0.1 |
-| itr_cia_aberta_2026.zip | carregado | 2003 | 3384284 | 0 | 61.3 |
+| itr_cia_aberta_2026.zip | carregado | 2003 | 3384284 | 0 | 39.4 |
 
 Linha órfã: linha de demonstração cuja companhia, data e versão não constam do índice do arquivo.
 
@@ -28,24 +28,24 @@ Tamanho total do banco: **934 MB**
 
 | Ativa | Companhias | Com algum documento |
 |---|---|---|
-| sim | 657 | 641 |
-| não | 33 | 33 |
+| sim | 656 | 640 |
+| não | 34 | 34 |
 
 | Situação do emissor (ativas) | Companhias |
 |---|---|
-| FASE OPERACIONAL | 607 |
+| FASE OPERACIONAL | 606 |
 | EM RECUPERAÇÃO JUDICIAL OU EQUIVALENTE | 24 |
 | FASE PRÉ-OPERACIONAL | 9 |
-| LIQUIDAÇÃO EXTRAJUDICIAL | 6 |
 | EM RECUPERAÇÃO EXTRAJUDICIAL | 6 |
-| PARALISADA | 2 |
+| LIQUIDAÇÃO EXTRAJUDICIAL | 6 |
 | FALIDA | 2 |
+| PARALISADA | 2 |
 | EM LIQUIDAÇÃO JUDICIAL | 1 |
 
 | Companhias ativas por quantidade de mercados | Companhias |
 |---|---|
 | 0 | 214 |
-| 1 | 354 |
+| 1 | 353 |
 | 2 | 85 |
 | 3 | 4 |
 
@@ -71,9 +71,9 @@ Tamanho total do banco: **934 MB**
 | Farmacêutico e Higiene | 1 | 10 |
 | Extração Mineral | 2 | 8 |
 | Securitização de Recebíveis | 1 | 8 |
-| Intermediação Financeira | 2 | 7 |
 | Petroquímicos e Borracha | 1 | 7 |
 | Hospedagem e Turismo | 2 | 6 |
+| Intermediação Financeira | 2 | 6 |
 | Seguradoras e Corretoras | 2 | 6 |
 | Brinquedos e Lazer | 2 | 5 |
 | Papel e Celulose | 2 | 5 |

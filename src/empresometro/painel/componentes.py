@@ -92,6 +92,20 @@ TOPO = ('<div class="emp-topo" role="banner"><span class="marca">Empresômetro I
         'Uma única pergunta. Muitas respostas.</span></div>')
 
 
+def ligacao(pagina: str, texto: str, endereco: str) -> None:
+    """Atalho para outra página do painel, sem perder a sessão (a conversa e a senha da área administrativa).
+
+    `pagina` é o arquivo, relativo à página principal; `endereco` é o caminho usado se o Streamlit não
+    reconhecer o arquivo como página (acontece quando uma página é aberta sozinha, fora do painel).
+    """
+    import streamlit as st
+
+    try:
+        st.page_link(pagina, label=texto)
+    except Exception:  # noqa: BLE001
+        st.markdown(f'<a href="{escape(endereco)}" target="_self">{escape(texto)}</a>', unsafe_allow_html=True)
+
+
 def rotulo(numero: int, texto: str) -> str:
     return f'<span class="emp-rotulo">{numero} · {escape(texto)}</span>'
 
@@ -165,6 +179,10 @@ def escala(valores: list[float], unidade: str) -> tuple[float, str, str, int]:
         return 1, "", "%", 2 if "a.a." in unidade else 1
     if unidade == "R$/US$":
         return 1, "R$ ", "", 2
+    if unidade == "contagem":            # quantidades inteiras, como perguntas por dia
+        return 1, "", "", 0
+    if unidade == "s":
+        return 1, "", " s", 1
     if unidade != "R$":
         return 1, "", "", 1
     maior = max((abs(v) for v in valores), default=0)
