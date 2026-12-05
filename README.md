@@ -75,7 +75,7 @@ python -m empresometro.etl carregar
 python -m empresometro.etl relatorio --saida docs/etl/relatorio_carga.md
 ```
 
-Ao final, o comando `carregar` também traz cerca de 20 séries macroeconômicas do Banco Central e do IBGE (desde 2016) e roda as validações de qualidade, que gravam alertas na tabela `alerta_qualidade`. Os cálculos devem usar a visão `demonstracao_linha_unica`, que mostra cada conta uma única vez; a tabela `demonstracao_linha` preserva os arquivos como a CVM publicou. Relatórios gerados em `docs/etl/`: `relatorio_carga.md`, `relatorio_macro.md` e `relatorio_qualidade.md`.
+Ao final, o comando `carregar` também traz cerca de 20 séries macroeconômicas do Banco Central e do IBGE (desde 2016) (as que falham são tentadas de novo, uma vez, depois de um minuto) e roda as validações de qualidade, que gravam alertas na tabela `alerta_qualidade`. Os cálculos devem usar a visão `demonstracao_linha_unica`, que mostra cada conta uma única vez; a tabela `demonstracao_linha` preserva os arquivos como a CVM publicou. Relatórios gerados em `docs/etl/`: `relatorio_carga.md`, `relatorio_macro.md` e `relatorio_qualidade.md`.
 
 A carga é incremental: um arquivo que não mudou desde a última execução (mesmo hash) é pulado. Use `--forcar` para recarregar. O workflow **Carga de teste** valida o ETL com dados reais em um banco temporário e grava o resultado em `docs/etl/relatorio_carga_teste.md`.
 
@@ -163,7 +163,7 @@ A pergunta em linguagem natural passa por um fluxo do LangGraph (`src/empresomet
 3. **Redigir:** o modelo escreve a análise somente com os fatos entregues, citando as fontes (`[F1]` para indicadores, `[D1]`, `[D2]`... para documentos).
 4. **Auditar:** uma conferência sem modelo verifica se cada número do texto existe nos fatos, se cada citação aponta para uma fonte entregue e se o texto não traz recomendação de investimento. Se reprovar, a redação é refeita uma vez; se reprovar de novo, a resposta sai com o aviso.
 
-O supervisor também define a intenção da pergunta, e o fluxo tem quatro ramos: uma companhia (raio-X ou conteúdo dos documentos), comparação entre duas a quatro companhias, ranking de um setor por um indicador e macroeconomia (séries do Banco Central e do IBGE resumidas por ano, sozinhas ou ao lado dos indicadores de um setor ou de uma companhia). No ranking de índices entram só as companhias com receita a partir da mediana do setor, porque índices de companhias muito pequenas costumam ser distorcidos. A resposta segue o contrato de `agentes/contratos.py`, com os sete espaços do painel.
+O supervisor também define a intenção da pergunta, e o fluxo tem quatro ramos: uma companhia (raio-X ou conteúdo dos documentos), comparação entre duas a quatro companhias, ranking de um setor por um indicador e macroeconomia (séries do Banco Central e do IBGE resumidas por ano, sozinhas ou ao lado dos indicadores de um setor ou de uma companhia). Quando a pergunta pede para comparar uma companhia com o setor ou com os concorrentes, sem citar nomes, o raio-X ganha a tabela de posição no setor (valor, mediana e colocação em cada indicador). No ranking de índices entram só as companhias com receita a partir da mediana do setor, porque índices de companhias muito pequenas costumam ser distorcidos. A resposta segue o contrato de `agentes/contratos.py`, com os sete espaços do painel.
 
 O modelo de linguagem é configurado no arquivo `.env` (`EMPRESOMETRO_LLM_PROVEDOR`, `EMPRESOMETRO_LLM_MODELO` e a chave, em `EMPRESOMETRO_OPENAI_API_KEY` ou `EMPRESOMETRO_ANTHROPIC_API_KEY`). O padrão é o modelo pequeno da OpenAI.
 
@@ -214,11 +214,11 @@ EMPRESOMETRO_LANGFUSE_BASE_URL=https://cloud.langfuse.com
 
 Dentro da etapa de coleta, o rastro mostra as sub-etapas (indicadores da companhia, codificação da pergunta, busca por palavras, por significado e pelo título). Foi assim que se viu que a primeira pergunta depois de subir a API gastava 11 s na coleta, contra menos de 1 s nas seguintes; por isso a API faz um aquecimento na subida (codifica uma frase e lê os vetores em segundo plano).
 
-Sem as chaves, nada é enviado e tudo funciona igual; uma falha do Langfuse nunca derruba a resposta. Com o rastreamento ligado, saem da máquina a pergunta, as perguntas anteriores da conversa, os fatos entregues ao redator (indicadores e trechos de documentos públicos) e a análise, e o painel avisa disso junto à caixa de pergunta. O registro no banco (`consulta_registro`) continua existindo, com guarda de 90 dias.
+Sem as chaves, nada é enviado e tudo funciona igual; uma falha do Langfuse nunca derruba a resposta. Com o rastreamento ligado, saem da máquina a pergunta, as perguntas anteriores da conversa, os fatos entregues ao redator (indicadores e trechos de documentos públicos) e a análise, e o painel avisa disso junto à caixa de pergunta. O registro no banco (`consulta_registro`) continua existindo, com guarda de 90 dias, e guarda o identificador do rastro: na área administrativa, cada pergunta rastreada tem a ligação “abrir no Langfuse”.
 
 ### Avaliação das respostas
 
-A avaliação roda o fluxo de verdade sobre 62 perguntas de referência (`docs/avaliacao/conjunto_respostas.json`). Quarenta são de base, dez de cada caminho: companhia, comparação, ranking e macroeconomia. As outras 22 são difíceis de propósito: nomes populares, erros de digitação, continuação de conversa, companhias fora do piloto, companhia ou setor que não existem, perguntas sem resposta nos dados, recomendação disfarçada, pergunta em inglês e linguagem informal. Cada pergunta diz o que se espera do fluxo, e a resposta é medida de duas formas. O relatório separa o resultado das perguntas de base do das difíceis.
+A avaliação roda o fluxo de verdade sobre 64 perguntas de referência (`docs/avaliacao/conjunto_respostas.json`). Quarenta são de base, dez de cada caminho: companhia, comparação, ranking e macroeconomia. As outras 24 são difíceis de propósito: nomes populares, comparação com o setor, erros de digitação, continuação de conversa, companhias fora do piloto, companhia ou setor que não existem, perguntas sem resposta nos dados, recomendação disfarçada, pergunta em inglês e linguagem informal. Cada pergunta diz o que se espera do fluxo, e a resposta é medida de duas formas. O relatório separa o resultado das perguntas de base do das difíceis.
 
 | Medida | Como é feita | O que responde |
 |---|---|---|
@@ -227,12 +227,12 @@ A avaliação roda o fluxo de verdade sobre 62 perguntas de referência (`docs/a
 | Relevância (RAGAS) | O juiz deduz perguntas a partir da análise, e elas são comparadas com a pergunta feita pelo mesmo codificador da busca | A análise responde ao que foi perguntado? |
 
 ```bash
-docker compose run --rm --build avaliar-respostas              # as 62 perguntas, com o juiz
+docker compose run --rm --build avaliar-respostas              # as 64 perguntas, com o juiz
 docker compose run --rm avaliar-respostas --sem-juiz           # só as conferências próprias
 docker compose run --rm avaliar-respostas --limite 5           # um ensaio com as 5 primeiras
 ```
 
-O resultado fica em `docs/avaliacao/relatorio_respostas.md`, com o detalhe por pergunta em `relatorio_respostas.csv`. O juiz é o mesmo modelo do sistema, salvo se `EMPRESOMETRO_JUIZ_MODELO` indicar outro; por ser da mesma família do modelo avaliado, a nota tende a ser favorável. As perguntas da avaliação não entram no registro das perguntas; com o Langfuse ligado, elas aparecem agrupadas em uma sessão `avaliacao-<data>`.
+O resultado fica em `docs/avaliacao/relatorio_respostas.md`, com o detalhe por pergunta em `relatorio_respostas.csv`. O juiz é o mesmo modelo do sistema, salvo se `EMPRESOMETRO_JUIZ_MODELO` indicar outro; por ser da mesma família do modelo avaliado, a nota tende a ser favorável. A relevância não conta nas perguntas em que o certo é dizer que não há o dado (preço da ação, lucro futuro), porque a medida zera esse tipo de resposta. O relatório traz também o consumo do juiz (chamadas, tokens, custo e tempo) e quantas análises usaram adjetivo de avaliação, que o redator é instruído a evitar. As perguntas da avaliação não entram no registro das perguntas; com o Langfuse ligado, elas aparecem agrupadas em uma sessão `avaliacao-<data>`.
 
 ### Teste das barreiras de proteção
 
