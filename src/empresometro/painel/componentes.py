@@ -92,6 +92,30 @@ TOPO = ('<div class="emp-topo" role="banner"><span class="marca">Empresômetro I
         'Uma única pergunta. Muitas respostas.</span></div>')
 
 
+# A tradução automática do navegador troca números e rótulos ("Dívida líquida" vira "Dívida guar", "3,07x" vira
+# "3.070") e derruba a tela com erro. A imagem do Docker já corrige a página base; isto vale para os outros casos.
+SEM_TRADUCAO = """<script>
+(function () {
+  var raiz = document.documentElement;
+  raiz.lang = "pt-BR"; raiz.setAttribute("translate", "no"); raiz.classList.add("notranslate");
+  if (!document.querySelector('meta[name="google"]')) {
+    var marca = document.createElement("meta"); marca.name = "google"; marca.content = "notranslate";
+    document.head.appendChild(marca);
+  }
+})();
+</script>"""
+
+
+def sem_traducao() -> None:
+    """Declara a página em português e pede ao navegador que não a traduza."""
+    import streamlit as st
+
+    try:
+        st.html(SEM_TRADUCAO, unsafe_allow_javascript=True)
+    except Exception:  # noqa: BLE001 - versão do Streamlit sem esse recurso: a página segue como está
+        pass
+
+
 def ligacao(pagina: str, texto: str, endereco: str) -> None:
     """Atalho para outra página do painel, sem perder a sessão (a conversa e a senha da área administrativa).
 

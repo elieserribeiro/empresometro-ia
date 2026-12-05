@@ -8,6 +8,9 @@ WORKDIR /app
 COPY pyproject.toml ./
 COPY src ./src
 RUN pip install ".[painel]"
+# A página base do Streamlit se declara em inglês; o navegador oferece (ou faz sozinho) a tradução, que troca
+# números e rótulos e quebra a tela. Aqui ela passa a se declarar em português e a recusar a tradução.
+RUN python -c "import pathlib, streamlit; p = pathlib.Path(streamlit.__file__).parent / 'static' / 'index.html'; s = p.read_text(encoding='utf-8'); assert '<html lang=\"en\">' in s and '<head>' in s; p.write_text(s.replace('<html lang=\"en\">', '<html lang=\"pt-BR\" translate=\"no\" class=\"notranslate\">').replace('<head>', '<head><meta name=\"google\" content=\"notranslate\">', 1), encoding='utf-8')"
 COPY .streamlit ./.streamlit
 
 EXPOSE 8501

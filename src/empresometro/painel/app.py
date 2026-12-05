@@ -178,6 +178,7 @@ def consultar(pergunta: str) -> None:
 
 def principal() -> None:
     st.set_page_config(page_title="Empresômetro IA", layout="wide", initial_sidebar_state="collapsed")
+    componentes.sem_traducao()
     html(componentes.ESTILO + componentes.TOPO)
     with st.container(key="caixa"):
         caixa_de_pergunta()

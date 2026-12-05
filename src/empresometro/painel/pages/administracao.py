@@ -122,6 +122,7 @@ def aba_das_avaliacoes(senha: str) -> None:
 
 def principal() -> None:
     st.set_page_config(page_title="Administração · Empresômetro IA", layout="wide", initial_sidebar_state="collapsed")
+    componentes.sem_traducao()
     html(componentes.ESTILO + componentes.TOPO)
     titulo, voltar = st.columns([5, 1], vertical_alignment="center")
     with titulo:
